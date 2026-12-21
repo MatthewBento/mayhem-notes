@@ -1,8 +1,8 @@
 {
   "source": "Community Dragon mirror of Riot game files (kiwi.bin.json and the English string table).",
   "sourceUrl": "https://raw.communitydragon.org/latest/game/maps/modespecificdata/kiwi.bin.json",
-  "generatedAt": "2026-12-21T22:30:43Z",
-  "note": "Effect text is the game's description with markup removed. Unresolved numbers are shown as an ellipsis. This file is not a ranking.",
+  "generatedAt": "2026-12-21T23:05:38Z",
+  "note": "Augment text is from the game, via Community Dragon.",
   "matched": 231,
   "missingNames": [
     "Quest: Steel Your Heart",
@@ -10,1392 +10,1177 @@
     "Quest: Urf's Champion",
     "Double Defense"
   ],
+  "unresolvedNames": [
+    "Warlock Juicebox",
+    "Zealot",
+    "One Hit Wonder",
+    "Big Shot",
+    "Lich Brain",
+    "Armored Impact",
+    "Fortified",
+    "Spin To Win",
+    "Mystic Guard",
+    "Juiced",
+    "Blue Barrier",
+    "Courage of the Colossus",
+    "Stay Resolute",
+    "Protein Shake"
+  ],
   "byAugmentId": {
     "jeweled_gauntlet": {
       "name": "Jeweled Gauntlet",
-      "effect": "Your Abilities can Critically Strike. Gain … Crit Chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/jeweledgauntlet_large.png",
-      "platformId": 1048
+      "effect": "Your Abilities can Critically Strike.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/jeweledgauntlet_large.png"
     },
     "transmute_prismatic": {
       "name": "Transmute: Prismatic",
       "effect": "Gain a random Prismatic Augment.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/transmuteprismatic_large.png",
-      "platformId": 1238
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/transmuteprismatic_large.png"
     },
     "bees": {
       "name": "BEES!!!",
       "effect": "Periodically, your next Ability hit against an enemy champion launches a hive of Bees that explodes, Slowing and dealing magic damage over a short duration. Bees apply On-Hit effects.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bees_large.png",
-      "platformId": 3086
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bees_large.png"
     },
     "recursion": {
       "name": "Recursion",
-      "effect": "Gain … Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/recursion_large.png",
-      "platformId": 1068
+      "effect": "Gain 60 Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/recursion_large.png"
     },
     "weapon_of_destiny": {
       "name": "Weapon of Destiny",
       "effect": "Your first Legendary Item becomes the Weapon of Destiny, gaining increased stats for every earned champion takedown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/protagonistssignatureweapon_large.png",
-      "platformId": 3081
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/protagonistssignatureweapon_large.png"
     },
     "shrink_engine": {
       "name": "Shrink Engine",
-      "effect": "Takedowns makes you smaller and grant Ability Haste and Movement Speed. Lose …% stacks on death.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/shrinkengine_large.png",
-      "platformId": 1373
+      "effect": "Takedowns makes you smaller and grant Ability Haste and Movement Speed. Lose 65% stacks on death.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/shrinkengine_large.png"
     },
     "blunt_force": {
       "name": "Blunt Force",
-      "effect": "Gain …% Attack Damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/bluntforce_large.png",
-      "platformId": 1007
+      "effect": "Gain 20% Attack Damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/bluntforce_large.png"
     },
     "the_boom_and_the_bass": {
       "name": "The Boom and the Bass",
       "effect": "After casting an Ability, your next Attack is faster, deals bonus magic damage, and grants you decaying Move Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/theboomandthebass_large.png",
-      "platformId": 3078
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/theboomandthebass_large.png"
     },
     "eureka": {
       "name": "Eureka",
-      "effect": "Gain Ability Haste equal to …% Ability Power.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/eureka_large.png",
-      "platformId": 1030
+      "effect": "Gain Ability Haste equal to 30% Ability Power.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/eureka_large.png"
     },
     "transmute_gold": {
       "name": "Transmute: Gold",
       "effect": "Gain a random Gold Augment.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/transmutegold_large.png",
-      "platformId": 1237
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/transmutegold_large.png"
     },
     "ultimate_recursion": {
       "name": "Ultimate Recursion",
-      "effect": "Gain … Ultimate Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zealot_large.png",
-      "platformId": 3055
+      "effect": "Gain 50 Ultimate Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zealot_large.png"
     },
     "purist___caster": {
       "name": "Purist - Caster",
       "effect": "Gain percent cooldown reduction and convert all of your Attack Speed into Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/puristcaster_large.png",
-      "platformId": 2018
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/puristcaster_large.png"
     },
     "tooth_fairy": {
       "name": "Tooth Fairy",
       "effect": "Bursting enemies drops Teeth. Picking up Teeth grants you permanent Lethality and Magic Penetration.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/questburstingteeth_large.png",
-      "platformId": 2083
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/questburstingteeth_large.png"
     },
     "archmage": {
       "name": "Archmage",
-      "effect": "Casting a spell refunds another random spell's cost by …% of the original spell's Cooldown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/eureka_large.png",
-      "platformId": 2087
+      "effect": "Casting a spell refunds another random spell's cost by 30% of the original spell's Cooldown.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/eureka_large.png"
     },
     "ethereal_weapon": {
       "name": "Ethereal Weapon",
       "effect": "Your Abilities apply effects. 1 second Cooldown per target.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/etherealweapon_large.png",
-      "platformId": 1029
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/etherealweapon_large.png"
     },
     "adapt": {
       "name": "ADAPt",
-      "effect": "Convert Bonus Attack Damage to Ability Power. Gain …% Ability Power.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/adapt_large.png",
-      "platformId": 1205
+      "effect": "Convert Bonus Attack Damage to Ability Power. Gain 15% Ability Power.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/adapt_large.png"
     },
     "mad_scientist": {
       "name": "Mad Scientist",
       "effect": "On each Revive, you grow large (gaining Adaptive Force and Health) or tiny (gaining Ability Haste and Movement Speed).",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/madscientist_large.png",
-      "platformId": 1053
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/madscientist_large.png"
     },
     "still_here": {
       "name": "Still Here",
       "effect": "Gain Attack Speed and Lifesteal based on your missing Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/stillhere_large.png",
-      "platformId": 3131
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/stillhere_large.png"
     },
     "goliath": {
       "name": "Goliath",
-      "effect": "Become large, gaining …% Health and …% Adaptive Force.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/goliath_large.png",
-      "platformId": 1041
+      "effect": "Become large, gaining 35% Health and 15% Adaptive Force.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/goliath_large.png"
     },
     "infinite_recursion": {
       "name": "Infinite Recursion",
-      "effect": "Gain … Ability Haste, plus … Ability Haste per takedown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/infiniterecursion_large.png",
-      "platformId": 1388
+      "effect": "Gain 60 Ability Haste, plus 3 Ability Haste per takedown.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/infiniterecursion_large.png"
     },
     "warlock_juicebox": {
       "name": "Warlock Juicebox",
-      "effect": "Gain … Omnivamp.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/warlockjuicebox_large.png",
-      "platformId": 2132
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/warlockjuicebox_large.png"
     },
     "tank_engine": {
       "name": "Tank Engine",
       "effect": "On takedown, gain a stack that increases your size and max Health. Lose stacks on death.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tank_engine_large.png",
-      "platformId": 1353
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tank_engine_large.png"
     },
     "take_em_down_down_down": {
       "name": "Take'em Down Down Down",
       "effect": "Attacks and Abilities deal bonus magic damage and apply stacks to enemy champions. At max stacks, consume them to deal missing Health magic damage and you restore Health based on the damage dealt.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/takeemdowndowndown_large.png",
-      "platformId": 3116
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/takeemdowndowndown_large.png"
     },
     "goredrink": {
       "name": "Goredrink",
-      "effect": "Gain …% Omnivamp.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/goredrink_large.png",
-      "platformId": 1138
+      "effect": "Gain 15% Omnivamp.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/goredrink_large.png"
     },
     "back_to_basics": {
       "name": "Back To Basics",
       "effect": "Gain increased Ability Damage, Healing, Shielding, and Ability Haste, but you cannot use your Ultimate Ability.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/backtobasics_large.png",
-      "platformId": 1004
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/backtobasics_large.png"
     },
     "mystic_punch": {
       "name": "Mystic Punch",
-      "effect": "reduce the cooldown of your abilities by … seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/mysticpunch_large.png",
-      "platformId": 1058
+      "effect": "Reduce the cooldown of your abilities by 1.25 seconds.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/mysticpunch_large.png"
     },
     "upgrade_infinity_edge": {
       "name": "Upgrade Infinity Edge",
       "effect": "Gain 500 Gold. Having Infinity Edge allows your Critical Strike Chance to grant random Critical Strike Damage each Attack.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradeie_large.png",
-      "platformId": 1336
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradeie_large.png"
     },
     "escape_plan": {
       "name": "Escape Plan",
-      "effect": "Gain a massive decaying Shield, decaying Movement Speed, and a decaying shrink effect upon reaching …% Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/escapeplan_large.png",
-      "platformId": 1333
+      "effect": "Gain a massive decaying Shield, decaying Movement Speed, and a decaying shrink effect upon reaching 35% Health.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/escapeplan_large.png"
     },
     "twin_fire": {
       "name": "Twin Fire",
-      "effect": "On ability damage, fire 1 plus … missiles that deal … magic damage each. Gain …% Critical Strike Chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/twinfire_large.png",
-      "platformId": 1415
+      "effect": ". Gain 25% Critical Strike Chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/twinfire_large.png"
     },
     "jeweled_bracelet": {
       "name": "Jeweled Bracelet",
-      "effect": "can Critically Strike. Gain … Critical Strike Chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 3123
+      "effect": "Can Critically Strike. Gain 0.25 Critical Strike Chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "upgrade_stormsurge": {
       "name": "Upgrade Stormsurge",
-      "effect": "Stormsurge's Squall now always detonates in an area, dealing max Health magic damage. Enemy champions caught in the initial blast are marked by Squall. Gain … Gold.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradehubris_large.png",
-      "platformId": 3150
+      "effect": "Stormsurge's Squall now always detonates in an area, dealing max Health magic damage. Enemy champions caught in the initial blast are marked by Squall. Gain 500 Gold.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradehubris_large.png"
     },
     "forged_by_the_master": {
       "name": "Forged By The Master",
-      "effect": "Increase your Item and Augment damage by ….",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/forgedbythemaster_large.png",
-      "platformId": 2127
+      "effect": "Increase your Item and Augment damage by 0.45.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/forgedbythemaster_large.png"
     },
     "transmute_chaos": {
       "name": "Transmute: Chaos",
-      "effect": "Gain … random Augments.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/transmutechaos_large.png",
-      "platformId": 1243
+      "effect": "Gain 2 random Augments.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/transmutechaos_large.png"
     },
     "arcane_axiom": {
       "name": "Arcane Axiom",
-      "effect": "When a champion that you damaged within … seconds dies, refund a portion of your Ultimate Ability's total cooldown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/arcaneaxiom_large.png",
-      "platformId": 3118
+      "effect": "When a champion that you damaged within 3 seconds dies, refund a portion of your Ultimate Ability's total cooldown.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/arcaneaxiom_large.png"
     },
     "zealot": {
       "name": "Zealot",
-      "effect": "Gain … Critical Strike Chance and … Attack Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zealot_large.png",
-      "platformId": 2009
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zealot_large.png"
     },
     "upgrade_collector": {
       "name": "Upgrade Collector",
       "effect": "Executing enemies with The Collector's Passive increases its execute threshold and grants bonus Gold. Gain 250 Gold.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradecollector_large.png",
-      "platformId": 1320
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradecollector_large.png"
     },
     "soul_siphon": {
       "name": "Soul Siphon",
-      "effect": "Heal for …% of damage done by Critical Strikes. Gain …% Crit chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/soulsiphon_large.png",
-      "platformId": 1077
+      "effect": "Heal for 12% of damage done by Critical Strikes. Gain 25% Crit chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/soulsiphon_large.png"
     },
     "giant_slayer": {
       "name": "Giant Slayer",
       "effect": "Become tiny, gain Movement Speed, and gain bonus damage to champions based on how much larger they are than you.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/giantslayer_large.png",
-      "platformId": 1195
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/giantslayer_large.png"
     },
     "clown_college": {
       "name": "Clown College",
       "effect": "Gain Deceive Summoner Spell. Gain Backstab Passive. When you die, deal a large amount of true damage and Fear nearby enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/clowncollege_large.png",
-      "platformId": 1310
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/clowncollege_large.png"
     },
     "one_hit_wonder": {
       "name": "One Hit Wonder",
-      "effect": "'s damage is increased by …% per … Ability Haste, but no longer benefits from Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 3060
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "witchful_thinking": {
       "name": "Witchful Thinking",
-      "effect": "Gain … Ability Power.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/witchfulthinking_large.png",
-      "platformId": 1097
+      "effect": "Gain 20 to 80 Ability Power.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/witchfulthinking_large.png"
     },
     "big_shot": {
       "name": "Big Shot",
-      "effect": "Gain … Critical Strike Damage, … bonus Attack Damage, and … bonus Attack Damage. … of your Attack Speed is converted into Critical Strike Damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bigshot_large.png",
-      "platformId": 3018
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bigshot_large.png"
     },
     "deft": {
       "name": "Deft",
-      "effect": "Gain …% Attack Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/deft_large.png",
-      "platformId": 1022
+      "effect": "Gain 60% Attack Speed.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/deft_large.png"
     },
     "from_beginning_to_end": {
       "name": "From Beginning To End",
       "effect": "Gain the First Strike and Dark Harvest Keystone Runes.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/frombeginningtoend_large.png",
-      "platformId": 1038
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/frombeginningtoend_large.png"
     },
     "scopier_weapons": {
       "name": "Scopier Weapons",
-      "effect": "Gain … Attack Range.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/scopierweapons_large.png",
-      "platformId": 1071
+      "effect": "Gain 150 Attack Range.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/scopierweapons_large.png"
     },
     "biggest_snowball_ever": {
       "name": "Biggest Snowball Ever",
-      "effect": "Gain … Ability Haste on Snowball. Your snowball is BIG and will pass through minions. It Slows, Knocks Up champions, and deals additional damage. If you don't have one, gain a Snowball.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/biggestsnowballever_large.png",
-      "platformId": 1329
+      "effect": "Gain 100 Ability Haste on Snowball. Your snowball is BIG and will pass through minions. It Slows, Knocks Up champions, and deals additional damage. If you don't have one, gain a Snowball.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/biggestsnowballever_large.png"
     },
     "heavy_hitter": {
       "name": "Heavy Hitter",
-      "effect": "Your Attacks deal additional physical damage equal to …% of your max Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/heavyhitter_large.png",
-      "platformId": 1181
+      "effect": "Your Attacks deal additional physical damage equal to 3.5% of your max Health.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/heavyhitter_large.png"
     },
     "phenomenal_evil": {
       "name": "Phenomenal Evil",
-      "effect": "Permanently gain … Ability Power when you damage enemy champions with Abilities. If taken as your second Augment, starts with … Ability Power.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/aram_phenomenalevil_large.png",
-      "platformId": 1390
+      "effect": "Permanently gain 1 Ability Power when you damage enemy champions with Abilities. If taken as your second Augment, starts with 40 Ability Power.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/aram_phenomenalevil_large.png"
     },
     "dual_wield": {
       "name": "Dual Wield",
-      "effect": "Attacks fire a bolt that applies effects at reduced strength. Gain …% total Attack Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dualwield_large.png",
-      "platformId": 1225
+      "effect": "Attacks fire a bolt that applies effects at reduced strength. Gain 10% total Attack Speed.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dualwield_large.png"
     },
     "homeguard": {
       "name": "Homeguard",
-      "effect": "Gain …% Movement Speed, disabled for … seconds after taking damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/homeguard_large.png",
-      "platformId": 1105
+      "effect": "Gain 100% Movement Speed, disabled for 6 seconds after taking damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/homeguard_large.png"
     },
     "vulnerability": {
       "name": "Vulnerability",
-      "effect": "Your Item and damage over time effects can Critically Strike. Gain …% Crit chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/vulnerability_large.png",
-      "platformId": 1092
+      "effect": "Your Item and damage over time effects can Critically Strike. Gain 25% Crit chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/vulnerability_large.png"
     },
     "bread_and_butter": {
       "name": "Bread And Butter",
-      "effect": "Your gains … Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 1103
+      "effect": "Your gains 100 Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "upgrade_deaths_dance": {
       "name": "Upgrade Death's Dance",
-      "effect": "Gain …. Death's Dance's Ignore Pain is increased to … of damage received, and heals for more instantly when scoring a takedown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradedeathdance_large.png",
-      "platformId": 2157
+      "effect": "Gain 250. Death's Dance's Ignore Pain is increased to 0.4 of damage received, and heals for more instantly when scoring a takedown.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradedeathdance_large.png"
     },
     "thread_the_needle": {
       "name": "Thread the Needle",
-      "effect": "Gain …% Armor Penetration and Magic Penetration.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/threadtheneedle_large.png",
-      "platformId": 1084
+      "effect": "Gain 18% Armor Penetration and Magic Penetration.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/threadtheneedle_large.png"
     },
     "steadfaster_presence": {
       "name": "Steadfaster Presence",
-      "effect": "Gain bonus Armor, Magic Resist, and Tenacity. This bonus increases when you're below … maximum Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/steadfastpresence_large.png",
-      "platformId": 3263
+      "effect": "Gain bonus Armor, Magic Resist, and Tenacity.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/steadfastpresence_large.png"
     },
     "skilled_sniper": {
       "name": "Skilled Sniper",
-      "effect": "Snipe an enemy with a non-Ultimate Ability refunds …% Cooldown (…% for periodic Abilities).",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/skilledsniper_large.png",
-      "platformId": 1113
+      "effect": "Snipe an enemy with a non-Ultimate Ability refunds 80% Cooldown (65% for periodic Abilities).",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/skilledsniper_large.png"
     },
     "ultimate_awakening": {
       "name": "Ultimate Awakening",
-      "effect": "Gain … Ultimate Ability Haste. After using your Ultimate, refresh your basic abilities and gain … basic ability haste for …s. (…s Cooldown)",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zerohour_large.png",
-      "platformId": 1349
+      "effect": "Gain 30 Ultimate Ability Haste. After using your Ultimate, refresh your basic abilities and gain 300 basic ability haste for 15s. (20s Cooldown).",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zerohour_large.png"
     },
     "shadow_runner": {
       "name": "Shadow Runner",
       "effect": "After using a Dash, Blink, or Teleport Ability or exiting Stealth, gain Movement Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/shadowrunner_large.png",
-      "platformId": 1073
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/shadowrunner_large.png"
     },
     "escapade": {
       "name": "escAPADe",
-      "effect": "Convert Ability Power to Bonus Attack Damage. Gain …% Attack Damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/escapade_large.png",
-      "platformId": 1206
+      "effect": "Convert Ability Power to Bonus Attack Damage. Gain 15% Attack Damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/escapade_large.png"
     },
     "infernal_conduit": {
       "name": "Infernal Conduit",
       "effect": "Your Abilities apply stacking Burn that deals damage over time. Your Burn effects reduce your basic Ability Cooldowns.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/infernalconduit_large.png",
-      "platformId": 1045
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/infernalconduit_large.png"
     },
     "final_form": {
       "name": "Final Form",
-      "effect": "After casting your Ultimate, gain a max Health Shield, Omnivamp and Movement Speed for … seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/finalform_large.png",
-      "platformId": 1344
+      "effect": "After casting your Ultimate, gain a max Health Shield, Omnivamp and Movement Speed for 10 seconds.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/finalform_large.png"
     },
     "leg_day": {
       "name": "Leg Day",
-      "effect": "Gain … Movement Speed and …% Slow Resist.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/legday_large.png",
-      "platformId": 1305
+      "effect": "Gain 50 Movement Speed and 50% Slow Resist.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/legday_large.png"
     },
     "crimson_cobalt": {
       "name": "CRIMSON COBALT",
       "effect": "Enemy champions damaged by are marked. Attacking a marked enemy deals bonus magic damage and reduces the cooldown of.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 3088
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "donation": {
       "name": "Donation",
-      "effect": "Get … Gold. No questions asked.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/donation_large.png",
-      "platformId": 1384
+      "effect": "Get 1750 Gold. No questions asked.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/donation_large.png"
     },
     "pursuit_of_haste": {
       "name": "Pursuit of Haste",
-      "effect": "QUEST: Hit enemy champions with … times. REWARD: Gain Ability Haste on per Quest Level up to ….",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 2100
+      "effect": "REWARD: Gain Ability Haste on per Quest Level up to 2.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "magic_missile": {
       "name": "Magic Missile",
-      "effect": "Dealing Ability damage fires … missiles, each dealing percent max Health true damage based on distance traveled.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/maps/particles/kiwi/magicmissile_large.png",
-      "platformId": 1133
+      "effect": "Dealing Ability damage fires 3 missiles, each dealing percent max Health true damage based on distance traveled.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/maps/particles/kiwi/magicmissile_large.png"
     },
     "ultimate_revolution": {
       "name": "Ultimate Revolution",
-      "effect": "Refresh your Ultimate after casting it (… seconds Cooldown or reset on death).",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/ultimaterevolution_large.png",
-      "platformId": 1088
+      "effect": "Refresh your Ultimate after casting it (75 seconds Cooldown or reset on death).",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/ultimaterevolution_large.png"
     },
     "titans_resolve": {
       "name": "Titan's Resolve",
-      "effect": "Gain stacks when taking or dealing damage. For every … stacks, gain Adaptive Force, Armor, Magic Resist, Size, and Tenacity.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/iamthejuggernaut_large.png",
-      "platformId": 1001
+      "effect": "Gain stacks when taking or dealing damage. For every 8 stacks, gain Adaptive Force, Armor, Magic Resist, Size, and Tenacity.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/iamthejuggernaut_large.png"
     },
     "lich_brain": {
       "name": "Lich Brain",
-      "effect": "Gain … Ability Power.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/lichbrain_large.png",
-      "platformId": 3094
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/lichbrain_large.png"
     },
     "dive_bomber": {
       "name": "Dive Bomber",
       "effect": "Explodes when you die, dealing massive true damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/divebomber_large.png",
-      "platformId": 1025
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/divebomber_large.png"
     },
     "pandorasbox": {
       "name": "Pandora's Box",
       "effect": "Transmute all of your augments into random Prismatic Augments.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/pandoras_box_large.png",
-      "platformId": 12317
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/pandoras_box_large.png"
     },
     "scopiest_weapons": {
       "name": "Scopiest Weapons",
-      "effect": "Gain … Attack Range.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/scopiestweapons_large.png",
-      "platformId": 1115
+      "effect": "Gain 250 Attack Range.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/scopiestweapons_large.png"
     },
     "pursuit_of_power": {
       "name": "Pursuit of Power",
-      "effect": "QUEST: Hit enemy champions with … times. REWARD: Permanently increase damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/marksmage_large.png",
-      "platformId": 2116
+      "effect": "REWARD: Permanently increase damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/marksmage_large.png"
     },
     "scoped_weapons": {
       "name": "Scoped Weapons",
-      "effect": "Gain … Attack Range.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/scopedweapons_large.png",
-      "platformId": 1170
+      "effect": "Gain 75 Attack Range.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/scopedweapons_large.png"
     },
     "ice_cold": {
       "name": "Ice Cold",
-      "effect": "Your Slowing effects reduce Movement Speed by an extra ….",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/icecold_large.png",
-      "platformId": 1044
+      "effect": "Your Slowing effects reduce Movement Speed by an extra 75.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/icecold_large.png"
     },
     "upgrade_zhonyas": {
       "name": "Upgrade Zhonya's",
-      "effect": "Reduce Zhonya's Hourglass Cooldown to … seconds. You can now move and gain Movement Speed when in Zhonya's Hourglass, Seeker's Armguard, or Wooglet's Witchcap stasis. Gain 250 Gold.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradezh_large.png",
-      "platformId": 1318
+      "effect": "Reduce Zhonya's Hourglass Cooldown to 45 seconds. You can now move and gain Movement Speed when in Zhonya's Hourglass, Seeker's Armguard, or Wooglet's Witchcap stasis. Gain 250 Gold.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradezh_large.png"
     },
     "celestial_body": {
       "name": "Celestial Body",
-      "effect": "Gain … Health, but you deal …% less damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/celestialbody_large.png",
-      "platformId": 1013
+      "effect": "Gain 1500 Health, but you deal 10% less damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/celestialbody_large.png"
     },
     "critical_rhythm": {
       "name": "Critical Rhythm",
-      "effect": "Your basic Attack stacks Attack Speed on Critical Strikes. Gain …% Crit chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/criticalrhythm_large.png",
-      "platformId": 1328
+      "effect": "Your basic Attack stacks Attack Speed on Critical Strikes. Gain 25% Crit chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/criticalrhythm_large.png"
     },
     "erosion": {
       "name": "Erosion",
-      "effect": "Damaging enemies adds a stacking Armor and Magic Resist shred for …s.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/erosion_large.png",
-      "platformId": 1028
+      "effect": "Damaging enemies adds a stacking Armor and Magic Resist shred for 4s.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/erosion_large.png"
     },
     "armored_impact": {
       "name": "Armored Impact",
-      "effect": "After casting an Ability, your next Attack deals … bonus physical damage to nearby enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/armoredimpact_large.png",
-      "platformId": 3049
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/armoredimpact_large.png"
     },
     "its_killing_time": {
       "name": "It's Killing Time",
       "effect": "After casting your Ultimate, mark all enemies and store up damage you deal to them. When it ends, detonate the damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/itskillingtime_large.png",
-      "platformId": 1211
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/itskillingtime_large.png"
     },
     "tank_it_or_leave_it": {
       "name": "Tank It Or Leave It",
-      "effect": "You can Critically Defend using your Crit Chance (max …% chance), giving you a chance to reduce damage. Gain …% Crit Chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tankitorleaveit_large.png",
-      "platformId": 1080
+      "effect": "You can Critically Defend using your Crit Chance (max 50% chance), giving you a chance to reduce damage. Gain 25% Crit Chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tankitorleaveit_large.png"
     },
     "bread_and_cheese": {
       "name": "Bread and Cheese",
-      "effect": "Your gains … Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 1151
+      "effect": "Your gains 100 Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "ravenous_bind": {
       "name": "Ravenous Bind",
       "effect": "Immobilizing or Grounding enemy champions with deals extra damage and heals you.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradehubris_large.png",
-      "platformId": 2077
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradehubris_large.png"
     },
     "marksmage": {
       "name": "Marksmage",
-      "effect": "Your Attacks deal additional physical damage equal to …% Ability Power.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/marksmage_large.png",
-      "platformId": 1129
+      "effect": "Your Attacks deal additional physical damage equal to 75% Ability Power.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/marksmage_large.png"
     },
     "ultimate_unstoppable": {
       "name": "Ultimate Unstoppable",
-      "effect": "After using your Ultimate, you become immune to crowd control for … seconds. (… second Cooldown).",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/ultimateunstoppable_large.png",
-      "platformId": 1112
+      "effect": "After using your Ultimate, you become immune to crowd control for 3 seconds. (8 second Cooldown).",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/ultimateunstoppable_large.png"
     },
     "no_mana_no_problem": {
       "name": "No Mana, No Problem",
-      "effect": "Mana from your items is converted into Ability Power. Increase your total Ability Power by …%.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/nomananoproblem_large.png",
-      "platformId": 3059
+      "effect": "Mana from your items is converted. Into Ability Power. Increase your total Ability Power by 15%.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/nomananoproblem_large.png"
     },
     "draw_your_sword": {
       "name": "Draw Your Sword",
       "effect": "Become melee and gain Attack Damage, Health, Attack Speed, Lifesteal, and Movement Speed (scaling with the range you give up).",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/drawyoursword_large.png",
-      "platformId": 1134
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/drawyoursword_large.png"
     },
     "ultra_hydra": {
       "name": "Ultra Hydra",
       "effect": "Gain a Tiamat when completing a Hydra Item. QUEST: Gain Ravenous Hydra, Profane Hydra and Titanic Hydra. REWARD: Gain Ultra Hydra.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/ultrahydra_large.png",
-      "platformId": 2141
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/ultrahydra_large.png"
     },
     "fortified": {
       "name": "Fortified",
-      "effect": "Gain … Armor, then increase your bonus Armor by ….",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/fortified_large.png",
-      "platformId": 3265
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/fortified_large.png"
     },
     "lonely_warrior": {
       "name": "Lonely Warrior",
       "effect": "Gain Attack Speed, Armor, and Magic Resist for each nearby enemy champion.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/adamant_large.png",
-      "platformId": 3134
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/adamant_large.png"
     },
     "get_jinxed": {
       "name": "Get Jinxed",
-      "effect": "Replace a Summoner Spell with Get Jinxed! Get Jinxed!: Ride a rocket that explodes after hitting an enemy champion, structure, or wall. Enemies within the blast radius take physical damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/overextender_large.png",
-      "platformId": 3004
+      "effect": "Replace a Summoner Spell with Get Jinxed!. Get Jinxed!: Ride a rocket that explodes after hitting an enemy champion, structure, or wall. Enemies within the blast radius take physical damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/overextender_large.png"
     },
     "spin_to_win": {
       "name": "Spin To Win",
-      "effect": "Your spin Abilities gain … Ability Haste and deal … more damage, increase to … for Ultimates",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/spintowin_large.png",
-      "platformId": 1214
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/spintowin_large.png"
     },
     "dashing": {
       "name": "Dashing",
-      "effect": "Your dash, leap, blink, or teleport Abilities gain … Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dashing_large.png",
-      "platformId": 1019
+      "effect": "Your dash, leap, blink, or teleport Abilities gain 175 Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dashing_large.png"
     },
     "endless_decimation": {
       "name": "Endless Decimation",
       "effect": "While in combat, Autocast a circular axe that deals physical damage. Enemies on the outer edge take additional damage and heal you.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/endlessdecimate_large.png",
-      "platformId": 2091
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/endlessdecimate_large.png"
     },
     "mind_to_matter": {
       "name": "Mind to Matter",
       "effect": "Increase max Health by half of your Mana.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/mindtomatter_large.png",
-      "platformId": 1056
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/mindtomatter_large.png"
     },
     "heavy_is_the_crown": {
       "name": "Heavy Is The Crown",
-      "effect": "Gain Attack Damage, Ability Power, and Attack Speed but decreased Move Speed. Getting a takedown grants you a stack of Burden that increases this effect. Lose half your stacks on death",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/heavyisthecrown_large.png",
-      "platformId": 3132
+      "effect": "Gain Attack Damage, Ability Power, and Attack Speed but decreased Move Speed. Getting a takedown grants you a stack of Burden that increases this effect. Lose half your stacks on death.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/heavyisthecrown_large.png"
     },
     "sap_magic": {
       "name": "Sap Magic",
-      "effect": "Every … seconds, your next Attack deals bonus physical damage and restores Health. Casting an Ability reduces this effect's cooldown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/mercysstrike_large.png",
-      "platformId": 3129
+      "effect": "Casting an Ability reduces this effect's cooldown.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/mercysstrike_large.png"
     },
     "triggered_inferno": {
       "name": "Triggered Inferno",
       "effect": "Gain Daredevil Impulse. When you reach S Style, automatically use Inferno Trigger.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/madscientist_large.png",
-      "platformId": 2005
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/madscientist_large.png"
     },
     "with_haste": {
       "name": "With Haste",
-      "effect": "Gain Move Speed equal to …% of your Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/withhaste_large.png",
-      "platformId": 1098
+      "effect": "Gain Move Speed equal to 70% of your Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/withhaste_large.png"
     },
     "overloaded": {
       "name": "Overloaded",
       "effect": "Using another Ability resets the cooldown of.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png",
-      "platformId": 2123
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png"
     },
     "bread_and_jam": {
       "name": "Bread And Jam",
-      "effect": "Your gains … Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 1150
+      "effect": "Your gains 100 Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "hextech_soul": {
       "name": "Hextech Soul",
       "effect": "Periodically your next damaging Ability or Attack triggers a lightning blast, chaining through enemies to deal damage and Slow.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/infernalsoul_large.png",
-      "platformId": 1416
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/infernalsoul_large.png"
     },
     "siphon": {
       "name": "Siphon",
       "effect": "Damaging enemy champions with heals you.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png",
-      "platformId": 2073
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png"
     },
     "flow_of_spirit": {
       "name": "Flow of Spirit",
       "effect": "Casting grants you Attack Speed for a duration.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 3085
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "get_excited!": {
       "name": "Get Excited!",
-      "effect": "Increase Movement Speed and Attack Speed for … seconds on takedown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/getexcited_large.png",
-      "platformId": 1322
+      "effect": "Increase Movement Speed and Attack Speed for 4 seconds on takedown.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/getexcited_large.png"
     },
     "ocean_soul": {
       "name": "Ocean Soul",
       "effect": "Gain the Ocean Soul, granting high Health and Mana regen after damaging enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/oceansoul_large.png",
-      "platformId": 1060
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/oceansoul_large.png"
     },
     "typhoon": {
       "name": "Typhoon",
       "effect": "Your Attacks shoot a missile at an additional target, dealing reduced damage and applying effects.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/typhoon_large.png",
-      "platformId": 1087
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/typhoon_large.png"
     },
     "salvation": {
       "name": "Salvation",
-      "effect": "Taking damage that would reduce your Health below …% releases a shockwave which damages and Knocks Back nearby enemies and restores health to all allied champions in a large area around you.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/salvation_large.png",
-      "platformId": 3039
+      "effect": "Taking damage that would reduce your Health below 50% releases a shockwave which damages and Knocks Back nearby enemies and restores health to all allied champions in a large area around you.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/salvation_large.png"
     },
     "upgrade_immolate": {
       "name": "Upgrade Immolate",
-      "effect": "Hollow Radiance and Sunfire Aegis grant … Gold per target affected with Immolate. Gain 250 Gold.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradeimmolate_large.png",
-      "platformId": 1319
+      "effect": "Hollow Radiance and Sunfire Aegis grant 12 Gold per target affected with Immolate. Gain 250 Gold.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradeimmolate_large.png"
     },
     "from_downtown": {
       "name": "From Downtown",
-      "effect": "QUEST: Snipe … enemy champions with abilities REWARD: Send a meteor at Sniped enemy champions, dealing Magic damage in an area around them",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/questbangbang_large.png",
-      "platformId": 2103
+      "effect": "REWARD: Send a meteor at Sniped enemy champions, dealing Magic damage in an area around them.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/questbangbang_large.png"
     },
     "nightstalking": {
       "name": "Nightstalking",
-      "effect": "Takedowns against enemy champions within … seconds of damaging them grants you Movement Speed and renders you invisible.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/nightstalking_large.png",
-      "platformId": 1326
+      "effect": "Takedowns against enemy champions within 3 seconds of damaging them grants you Movement Speed and renders you invisible.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/nightstalking_large.png"
     },
     "rite_of_ascension": {
       "name": "Rite of Ascension",
       "effect": "On takedown, enemy champions leave behind their Essence. Attacking the Essence grants movement speed and resets basic ability cooldowns.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/glasscannon_large.png",
-      "platformId": 2099
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/glasscannon_large.png"
     },
     "infernal_soul": {
       "name": "Infernal Soul",
       "effect": "You gain the Infernal Dragon Soul, dealing bonus damage when you hit enemies with Abilities or Attacks.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/infernalsoul_large.png",
-      "platformId": 1046
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/infernalsoul_large.png"
     },
     "slap_around": {
       "name": "Slap Around",
-      "effect": "Gain … Adaptive Force when you Immobilize or Ground an enemy. Lose …% on death.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/slaparound_large.png",
-      "platformId": 1136
+      "effect": "Gain 10 Adaptive Force when you Immobilize or Ground an enemy. Lose 50% on death.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/slaparound_large.png"
     },
     "bouncing_bees": {
       "name": "Bouncing Bees",
-      "effect": "After casting an ability, your next Attack bounces to the nearest enemy QUEST: Bounce Attacks onto enemy Champions REWARD: Gain +… Attack Damage and an extra bounce per Quest Level",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/kingme_large.png",
-      "platformId": 3048
+      "effect": "After casting an ability, your next Attack bounces to the nearest enemy. QUEST: Bounce Attacks onto enemy Champions. REWARD: Gain +30 Attack Damage and an extra bounce per Quest Level.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/kingme_large.png"
     },
     "stats_on_stats!": {
       "name": "Stats on Stats!",
-      "effect": "Gain … Stat Anvils, with a higher chance of Gold and Prismatic Anvils!",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/statsonstats_large.png",
-      "platformId": 1403
+      "effect": "Gain 3 Stat Anvils, with a higher chance of Gold and Prismatic Anvils!",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/statsonstats_large.png"
     },
     "cant_touch_this": {
       "name": "Can't Touch This",
       "effect": "Casting your Ultimate makes you Invulnerable for a short duration.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/canttouchthis_large.png",
-      "platformId": 1011
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/canttouchthis_large.png"
     },
     "double_tap": {
       "name": "Double Tap",
-      "effect": "Your Critical Strikes apply On-Hit effects an additional time. Gain … Crit chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dualwield_large.png",
-      "platformId": 2010
+      "effect": "Your Critical Strikes apply On-Hit effects an additional time. Gain 0.25 Crit chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dualwield_large.png"
     },
     "mystic_guard": {
       "name": "Mystic Guard",
-      "effect": "Gain … Magic Resist, then increase your bonus Magic Resist by ….",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/mysticguard_large.png",
-      "platformId": 3264
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/mysticguard_large.png"
     },
     "symphony_of_war": {
       "name": "Symphony of War",
       "effect": "Gain the Lethal Tempo and Conqueror Keystone Runes.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/symphonyofwar_large.png",
-      "platformId": 1079
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/symphonyofwar_large.png"
     },
     "its_critical": {
       "name": "It's Critical",
-      "effect": "Gain …% Crit chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/itscritical_large.png",
-      "platformId": 1047
+      "effect": "Gain 50% Crit chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/itscritical_large.png"
     },
     "pressure_cooker": {
       "name": "Pressure Cooker",
       "effect": "Every second, apply a stacking Burn to nearby enemy champions, scaling with your max Health. QUEST: Deal Burn damage to enemy Champions. REWARD: Size and damage increase per Quest Level.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/questpressurecooker_large.png",
-      "platformId": 2102
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/questpressurecooker_large.png"
     },
     "juiced": {
       "name": "Juiced",
-      "effect": "On-Hit deal … magic damage, this damage can Critically Strike.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/juiced_large.png",
-      "platformId": 2016
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/juiced_large.png"
     },
     "fey_magic": {
       "name": "Fey Magic",
       "effect": "Damaging with your Ultimate Polymorphs enemies for a few seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/feymagic_large.png",
-      "platformId": 1194
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/feymagic_large.png"
     },
     "flashy": {
       "name": "Flashy",
-      "effect": "Your Flash has … charges. After … seconds, regain all charges.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/flashy_large.png",
-      "platformId": 1116
+      "effect": "Your Flash has 3 charges. After 120 seconds, regain all charges.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/flashy_large.png"
     },
     "blade_waltz": {
       "name": "Blade Waltz",
       "effect": "Gain Blade Waltz as a Summoner Spell.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/bladewaltz_large.png",
-      "platformId": 1006
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/bladewaltz_large.png"
     },
     "lil_extra_help": {
       "name": "Lil' Extra Help",
-      "effect": "Gain … Attack Range and … Attack Speed during your duration.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 2096
+      "effect": "Gain 150 Attack Range and 0.75 Attack Speed during your duration.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "growth_spurt": {
       "name": "Growth Spurt",
       "effect": "Gain Growth Spurt as a Summoner Spell. Growth Spurt suddenly increases your size, Knocking Up nearby enemies and granting max Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/growthspurt_large.png",
-      "platformId": 1401
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/growthspurt_large.png"
     },
     "master_of_duality": {
       "name": "Master of Duality",
       "effect": "Your Attacks grant you stacking Ability Power and your Abilities that damage enemies grant you Attack Damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/masterofduality_large.png",
-      "platformId": 1054
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/masterofduality_large.png"
     },
     "upgrade_sheen": {
       "name": "Upgrade Sheen",
       "effect": "Your Spellblade effects deal additional damage and heal you for a percent of the target's health. Additionally, gain 250 Gold.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradesheen_large.png",
-      "platformId": 1996
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradesheen_large.png"
     },
     "blue_barrier": {
       "name": "Blue Barrier",
-      "effect": "Gain … of the Mana you spend as a Shield for … seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bluenote_large.png",
-      "platformId": 3051
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bluenote_large.png"
     },
     "tap_dancer": {
       "name": "Tap Dancer",
       "effect": "Your Attacks grant you Movement Speed. Gain Attack Speed based on your Movement Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tapdancer_large.png",
-      "platformId": 1081
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tapdancer_large.png"
     },
     "dawnbringers_resolve": {
       "name": "Dawnbringer's Resolve",
-      "effect": "When dropping below …% Health, heal for …% max Health over 3 seconds. Resets on death or every … seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dawnbringersresolve_large.png",
-      "platformId": 1020
+      "effect": "When dropping below 50% Health, heal for 35% max Health over 3 seconds. Resets on death or every 45 seconds.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dawnbringersresolve_large.png"
     },
     "swift_and_safe": {
       "name": "Swift and Safe",
       "effect": "Gain a Shield after a Dash or Blink.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/swiftandsafe_large.png",
-      "platformId": 1315
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/swiftandsafe_large.png"
     },
     "rise": {
       "name": "RISE",
-      "effect": "If you use to kill an enemy champion, you may Recast it. Each subsequentRecast deals additional damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zerohour_large.png",
-      "platformId": 3159
+      "effect": "If you use to kill an enemy champion, you may Recast it. Each subsequentRecast. Deals additional damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/zerohour_large.png"
     },
     "circle_of_death": {
       "name": "Circle of Death",
       "effect": "Healing and Health Regen also deals magic damage to the nearest enemy champion.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/circleofdeath_large.png",
-      "platformId": 1015
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/circleofdeath_large.png"
     },
     "apex_inventor": {
       "name": "Apex Inventor",
-      "effect": "Gain … Item Haste (equivalent to …% Item CDR). Item Haste reduces the cooldown of all Item Abilities.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/apexinventor_large.png",
-      "platformId": 1002
+      "effect": "Gain 100 Item Haste (equivalent to 50% Item CDR). Item Haste reduces the cooldown of all Item Abilities.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/apexinventor_large.png"
     },
     "courage_of_the_colossus": {
       "name": "Courage of the Colossus",
-      "effect": "Gain … Shield after Immobilizing or Grounding an enemy champion.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/courageofthecolossus_large.png",
-      "platformId": 1018
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/courageofthecolossus_large.png"
     },
     "firebrand": {
       "name": "Firebrand",
-      "effect": "Your Attacks apply an infinitely stacking Burn , dealing damage over time.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/firebrand_large.png",
-      "platformId": 1036
+      "effect": "Your Attacks apply an infinitely stacking Burn, dealing damage over time.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/firebrand_large.png"
     },
     "overflow": {
       "name": "Overflow",
       "effect": "Your Mana costs are doubled. Your Ability Heals, Shields, and damage are increased based on your max Mana.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/overflow_large.png",
-      "platformId": 1311
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/overflow_large.png"
     },
     "recoil": {
       "name": "Recoil",
       "effect": "Your deals increased damage and knocks you backward.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 3075
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "void_immolation": {
       "name": "Icathia's Fall",
       "effect": "Immediately: Gain a Bami's Cinder. QUEST: Possess Sunfire Aegis and Hollow Radiance. REWARD: These Items combine into Void Immolation.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/quest_voidimmolation_large.png",
-      "platformId": 1361
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/quest_voidimmolation_large.png"
     },
     "slime_time": {
       "name": "Slime Time",
       "effect": "Every few seconds, Autocast a burst of slime from your body, dealing magic damage to nearby enemies. If you hit a champion, secrete a blob that heals you when walked over.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/slimetime_large.png",
-      "platformId": 3262
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/slimetime_large.png"
     },
     "spell_split": {
       "name": "Spell Split",
       "effect": "Your missile splits into two on hit, at max Range, or when Recast.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png",
-      "platformId": 2072
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png"
     },
     "cruelty": {
       "name": "Cruelty",
       "effect": "On Immobilizing or Grounding a champion, summon a comet that lands after a delay, dealing magic damage to nearby enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/cruelty_large.png",
-      "platformId": 1323
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/cruelty_large.png"
     },
     "gift_of_the_drowned": {
       "name": "Gift of the Drowned",
-      "effect": "Bonus Health is converted into Lethality. Gain … Lethality.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/giftofthedrowned_large.png",
-      "platformId": 3063
+      "effect": "Bonus Health is converted. Into Lethality.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/giftofthedrowned_large.png"
     },
     "snowday": {
       "name": "Snowday",
       "effect": "Gain 100 Ability Haste on your Snowball. It deals additional magic damage when hitting an enemy. If you don't have one, gain a Snowball.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/snowday_large.png",
-      "platformId": 2088
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/snowday_large.png"
     },
     "omni_soul": {
       "name": "Omni Soul",
-      "effect": "Gain … random Dragon Souls.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/omnisoul_large.png",
-      "platformId": 1062
+      "effect": "Gain 3 random Dragon Souls.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/omnisoul_large.png"
     },
     "ominous_pact": {
       "name": "Ominous Pact",
       "effect": "Gain Ability Power, Movement Speed, and Omnivamp based on missing Health, taking damage each time you cast.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/wisdomofages_large.png",
-      "platformId": 1332
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/wisdomofages_large.png"
     },
     "echo_cast": {
       "name": "Echo Cast",
       "effect": "Casting your sends a clone toward your mouse position and recasts it.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png",
-      "platformId": 2062
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png"
     },
     "brass_blast": {
       "name": "Brass Blast",
       "effect": "Replace a Summoner Spell with Brass Blast. Brass Blast: Charge up a large trumpet, Knocking Back and dealing magic damage to enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/camo_large.png",
-      "platformId": 3071
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/camo_large.png"
     },
     "shrink_ray": {
       "name": "Shrink Ray",
-      "effect": "Your Attacks reduce the target's damage and size by …%.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/shrinkray_large.png",
-      "platformId": 1074
+      "effect": "Your Attacks reduce the target's damage and size by 15%.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/shrinkray_large.png"
     },
     "tickle_monster": {
       "name": "Tickle Monster",
-      "effect": "Attack Damage is converted into Attack Speed. Attacks deal bonus magic damage On-Hit.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/ticklemonster_large.png",
-      "platformId": 3058
+      "effect": "Attack Damage is converted. Into Attack Speed. Attacks deal bonus magic damage On-Hit.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/ticklemonster_large.png"
     },
     "big_brain": {
       "name": "Big Brain",
-      "effect": "Gain … Shield for every … Ability Power. Resets on death or 70 seconds after depletion.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/bigbrain_large.png",
-      "platformId": 1180
+      "effect": "Gain 3 Shield for every 1 Ability Power. Resets on death or 70 seconds after depletion.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/bigbrain_large.png"
     },
     "firefox": {
       "name": "FireFox",
-      "effect": "Autocast Gain Movement Speed and conjure three flames that orbit you, targetting the closest visible enemy in range and dealing magic damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/firfox_large.png",
-      "platformId": 1308
+      "effect": "Autocast. Gain Movement Speed and conjure three flames that orbit you, targetting the closest visible enemy in range and dealing magic damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/firfox_large.png"
     },
     "double_time": {
       "name": "Double Time",
       "effect": "Damaging an enemy champion with 2 separate Abilities in quick succession deals magic damage and grants max Mana.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/aram_phenomenalevil_large.png",
-      "platformId": 3036
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/aram_phenomenalevil_large.png"
     },
     "kill_secured": {
       "name": "Kill Secured",
       "effect": "Gain increased Movement Speed towards enemies at low Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/killsecure_large.png",
-      "platformId": 2026
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/killsecure_large.png"
     },
     "pinball": {
       "name": "Pinball",
       "effect": "Your Snowball gains Ability Haste and deals extra True Damage. When the Snowball bounces off walls, it increases in size and damage and has a reduced Cooldown.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/pinballsnowball_large.png",
-      "platformId": 1358
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/pinballsnowball_large.png"
     },
     "bonk": {
       "name": "BONK!",
       "effect": "Attacks and Abilities empowered by deal additional damage to the target and nearby enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bonk_large.png",
-      "platformId": 2111
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bonk_large.png"
     },
     "enchanting_butterflies": {
       "name": "Enchanting Butterflies",
-      "effect": "Healing or Shielding allied champions gathers Butterflies. After collecting … Butterflies, damaging an enemy champion fires all of them to deal Magic damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/enchantedbuttery_large.png",
-      "platformId": 3163
+      "effect": "Healing or Shielding allied champions gathers Butterflies.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/enchantedbuttery_large.png"
     },
     "soul_eater": {
       "name": "Soul Eater",
-      "effect": "Immobilizing an enemy champion grants … max Health. If taken as your second Augment, starts with … Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/souleater_large.png",
-      "platformId": 1375
+      "effect": "Immobilizing an enemy champion grants 30 max Health.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/souleater_large.png"
     },
     "third_times_the_harm": {
       "name": "Third Times the Harm",
       "effect": "Every third consecutive Attack against an enemy champion deals true damage and permanently increases the damage dealt by this effect.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/silverbeats_large.png",
-      "platformId": 3016
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/silverbeats_large.png"
     },
     "stay_resolute": {
       "name": "Stay Resolute",
-      "effect": "When damages enemy champions, gain … Armor and Magic Resistance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png",
-      "platformId": 2076
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png"
     },
     "hands_off_the_talent": {
       "name": "Hands off the Talent",
       "effect": "Attacks fired close to your max Attack Range deal bonus physical damage On-Hit.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bonk_large.png",
-      "platformId": 3052
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/bonk_large.png"
     },
     "veil_of_warding": {
       "name": "Veil of Warding",
-      "effect": "Gain a Spell Shield every … seconds that blocks the next enemy Ability.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/poltergeist_large.png",
-      "platformId": 1034
+      "effect": "Gain a Spell Shield every 30 seconds that blocks the next enemy Ability.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/poltergeist_large.png"
     },
     "stats!": {
       "name": "Stats!",
-      "effect": "Gain … Stat Anvils!",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/stats_large.png",
-      "platformId": 1404
+      "effect": "Gain 2 Stat Anvils!",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/stats_large.png"
     },
     "divine_intervention": {
       "name": "Divine Intervention",
-      "effect": "Every … seconds, Autocast a protective star. Upon its landing, you and nearby allies become Invulnerable for a few seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/slowactingpainkillers_large.png",
-      "platformId": 1301
+      "effect": "Every 35 seconds, Autocast a protective star. Upon its landing, you and nearby allies become Invulnerable for a few seconds.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/slowactingpainkillers_large.png"
     },
     "holy_snowball": {
       "name": "Holy Snowball",
-      "effect": "Gain … Ability Haste on Snowball. You are briefly Invulnerable when you dash with Snowball. If you don't have one, gain a Snowball.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/goldensnowball_large.png",
-      "platformId": 1392
+      "effect": "Gain 100 Ability Haste on Snowball. You are briefly Invulnerable when you dash with Snowball. If you don't have one, gain a Snowball.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/goldensnowball_large.png"
     },
     "stats_on_stats_on_stats!": {
       "name": "Stats on Stats on Stats!",
-      "effect": "Gain … Stat Anvils, with a higher chance of Gold and Prismatic Anvils! On your next Augment selection, gain one additional reroll per slot.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/statsonstatsonstats_large.png",
-      "platformId": 1402
+      "effect": "Gain 4 Stat Anvils, with a higher chance of Gold and Prismatic Anvils!. On your next Augment selection, gain one additional reroll per slot.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/statsonstatsonstats_large.png"
     },
     "goldrend": {
       "name": "Goldrend",
       "effect": "Damaging a champion with Attacks or Abilities deals additional magic damage, and grants you Gold and Movement Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/goldrend_large.png",
-      "platformId": 1335
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/goldrend_large.png"
     },
     "outlaws_grit": {
       "name": "Outlaw's Grit",
-      "effect": "After using a Dash, Blink, or Teleport Ability you gain … Armor and Magic Resist up to … stacks.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/outlawsgrit_large.png",
-      "platformId": 1063
+      "effect": "After using a Dash, Blink, or Teleport Ability you gain 12 Armor and Magic Resist up to 5 stacks.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/outlawsgrit_large.png"
     },
     "fruitify": {
       "name": "Fruitify",
       "effect": "Takedowns create explosions of Fruit. Fruit restores Health and Mana.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/fruitseason_large.png",
-      "platformId": 3121
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/fruitseason_large.png"
     },
     "trusty_weapon": {
       "name": "Trusty Weapon",
-      "effect": "Striking enemy champions with forges a bond of Friendship. gains temporarily increased damage based on your level of Friendship.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png",
-      "platformId": 2136
+      "effect": "Striking enemy champions with forges a bond of Friendship. Gains temporarily increased damage based on your level of Friendship.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png"
     },
     "multishot": {
       "name": "Multishot",
-      "effect": "QUEST: Hit enemy Champions with … times. REWARD: Fire additional missiles per Quest Level.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png",
-      "platformId": 2055
+      "effect": "REWARD: Fire additional missiles per Quest Level.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png"
     },
     "its_go_time": {
       "name": "It's Go Time",
       "effect": "Activating grants you Movement Speed for its duration.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png",
-      "platformId": 2125
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png"
     },
     "upgrade_ravenous_hydra": {
       "name": "Upgrade Ravenous Hydra",
-      "effect": "Your spell hits trigger Cleave against enemies. Increase Ravenous Hydra's Life Steal to … Gain … Gold.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradesheen_large.png",
-      "platformId": 2140
+      "effect": "Your spell hits trigger Cleave against enemies. Gain 500 Gold.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradesheen_large.png"
     },
     "en_passant": {
       "name": "En Passant",
       "effect": "Periodically identify Vitals on enemy champions. Hitting them with Attacks or Abilities deals max Health true damage, restores Health, and grants Movement Speed. These effects can stack.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dashing_large.png",
-      "platformId": 2098
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dashing_large.png"
     },
     "dont_blink": {
       "name": "Don't Blink",
-      "effect": "Gain …% bonus damage per 10 Move Speed you have more than the target.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dontblink_large.png",
-      "platformId": 1026
+      "effect": "Gain 1% bonus damage per 10 Move Speed you have more than the target.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/dontblink_large.png"
     },
     "light_em_up!": {
       "name": "Light 'Em Up!",
       "effect": "Every 4th Attack shoots 4 missiles dealing magic damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/lightemup_large.png",
-      "platformId": 1051
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/lightemup_large.png"
     },
     "quickstep": {
       "name": "Quickstep",
-      "effect": "When you use , dash towards your cursor.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 2064
+      "effect": "When you use, dash towards your cursor.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "stackosaurusrex": {
       "name": "Stackosaurus Rex",
-      "effect": "When you gain permanent Stacks of an Ability, gain …% more!",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/stackosaurusrex_large.png",
-      "platformId": 1204
+      "effect": "When you gain permanent Stacks of an Ability, gain 100% more!",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/stackosaurusrex_large.png"
     },
     "tripleshot": {
       "name": "Tripleshot",
       "effect": "Your targets 2 additional enemies in front of you.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png",
-      "platformId": 2054
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png"
     },
     "dont_change_the_channel": {
       "name": "Don't Change the Channel",
       "effect": "Gain a Shield for every second you spend Channeling.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/dontchangethechannel_large.png",
-      "platformId": 2131
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/dontchangethechannel_large.png"
     },
     "chain_reaction": {
       "name": "Chain Reaction",
       "effect": "If a target Knocked Back by hits another champion, they are Knocked Up and dealt damage. When colliding with terrain, the Knock Up duration is extended and they are dealt bonus damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 2078
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "porcupine": {
       "name": "Porcupine",
       "effect": "Taking damage from champions builds up a burst of needles that fly out of you, dealing damage and slowing nearby enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/pincushion_large.png",
-      "platformId": 2139
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/pincushion_large.png"
     },
     "first_aid_kit": {
       "name": "First-Aid Kit",
-      "effect": "Gain …% Heal and Shield Power.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/firstaidkit_large.png",
-      "platformId": 1037
+      "effect": "Gain 20% Heal and Shield Power.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/firstaidkit_large.png"
     },
     "minionmancer": {
       "name": "Minionmancer",
-      "effect": "Your summons gain …% increased size, health, and damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/minionmancer_large.png",
-      "platformId": 1104
+      "effect": "Your summons gain 40% increased size, health, and damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/minionmancer_large.png"
     },
     "stuck_in_here_with_me": {
       "name": "Stuck In Here With Me",
-      "effect": "Using your Ultimate Taunts nearby enemies and grants you damage reduction. Gain … Ultimate Ability Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/stuckinherewithme_large.png",
-      "platformId": 1413
+      "effect": "Using your Ultimate Taunts nearby enemies and grants you damage reduction. Gain 30 Ultimate Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/stuckinherewithme_large.png"
     },
     "hellbent": {
       "name": "Hellbent",
       "effect": "Damaging enemy champions with Attacks or Abilities grants stacks. At max stacks, you revive empowered upon death.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/hellbent_large.png",
-      "platformId": 2107
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/hellbent_large.png"
     },
     "totentanz": {
       "name": "Totentanz",
-      "effect": "Replace a Summoner Spell with. : Blink forward and become Unkillable. Get a takedown within … seconds or else YOU DIE.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/totentanz_large.png",
-      "platformId": 3079
+      "effect": "Replace a Summoner Spell with. : Blink forward and become Unkillable. Get a takedown within 5 seconds or else. YOU DIE.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/totentanz_large.png"
     },
     "nature_is_healing": {
       "name": "Nature is Healing",
       "effect": "Entering Brush regenerates a large amount of Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/natureishealing_large.png",
-      "platformId": 2043
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/natureishealing_large.png"
     },
     "hand_of_baron": {
       "name": "Hand of Baron",
-      "effect": "Gain …% Adaptive Force. Nearby allied minions are greatly empowered.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/handofbaron_large.png",
-      "platformId": 1389
+      "effect": "Gain 25% Adaptive Force. Nearby allied minions are greatly empowered.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/handofbaron_large.png"
     },
     "pin_cushion": {
       "name": "Pin Cushion",
       "effect": "Attacks during gouge your target with Nails. Nails accumulate damage, execute, and grant Movement Speed upon expiration.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/symphonyofwar_large.png",
-      "platformId": 2135
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/symphonyofwar_large.png"
     },
     "spirit_bomb": {
       "name": "Spirit Bomb",
       "effect": "Healing and Shielding allied champions builds up a Spirit Bomb. At max stacks, toss the bomb onto lowest Health ally to heal and shield them and nearby allies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/spiritbomb_large.png",
-      "platformId": 2104
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/spiritbomb_large.png"
     },
     "upgrade_sundered_sky": {
       "name": "Upgrade Sundered Sky",
-      "effect": "Reduce Sundered Sky's per target cooldown to … seconds and heal you for … of missing health. Gain … Gold.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradeie_large.png",
-      "platformId": 2143
+      "effect": "Reduce Sundered Sky's per target cooldown to 5 seconds and heal you for 0.15 of missing health. Gain 500 Gold.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgradeie_large.png"
     },
     "glass_cannon": {
       "name": "Glass Cannon",
-      "effect": "Reduce max Health by …%. Deal an extra … damage as true damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/glasscannon_large.png",
-      "platformId": 1325
+      "effect": "Reduce max Health by 30%. Deal an extra 25% damage as true damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/glasscannon_large.png"
     },
     "sonic_boom": {
       "name": "Sonic Boom",
       "effect": "Buffing, Healing, or Shielding your ally deals damage and Slows enemies surrounding them.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/sonicboom_large.png",
-      "platformId": 1076
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/sonicboom_large.png"
     },
     "squishy_slappy_grab": {
       "name": "Squishy Slappy Grab",
       "effect": "Occasionally send out squishy, slappy hands towards all nearby enemy champions, tethering them. Your next attack will pull in all tethered enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/squishyslappygrab_large.png",
-      "platformId": 2115
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/squishyslappygrab_large.png"
     },
     "terraind": {
       "name": "Terrain'd",
       "effect": "Your deals damage in an area around it.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/lightningstrikes_large.png",
-      "platformId": 2129
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/lightningstrikes_large.png"
     },
     "shark_bait": {
       "name": "Shark Bait",
       "effect": "A few seconds after death, a shark chomps all nearby enemies. You can move after death to aim the shark attack.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/fishbait_large.png",
-      "platformId": 2032
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/fishbait_large.png"
     },
     "adaptive_ward": {
       "name": "Adaptive Ward",
-      "effect": "Striking an enemy champion with grants you … Armor or Magic Resist based on their damage type for … seconds. This effect can stack.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png",
-      "platformId": 2138
+      "effect": "Striking an enemy champion with grants you 7 to 12 Armor or Magic Resist based on their damage type for 6 seconds. This effect can stack.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_silver.png"
     },
     "impassable": {
       "name": "Impassable",
       "effect": "Gain the Aftershock and Glacial Augment Keystone Runes.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/impassable_large.png",
-      "platformId": 1149
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/impassable_large.png"
     },
     "king_me": {
       "name": "King Me",
       "effect": "The first time you take the enemy transport with a Legendary Item you become Kinged, upgrading your item and gaining a random Prismatic Augment.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/kingme_large.png",
-      "platformId": 1337
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/kingme_large.png"
     },
     "sonata": {
       "name": "Sonata",
-      "effect": "Every … seconds, automatically cast the Aria of Perseverence and Song of Celerity in an alternating melody. Aria of Perseverence heals nearby allies and grants a temporary shielding aura. Song of Celerity grants a temporary aura that provides bonus Movement Speed.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/sonata_large.png",
-      "platformId": 1420
+      "effect": "Every 10 seconds, automatically cast the Aria of Perseverence and Song of Celerity in an alternating melody. Aria of Perseverence heals nearby allies and grants a temporary shielding aura. Song of Celerity grants a temporary aura that provides bonus Movement Speed.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/sonata_large.png"
     },
     "protein_shake": {
       "name": "Protein Shake",
-      "effect": "Gain …% Heal and Shield Power based on bonus Armor and Magic Resist.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/proteinshake_large.png",
-      "platformId": 1324
+      "effect": "",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/proteinshake_large.png"
     },
     "empowered_by_the_faithful": {
       "name": "Empowered By The Faithful",
       "effect": "Healing or Shielding allies blesses them, causing their damage to fill you with devotion. When you have enough devotion, unleash a shockwave dealing magic damage and executes low health enemies.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/empoweredbythefaithful_large.png",
-      "platformId": 2004
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/empoweredbythefaithful_large.png"
     },
     "all_for_you": {
       "name": "All For You",
       "effect": "Your Heals and Shields are stronger when used on an ally.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/allforyou_large.png",
-      "platformId": 1141
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/allforyou_large.png"
     },
     "critical_healing": {
       "name": "Critical Healing",
-      "effect": "Your healing and Shields can Critically Strike for …% bonus amount. Gain …% Crit Chance.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/criticalhealing_large.png",
-      "platformId": 1118
+      "effect": "Your healing and Shields can Critically Strike for 40% bonus amount. Gain 25% Crit Chance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/criticalhealing_large.png"
     },
     "mountainsoul": {
       "name": "Mountain Soul",
       "effect": "You gain the Mountain Soul, gaining a Shield after being out of combat for a short time.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/mountainsoul_large.png",
-      "platformId": 1057
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/mountainsoul_large.png"
     },
     "earthwake": {
       "name": "Earthwake",
-      "effect": "Your dash, blink, or teleport Abilities leave behind a trail that detonates after … second.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/earthwake_large.png",
-      "platformId": 1027
+      "effect": "Your dash, blink, or teleport Abilities leave behind a trail that detonates after 0.75 second.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/earthwake_large.png"
     },
     "searing_dawn": {
       "name": "Searing Dawn",
       "effect": "Your Abilities mark enemies, causing them to take additional magic damage from your ally's next Attack or Ability.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/searingdawn_large.png",
-      "platformId": 1072
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/searingdawn_large.png"
     },
     "mighty_shield": {
       "name": "Mighty Shield",
-      "effect": "Gain … Adaptive Force for … seconds when you gain a Shield (… seconds Cooldown).",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/mightyshield_large.png",
-      "platformId": 1314
+      "effect": "Gain 40 to 100 Adaptive Force for 3 seconds when you gain a Shield (5 seconds Cooldown).",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/mightyshield_large.png"
     },
     "wee_woo_wee_woo": {
       "name": "Wee Woo Wee Woo",
       "effect": "When moving towards allies with low Health, gain Movement Speed. Your Healing and Shielding are greater based on how low your target's Health is.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/weewooweewoo_large.png",
-      "platformId": 1005
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/weewooweewoo_large.png"
     },
     "rejuvenation": {
       "name": "Rejuvenation",
       "effect": "Using restores Health.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/rabblerousing_large.png",
-      "platformId": 1067
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/rabblerousing_large.png"
     },
     "poltergeist": {
       "name": "Poltergeist",
       "effect": "Gain Poltergeist as a Summoner Spell. Poltergeist casts both Barrier and Ghost.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/poltergeist_large.png",
-      "platformId": 1347
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/poltergeist_large.png"
     },
     "mosh_monster": {
       "name": "Mosh Monster",
-      "effect": "Casting grants … bonus Health and Slows nearby enemies for the duration of Getting a takedown permanently increases this effect.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png",
-      "platformId": 3053
+      "effect": "Getting a takedown permanently increases this effect.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_prismatic.png"
     },
     "prom_queen": {
       "name": "Prom Queen",
-      "effect": "Every … seconds, Autocast a sparkly tiara descends upon you. When it lands, gain Rakan's Ultimate, charming enemies you touch.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/promqueen_large.png",
-      "platformId": 1421
+      "effect": "Every 35 seconds, Autocast a sparkly tiara descends upon you. When it lands, gain Rakan's Ultimate, charming enemies you touch.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/promqueen_large.png"
     },
     "overextender": {
       "name": "Overextender",
       "effect": "Recall to enter your Cannon Launcher. It has significantly increased range, travel speed, and damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/overextender_large.png",
-      "platformId": 2119
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/overextender_large.png"
     },
     "mercys_strike": {
       "name": "Mercy's Strike",
-      "effect": "After healing or shielding your ally with , your next basic attack gains attack range, attack speed and deals bonus max Health magic damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png",
-      "platformId": 2133
+      "effect": "After healing or shielding your ally with, your next basic attack gains attack range, attack speed and deals bonus max Health magic damage.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/genericabilityaugmenticon_gold.png"
     },
     "ok_boomerang": {
       "name": "Ok Boomerang",
-      "effect": "Autocast throw a boomerang at a nearby enemy every … seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/okboomerang_large.png",
-      "platformId": 1061
+      "effect": "Autocast throw a boomerang at a nearby enemy every 7 seconds.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/okboomerang_large.png"
     },
     "windspeakers_blessing": {
       "name": "Windspeaker's Blessing",
       "effect": "Your Healing and Shielding also increases the target's Armor and Magic Resist for 3 seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/windspeakersblessing_large.png",
-      "platformId": 1095
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/windspeakersblessing_large.png"
     },
     "sound_barrier": {
       "name": "Sound Barrier",
-      "effect": "Shielding an ally grants Move Speed and Ghost decaying over … seconds.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/swiftandsafe_large.png",
-      "platformId": 3025
+      "effect": "Shielding an ally grants Move Speed and Ghost decaying over 1.5 seconds.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/swiftandsafe_large.png"
     },
     "spin_me_right_round": {
       "name": "Spin Me Right Round",
       "effect": "Replace a Summoner Spell with Heroic Swing. Heroic Swing fires a grappling hook, sticking into terrain, after which you can Recast to swing around it. While swinging, automatically Attack the nearest enemy. Colliding with an enemy champion or Recasting ends the swing.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/youspinmerightround_large.png",
-      "platformId": 1386
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/youspinmerightround_large.png"
     },
     "group_hug": {
       "name": "Group Hug",
-      "effect": "Healing or Shielding an allied champion with casts that spell again on … other nearby allied champions.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/empyreampromise_large.png",
-      "platformId": 3149
+      "effect": "Healing or Shielding an allied champion with casts that spell again on 2 other nearby allied champions.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/empyreampromise_large.png"
     },
     "terror": {
       "name": "Terror",
-      "effect": "Whenever you cast , Fear enemies around you.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/desecrator_large.png",
-      "platformId": 2065
+      "effect": "Whenever you cast, Fear enemies around you.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/desecrator_large.png"
     },
     "empyrean_promise": {
       "name": "Empyrean Promise",
-      "effect": "Gain …% Heal and Shield power. Gain Empyrean Promise as a Summoner Spell. Vigilance Teleport to an ally and grant … Shield for … seconds after landing.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/empyreampromise_large.png",
-      "platformId": 1331
+      "effect": "Gain 15% Heal and Shield power. Gain Empyrean Promise as a Summoner Spell. Vigilance.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/empyreampromise_large.png"
     },
     "upgrade_sword_of_blossoming_dawn": {
       "name": "Upgrade Sword of Blossoming Dawn",
-      "effect": "Gain …% Attack Speed. Increase Sword of Blossoming Dawn's healing to …% when you attack enemy champions.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgrademikaelsblessing_large.png",
-      "platformId": 1379
+      "effect": "Gain 100% Attack Speed. Increase Sword of Blossoming Dawn's healing to 250% when you attack enemy champions.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/upgrademikaelsblessing_large.png"
     },
     "flashbang": {
       "name": "Flashbang",
       "effect": "Your Flash causes an explosion that damages and Slows (resets on death).",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/flashbang_large.png",
-      "platformId": 1187
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/flashbang_large.png"
     },
     "flash_2": {
       "name": "Flash 2",
-      "effect": "Gain a second Flash Summoner Spell and … Summoner Haste.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/flash2_large.png",
-      "platformId": 1348
+      "effect": "Gain a second Flash Summoner Spell and 70 Summoner Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/flash2_large.png"
     },
     "surge_field": {
       "name": "Surge Field",
-      "effect": "Gain Surge Field Summoner Spell. On cast, spawn a Zone that grants you Movement Speed and Ability Haste. While you're inside, it fires missiles that deal … of your damage.",
-      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/surgefield_large.png",
-      "platformId": 2134
+      "effect": "Gain Surge Field Summoner Spell. On cast, spawn a Zone that grants you Movement Speed and Ability Haste.",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/surgefield_large.png"
     }
   }
 }

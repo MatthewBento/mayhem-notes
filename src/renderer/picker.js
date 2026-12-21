@@ -54,7 +54,7 @@ window.mayhem.onState((state) => {
   fillNames(state.names || []);
   readout.replaceChildren();
   for (const note of state.notes || []) {
-    if (!note.name && note.label === "Not read") continue;
+    if (!note.name && !(note.lines || []).length) continue;
     const block = document.createElement("div");
     block.className = "note";
     const title = document.createElement("b");

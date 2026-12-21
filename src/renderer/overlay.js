@@ -72,40 +72,83 @@ function renderStatus(status) {
   statusEl.append(first, second, credit);
 }
 
-function renderNotes(notes, visible, sim) {
+function renderNotes(notes, visible) {
   notesEl.replaceChildren();
   notesEl.hidden = !visible;
   if (!visible) return;
   for (const note of notes) {
     const card = document.createElement("div");
     card.className = "note panel";
-    if (sim && note.name) {
-      const simName = document.createElement("div");
-      simName.className = "sim-name";
-      simName.textContent = note.name;
-      card.appendChild(simName);
-    }
-    const top = document.createElement("div");
-    top.className = "top";
-    const fit = document.createElement("span");
-    fit.className = `fit ${note.labelKind || "none"}`;
-    fit.textContent = note.label || "";
-    top.appendChild(fit);
-    if (note.badge) {
-      const badge = document.createElement("span");
-      badge.className = "tag";
-      badge.textContent = note.badge;
-      top.appendChild(badge);
+    if (note.label || note.badge) {
+      const top = document.createElement("div");
+      top.className = "top";
+      if (note.label) {
+        const fit = document.createElement("span");
+        fit.className = `fit ${note.labelKind || "none"}`;
+        fit.textContent = note.label;
+        top.appendChild(fit);
+      }
+      if (note.badge) {
+        const badge = document.createElement("span");
+        badge.className = "tag";
+        badge.textContent = note.badge;
+        top.appendChild(badge);
+      }
+      card.appendChild(top);
     }
     const list = document.createElement("ul");
     for (const line of note.lines || []) {
+      if (!line) continue;
       const item = document.createElement("li");
       item.textContent = line;
       list.appendChild(item);
     }
-    card.append(top, list);
+    card.appendChild(list);
     notesEl.appendChild(card);
   }
+}
+
+function renderScene(scene) {
+  const sceneEl = document.getElementById("scene");
+  if (!scene) {
+    sceneEl.hidden = true;
+    return;
+  }
+  sceneEl.hidden = false;
+  document.getElementById("scene-title").textContent = scene.title || "";
+  document.getElementById("scene-sub").textContent = scene.subtitle || "";
+  const cards = document.getElementById("cards");
+  cards.replaceChildren();
+  for (const card of scene.cards || []) {
+    const node = document.createElement("div");
+    node.className = "augment";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = card.name || "";
+    const rarity = document.createElement("div");
+    rarity.className = "rarity";
+    rarity.textContent = card.rarity || "";
+    const effect = document.createElement("div");
+    effect.className = "effect";
+    effect.textContent = card.effect || "";
+    node.append(iconNode(card), name, rarity, effect);
+    cards.appendChild(node);
+  }
+}
+
+function iconsSettled() {
+  const images = Array.from(document.images);
+  const waits = images.map((image) => {
+    if (image.complete) return Promise.resolve();
+    return new Promise((resolve) => {
+      image.addEventListener("load", resolve, { once: true });
+      image.addEventListener("error", resolve, { once: true });
+    });
+  });
+  return Promise.race([
+    Promise.all(waits),
+    new Promise((resolve) => setTimeout(resolve, 4000)),
+  ]);
 }
 
 function layout(nudge) {
@@ -118,15 +161,16 @@ function layout(nudge) {
 
 let toldReady = false;
 
-window.mayhem.onState((state) => {
+window.mayhem.onState(async (state) => {
   document.body.classList.toggle("sim", Boolean(state.sim));
   layout(state.nudge);
+  renderScene(state.scene);
   renderTaken(state.taken || []);
   renderStatus(state.status || {});
-  const shown = state.notes || [];
-  renderNotes(state.notes || [], state.visible, state.sim);
+  renderNotes(state.notes || [], state.visible);
   if (!toldReady) {
     toldReady = true;
+    await iconsSettled();
     window.mayhem.ready();
   }
 });

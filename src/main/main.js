@@ -41,7 +41,7 @@ let picker = null;
 let overlayReady = false;
 let live = { inGame: false, isMayhem: false };
 let ocrBusy = false;
-let ocrNote = "Not started";
+let ocrNote = "Waiting to read the cards";
 let lastOcrSlots = [];
 let pollTimer = null;
 let ocrTimer = null;
@@ -111,12 +111,11 @@ function statusBlock() {
   let line2 = `Patch ${stats.statsPatch} · daily check`;
   if (stats.stale) {
     dot = "stale";
-    line2 = `Game ${stats.gameVersion} is live. Stats still from ${stats.statsPatch}.`;
+    line2 = `A newer patch is out. These numbers are still from ${stats.statsPatch}.`;
   } else if (stats.offline) {
     dot = "offline";
-    line2 = `Patch ${stats.statsPatch} · offline cache`;
+    line2 = `Patch ${stats.statsPatch}, from the last download`;
   }
-  if (simName) line2 += " · simulated game";
   return {
     dot,
     line1: `Stats updated ${date}`,
@@ -129,12 +128,13 @@ function takenCards() {
   return session.taken.map((augmentId, index) => {
     const augment = stats.catalog.byId[augmentId];
     const rarity = rarityLabel(augment && augment.rarity);
+    const order = ["First pick", "Second pick", "Third pick", "Fourth pick"];
     return {
       augmentId,
       name: (augment && augment.name) || augmentId,
       rarity,
       icon: (augment && augment.icon) || "",
-      detail: `Marked ${index + 1} · ${rarity}`,
+      detail: rarity ? `${order[index] || "Taken"} · ${rarity}` : order[index] || "Taken",
     };
   });
 }
@@ -145,34 +145,24 @@ function currentChampionId() {
 }
 
 function notesForOffer() {
-  const championId = currentChampionId();
-  const championName = championNameOf({ rows: stats.champions }, championId) || championId;
   const names = session.offerIds.map((augmentId, index) => ({
     augmentId,
     query: (lastOcrSlots[index] && lastOcrSlots[index].text) || "",
   }));
-  const notes = buildOfferNotes({
+  return buildOfferNotes({
     names,
     catalogById: stats.catalog.byId,
-    championId,
-    championName,
-    combos: stats.combos,
-    taken: session.taken.map((augmentId) => ({ augmentId })),
     comparedPatch: stats.comparedPatch,
-  });
-  return notes.map((note, index) => {
-    if (note.found) return note;
-    if (!session.offerIds[index]) {
-      return {
-        ...note,
-        name: "",
-        label: "Not read",
-        labelKind: "none",
-        badge: "",
-        lines: ["This card was not read. Type its name in the picker."],
-      };
-    }
-    return note;
+  }).map((note, index) => {
+    if (note.found || session.offerIds[index]) return note;
+    return {
+      ...note,
+      name: "",
+      label: "",
+      labelKind: "none",
+      badge: "",
+      lines: ["Type this card's name."],
+    };
   });
 }
 
@@ -183,21 +173,41 @@ function offerVisible() {
 }
 
 function banner() {
-  if (simName) return `Simulated ${session.championName}. Screen reading is not running.`;
-  if (!live.inGame) return "No League game detected. You can still type the three card names.";
-  if (!live.isMayhem) return `In a ${live.gameMode || "non-Mayhem"} game. Notes stay hidden until ARAM Mayhem.`;
+  if (simName) return "";
+  if (!live.inGame) return "Waiting for a game. You can still type the three card names.";
+  if (!live.isMayhem) return "Notes stay hidden until this is an ARAM Mayhem game.";
   const who = live.championName ? `${live.championName}, level ${live.level}` : "champion not read yet";
-  return `ARAM Mayhem · ${who}. Screen reading: ${ocrNote}.`;
+  return `ARAM Mayhem · ${who}. ${ocrNote}.`;
+}
+
+function sceneBlock(notes) {
+  if (!simName) return null;
+  const level = live.level || 7;
+  const pick = level >= 15 ? "Fourth pick" : level >= 11 ? "Third pick" : level >= 7 ? "Second pick" : "First pick";
+  const rarities = notes.map((note) => note.rarity).filter(Boolean);
+  const same = rarities.length === 3 && rarities.every((rarity) => rarity === rarities[0]);
+  return {
+    title: "Select an augment",
+    subtitle: same ? `${pick} · ${rarities[0]}` : pick,
+    cards: notes.map((note) => ({
+      name: note.name,
+      rarity: note.rarity,
+      icon: note.icon,
+      effect: note.effect || "",
+    })),
+  };
 }
 
 function viewState() {
   const championId = currentChampionId();
+  const notes = notesForOffer();
   return {
     sim: Boolean(simName),
     visible: offerVisible(),
     championName: championNameOf({ rows: stats.champions }, championId) || championId,
-    level: simName ? 7 : live.level || 0,
-    notes: notesForOffer(),
+    level: simName ? live.level || 7 : live.level || 0,
+    notes,
+    scene: sceneBlock(notes),
     taken: takenCards(),
     status: statusBlock(),
     names: stats.catalog.list.map((entry) => entry.name),
@@ -325,17 +335,17 @@ async function refreshOcr() {
     const found = result.slots.map((slot) => slot.augmentId).filter(Boolean);
     if (result.confident) {
       session.offerIds = result.slots.map((slot) => slot.augmentId || "");
-      ocrNote = `Read ${found.length} of 3`;
+      ocrNote = `Read ${found.length} of 3 card titles`;
     } else if (found.length === 0) {
-      ocrNote = "No card titles read";
+      ocrNote = "No card titles on screen";
       if (!session.manual) {
         session.offerIds = ["", "", ""];
       }
     } else {
-      ocrNote = `Read ${found.length} of 3`;
+      ocrNote = `Read ${found.length} of 3 card titles`;
     }
   } catch (error) {
-    ocrNote = "Unavailable";
+    ocrNote = "Card reading isn't available";
     log(`OCR failed: ${error.message}`);
   } finally {
     ocrBusy = false;
@@ -378,7 +388,7 @@ function registerIpc() {
     overlayReady = true;
     sendState();
     if (screenshotPath) {
-      setTimeout(captureAndQuit, 900);
+      setTimeout(captureAndQuit, 600);
     }
   });
   ipcMain.handle("set-offer", (_event, names) => {

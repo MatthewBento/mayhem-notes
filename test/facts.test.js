@@ -35,32 +35,31 @@ function noteFor(championId, augmentName, takenNames = []) {
 }
 
 const forbidden = /great fit|good fit|situational|win rate|\bS tier\b|\bA tier\b|#1 on/i;
+const plumbing = /No champion tag|No combo published|Tagged |Listed on|pick rate #|Marked \d|simulated game|Effect:|…|↓|@/;
 
-test("Jinx notes use published pick rates and do not invent a tier", () => {
+test("Jinx notes are the effect and the overall pick rate", () => {
   const note = noteFor("Jinx", "Salvation");
-  const text = `${note.label} ${note.badge} ${note.lines.join(" ")}`;
-  assert.equal(note.label, "No champion tag");
-  assert.equal(note.badge, "pick rate #112");
-  assert.match(text, /13\.64%/);
-  assert.match(text, /up 0\.43 pts since 26\.23/);
-  assert.match(text, /No combo published for Jinx/);
+  const text = note.lines.join(" ");
+  assert.equal(note.label, "");
+  assert.equal(note.badge, "");
+  assert.match(text, /50%/);
+  assert.match(text, /shockwave/i);
+  assert.match(text, /Picked in 13\.64% of games, up 0\.43 points since patch 26\.23/);
   assert.doesNotMatch(text, forbidden);
+  assert.doesNotMatch(text, plumbing);
   assert.equal(note.lines.length <= 3, true);
 });
 
-test("Brand Infernal Conduit shows the published god tag and not an S tier", () => {
+test("notes do not turn a published combo into a rating", () => {
   const note = noteFor("Brand", "Infernal Conduit");
   const text = `${note.label} ${note.lines.join(" ")}`;
-  assert.match(note.label, /^god · Brand$/);
-  assert.match(text, /Tagged god on Brand/);
-  assert.equal(note.labelKind, "positive");
-  assert.doesNotMatch(text, forbidden);
-  assert.doesNotMatch(text, /\bS\b/);
+  assert.equal(note.label, "");
+  assert.match(text, /Burn/i);
+  assert.doesNotMatch(text, plumbing);
+  assert.doesNotMatch(text, /\bgod\b/i);
 });
 
-test("a shared combo is mentioned only when a taken augment is in that combo", () => {
-  const alone = noteFor("Brand", "Magic Missile", []);
-  assert.doesNotMatch(alone.lines.join(" "), /Same published combo/);
+test("a shared combo is not written into the note", () => {
   const jeweled = catalog.list.find((entry) => entry.name === "Jeweled Gauntlet").augmentId;
   const missile = catalog.list.find((entry) => entry.name === "Magic Missile").augmentId;
   const withPair = buildOfferNotes({
@@ -72,8 +71,10 @@ test("a shared combo is mentioned only when a taken augment is in that combo", (
     taken: [{ augmentId: jeweled }],
     comparedPatch: compared,
   });
-  assert.match(withPair[0].lines.join(" "), /Same published combo as Jeweled Gauntlet/);
-  assert.equal(noteFor("Brand", "Jeweled Gauntlet").label, "Listed · Brand");
+  const text = withPair[0].lines.join(" ");
+  assert.doesNotMatch(text, /combo|Tagged|Listed/);
+  assert.match(text, /Picked in/);
+  assert.equal(noteFor("Brand", "Jeweled Gauntlet").label, "");
 });
 
 test("name matching accepts a near miss and rejects garbage", () => {
@@ -125,9 +126,15 @@ test("title regions sit on the three card columns", () => {
   assert.ok(regions[2].x < 1920);
 });
 
-test("descriptions are present and are not rankings", () => {
+test("descriptions are the effect, with numbers filled or the phrase left out", () => {
   const salvation = descriptions.byAugmentId.salvation;
-  assert.ok(salvation.effect.length > 20);
+  const soul = descriptions.byAugmentId.soul_siphon;
   assert.match(salvation.effect, /shockwave/i);
-  assert.doesNotMatch(salvation.effect, /tier|win rate|great fit/i);
+  assert.match(salvation.effect, /50%/);
+  assert.match(soul.effect, /12%/);
+  assert.match(soul.effect, /25%/);
+  for (const record of Object.values(descriptions.byAugmentId)) {
+    assert.doesNotMatch(record.effect, /[…↓@]|#…|\.\.\./);
+    assert.doesNotMatch(record.effect, /tier|win rate|great fit/i);
+  }
 });
