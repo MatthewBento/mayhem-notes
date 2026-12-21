@@ -1,0 +1,7 @@
+node_modules/
+dist/
+bundled/tessdata/
+eng.traineddata
+user-data/
+*.log
+.DS_Store

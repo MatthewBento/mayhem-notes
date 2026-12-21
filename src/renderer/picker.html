@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Mayhem Notes</title>
+  <link rel="stylesheet" href="picker.css">
+</head>
+<body>
+  <header>
+    <h1>Mayhem Notes</h1>
+    <p id="banner"></p>
+  </header>
+  <section>
+    <h2>Three cards</h2>
+    <p class="help">Type the names if screen reading misses. Ctrl+Shift+M opens this window.</p>
+    <input id="card-0" list="augment-names" placeholder="Left card" autocomplete="off">
+    <input id="card-1" list="augment-names" placeholder="Middle card" autocomplete="off">
+    <input id="card-2" list="augment-names" placeholder="Right card" autocomplete="off">
+    <datalist id="augment-names"></datalist>
+    <div class="row">
+      <button id="show" type="button">Show these notes</button>
+      <button id="clear" type="button" class="quiet">Hide notes</button>
+    </div>
+  </section>
+  <section id="readout"></section>
+  <section>
+    <h2>Mark what you took</h2>
+    <div class="row">
+      <button type="button" data-mark="0">Took left</button>
+      <button type="button" data-mark="1">Took middle</button>
+      <button type="button" data-mark="2">Took right</button>
+    </div>
+    <div id="taken"></div>
+  </section>
+  <section>
+    <h2>This game</h2>
+    <p id="live" class="help"></p>
+    <p class="help">No recommended build is shown. The public data has no per-champion item stats.</p>
+  </section>
+  <section>
+    <h2>Position</h2>
+    <p class="help">Nudge the notes if they miss the cards. Use Borderless, not exclusive fullscreen.</p>
+    <div class="row">
+      <button type="button" data-nudge="0,-8">Up</button>
+      <button type="button" data-nudge="0,8">Down</button>
+      <button type="button" data-nudge="-8,0">Left</button>
+      <button type="button" data-nudge="8,0">Right</button>
+    </div>
+  </section>
+  <footer>
+    <button id="credit" type="button" class="link">Data: arammayhem.com</button>
+    <p id="about" class="help"></p>
+  </footer>
+  <script src="picker.js"></script>
+</body>
+</html>

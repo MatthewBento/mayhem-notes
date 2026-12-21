@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": "v1",
+  "releaseId": "website:20261218_060250:90fe3240b343",
+  "generatedAt": "2026-12-18T14:02:50Z",
+  "latestPatch": "26.24",
+  "license": {
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "summary": "CC BY 4.0: free to use, copy and republish, including commercially, with attribution.",
+    "attribution": "Data: arammayhem.com",
+    "attributionUrl": "https://arammayhem.com/",
+    "terms": "https://arammayhem.com/data/",
+    "disclaimer": "arammayhem.com isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. League of Legends is a trademark of Riot Games, Inc.",
+    "scope": "Pick rates only. Win rates, tiers and win-rate-based ranks are not published in this dataset."
+  },
+  "dataSource": "ARAM: Mayhem match statistics from a limited sample. Not worldwide data.",
+  "contact": "arammayhem@gmail.com",
+  "latest": {
+    "folder": "latest",
+    "patch": "26.24",
+    "files": {
+      "champions": {
+        "json": "https://arammayhem.com/data/v1/latest/champions.json",
+        "csv": "https://arammayhem.com/data/v1/latest/champions.csv"
+      },
+      "augments": {
+        "json": "https://arammayhem.com/data/v1/latest/augments.json",
+        "csv": "https://arammayhem.com/data/v1/latest/augments.csv"
+      },
+      "combos": {
+        "json": "https://arammayhem.com/data/v1/latest/combos.json",
+        "csv": "https://arammayhem.com/data/v1/latest/combos.csv"
+      },
+      "items": {
+        "json": "https://arammayhem.com/data/v1/latest/items.json",
+        "csv": "https://arammayhem.com/data/v1/latest/items.csv"
+      }
+    }
+  },
+  "patches": [
+    {
+      "patch": "26.24",
+      "patchReleaseDate": "2026-12-09",
+      "statsDate": "2026-12-17",
+      "statsDateSource": "release",
+      "slug": "26-24",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-24/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-24/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-24/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-24/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.23",
+      "patchReleaseDate": "2026-11-18",
+      "statsDate": "2026-12-09",
+      "statsDateSource": "estimated",
+      "slug": "26-23",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-23/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-23/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-23/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-23/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.22",
+      "patchReleaseDate": "2026-11-04",
+      "statsDate": "2026-11-18",
+      "statsDateSource": "estimated",
+      "slug": "26-22",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-22/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-22/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-22/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-22/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.21",
+      "patchReleaseDate": "2026-10-21",
+      "statsDate": "2026-11-03",
+      "statsDateSource": "estimated",
+      "slug": "26-21",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-21/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-21/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-21/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-21/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.20",
+      "patchReleaseDate": "2026-10-07",
+      "statsDate": "2026-10-20",
+      "statsDateSource": "estimated",
+      "slug": "26-20",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-20/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-20/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-20/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-20/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.19",
+      "patchReleaseDate": "2026-09-23",
+      "statsDate": "2026-10-08",
+      "statsDateSource": "estimated",
+      "slug": "26-19",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-19/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-19/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-19/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-19/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.18",
+      "patchReleaseDate": "2026-09-09",
+      "statsDate": "2026-09-19",
+      "statsDateSource": "estimated",
+      "slug": "26-18",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-18/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-18/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-18/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-18/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.16",
+      "patchReleaseDate": "2026-08-11",
+      "statsDate": "2026-08-20",
+      "statsDateSource": "estimated",
+      "slug": "26-16",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-16/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-16/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-16/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-16/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.15",
+      "patchReleaseDate": "2026-07-28",
+      "statsDate": "2026-07-31",
+      "statsDateSource": "estimated",
+      "slug": "26-15",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-15/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-15/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-15/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-15/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.14",
+      "patchReleaseDate": "2026-07-14",
+      "statsDate": "2026-07-26",
+      "statsDateSource": "estimated",
+      "slug": "26-14",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-14/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-14/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-14/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-14/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.13",
+      "patchReleaseDate": "2026-06-23",
+      "statsDate": "2026-07-10",
+      "statsDateSource": "estimated",
+      "slug": "26-13",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-13/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-13/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-13/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-13/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.12",
+      "patchReleaseDate": "2026-06-09",
+      "statsDate": "2026-06-21",
+      "statsDateSource": "estimated",
+      "slug": "26-12",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-12/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-12/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-12/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-12/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.11",
+      "patchReleaseDate": "2026-05-27",
+      "statsDate": "2026-06-08",
+      "statsDateSource": "estimated",
+      "slug": "26-11",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-11/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-11/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-11/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-11/augments.csv"
+        }
+      }
+    },
+    {
+      "patch": "26.10",
+      "patchReleaseDate": "2026-05-13",
+      "statsDate": "2026-05-26",
+      "statsDateSource": "estimated",
+      "slug": "26-10",
+      "files": {
+        "champions": {
+          "json": "https://arammayhem.com/data/v1/26-10/champions.json",
+          "csv": "https://arammayhem.com/data/v1/26-10/champions.csv"
+        },
+        "augments": {
+          "json": "https://arammayhem.com/data/v1/26-10/augments.json",
+          "csv": "https://arammayhem.com/data/v1/26-10/augments.csv"
+        }
+      }
+    }
+  ]
+}

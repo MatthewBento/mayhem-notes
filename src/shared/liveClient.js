@@ -1,0 +1,64 @@
+"use strict";
+
+const MAYHEM_MODE = "KIWI";
+
+function samePlayer(active, player) {
+  if (!active || !player) return false;
+  const activeNames = [active.summonerName, active.riotId, active.riotIdGameName]
+    .filter(Boolean)
+    .map((value) => String(value).toLowerCase());
+  const playerNames = [player.summonerName, player.riotId, player.riotIdGameName]
+    .filter(Boolean)
+    .map((value) => String(value).toLowerCase());
+  return activeNames.some((name) => playerNames.includes(name));
+}
+
+function abilityRanks(abilities) {
+  const ranks = {};
+  for (const key of ["Q", "W", "E", "R"]) {
+    const slot = abilities && abilities[key];
+    const level = slot && (slot.abilityLevel ?? slot.level);
+    ranks[key] = Number.isFinite(Number(level)) ? Number(level) : null;
+  }
+  return ranks;
+}
+
+function interpretLiveData(payload) {
+  if (!payload || typeof payload !== "object") {
+    return { inGame: false, isMayhem: false };
+  }
+  const gameData = payload.gameData || {};
+  const active = payload.activePlayer || {};
+  const players = Array.isArray(payload.allPlayers) ? payload.allPlayers : [];
+  const self = players.find((player) => samePlayer(active, player)) || null;
+  const mode = String(gameData.gameMode || "");
+  const items = Array.isArray(self && self.items)
+    ? self.items
+        .filter((item) => item && (item.itemID || item.displayName))
+        .map((item) => ({
+          id: item.itemID ?? item.itemId ?? null,
+          name: item.displayName || item.name || "",
+          count: item.count || 1,
+        }))
+    : [];
+  return {
+    inGame: true,
+    gameMode: mode,
+    isMayhem: mode.toUpperCase() === MAYHEM_MODE,
+    championName: (self && self.championName) || "",
+    level: Number((self && self.level) ?? active.level ?? 0) || 0,
+    dead: Boolean(self && (self.isDead || self.dead)),
+    gameTime: Number(gameData.gameTime) || 0,
+    gameVersion: gameData.gameVersion || "",
+    mapName: gameData.mapName || "",
+    items,
+    abilities: abilityRanks(active.abilities),
+    summonerName: active.summonerName || active.riotIdGameName || "",
+  };
+}
+
+module.exports = {
+  MAYHEM_MODE,
+  interpretLiveData,
+  samePlayer,
+};

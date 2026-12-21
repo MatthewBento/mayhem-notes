@@ -1,0 +1,65 @@
+{
+  "name": "mayhem-notes",
+  "productName": "Mayhem Notes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal ARAM Mayhem overlay. Notes under the three augment cards, from published data.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "sim": "electron . --sim jinx",
+    "descriptions": "python3 scripts/build-descriptions.py",
+    "tessdata": "node scripts/fetch-tessdata.js",
+    "test": "node --test ./test/*.test.js",
+    "dist:win": "node scripts/fetch-tessdata.js && electron-builder --win nsis portable --x64"
+  },
+  "dependencies": {
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mayhemnotes.app",
+    "productName": "Mayhem Notes",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "bundled/**/*",
+      "fixtures/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**"
+    ],
+    "extraResources": [
+      {
+        "from": "bundled/tessdata",
+        "to": "tessdata"
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Mayhem Notes",
+      "artifactName": "MayhemNotes-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "MayhemNotes-Portable-${version}.${ext}"
+    }
+  }
+}
