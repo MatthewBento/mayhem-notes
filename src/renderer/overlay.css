@@ -256,23 +256,23 @@ body.sim {
 }
 
 .note .fit {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 650;
-  color: #f7f4ea;
+  color: #ffffff;
 }
 
-.note .fit.tier-s { color: #c8f5d4; }
-.note .fit.tier-b { color: #f3e3ad; }
-.note .fit.tier-c { color: #f3c3a4; }
-.note .fit.none { color: #d5ddd8; font-weight: 600; }
+.note .fit.tier-s { color: #e7ffe9; }
+.note .fit.tier-b { color: #fff3c4; }
+.note .fit.tier-c { color: #ffd7c2; }
+.note .fit.none { color: #ffffff; font-weight: 650; }
 
 .tag {
   flex: none;
-  font-size: 13px;
-  padding: 2px 7px;
+  font-size: 15px;
+  padding: 2px 8px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #f4f7f5;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .note ul {
@@ -285,10 +285,10 @@ body.sim {
 }
 
 .note li {
-  font-size: 15px;
-  line-height: 1.4;
-  color: #f4f7f5;
-  padding-left: 12px;
+  font-size: 17.5px;
+  line-height: 1.35;
+  color: #ffffff;
+  padding-left: 13px;
   position: relative;
 }
 
@@ -297,27 +297,28 @@ body.sim {
   position: absolute;
   left: 0;
   top: 8px;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #d5ddd8;
+  background: #ffffff;
 }
 
 .guide {
-  padding: 12px 14px;
-  color: #f4f7f5;
+  padding: 14px 15px;
+  color: #ffffff;
 }
 
 .guide .h {
-  font-size: 12px;
-  letter-spacing: 0.3px;
-  color: #c5d0cb;
+  font-size: 15px;
+  letter-spacing: 0.2px;
+  color: #ffffff;
 }
 
 .guide .items,
 .guide .skills,
 .guide .meta {
-  margin-top: 6px;
-  font-size: 14px;
+  margin-top: 7px;
+  font-size: 16.5px;
   line-height: 1.4;
+  color: #ffffff;
 }
