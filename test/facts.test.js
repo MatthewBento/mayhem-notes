@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { buildNote, buildOfferNotes } = require("../src/shared/facts");
+const { parseBuildPage } = require("../src/shared/buildPage");
 const { indexData } = require("../src/shared/catalog");
 const { matchAugmentName } = require("../src/shared/matchName");
 const { statsAreBehindGame, formatStatsDate } = require("../src/shared/patch");
@@ -37,44 +38,69 @@ function noteFor(championId, augmentName, takenNames = []) {
 const forbidden = /great fit|good fit|situational|win rate|\bS tier\b|\bA tier\b|#1 on/i;
 const plumbing = /No champion tag|No combo published|Tagged |Listed on|pick rate #|Marked \d|simulated game|Effect:|…|↓|@/;
 
-test("Jinx notes are the effect and the overall pick rate", () => {
+test("Jinx notes without a champion page are the overall pick rate", () => {
   const note = noteFor("Jinx", "Salvation");
   const text = note.lines.join(" ");
   assert.equal(note.label, "");
+  assert.equal(note.tier, "");
   assert.equal(note.badge, "");
-  assert.match(text, /50%/);
-  assert.match(text, /shockwave/i);
   assert.match(text, /Picked in 13\.64% of games, up 0\.43 points since patch 26\.23/);
+  assert.doesNotMatch(text, /shockwave/i);
   assert.doesNotMatch(text, forbidden);
   assert.doesNotMatch(text, plumbing);
-  assert.equal(note.lines.length <= 3, true);
 });
 
-test("notes do not turn a published combo into a rating", () => {
-  const note = noteFor("Brand", "Infernal Conduit");
-  const text = `${note.label} ${note.lines.join(" ")}`;
-  assert.equal(note.label, "");
-  assert.match(text, /Burn/i);
-  assert.doesNotMatch(text, plumbing);
-  assert.doesNotMatch(text, /\bgod\b/i);
-});
-
-test("a shared combo is not written into the note", () => {
-  const jeweled = catalog.list.find((entry) => entry.name === "Jeweled Gauntlet").augmentId;
-  const missile = catalog.list.find((entry) => entry.name === "Magic Missile").augmentId;
-  const withPair = buildOfferNotes({
-    names: [{ augmentId: missile }],
-    catalogById: catalog.byId,
-    championId: "Brand",
-    championName: "Brand",
-    combos,
-    taken: [{ augmentId: jeweled }],
+test("a listed tier is the site letter, and an unlisted card has none", () => {
+  const page = {
+    augments: [
+      { name: "Soul Siphon", rarity: "gold", tier: "S", rank: 4, appearance: "12.27%" },
+      { name: "Still Here", rarity: "gold", tier: "S", rank: 6, appearance: "10.67%" },
+    ],
+    combos: [],
+  };
+  const soul = buildNote({
+    augment: catalog.list.find((entry) => entry.name === "Soul Siphon"),
+    championName: "Jinx",
+    page,
     comparedPatch: compared,
   });
-  const text = withPair[0].lines.join(" ");
-  assert.doesNotMatch(text, /combo|Tagged|Listed/);
-  assert.match(text, /Picked in/);
-  assert.equal(noteFor("Brand", "Jeweled Gauntlet").label, "");
+  assert.equal(soul.label, "S on Jinx");
+  assert.equal(soul.badge, "4th");
+  assert.match(soul.lines.join(" "), /12\.27%/);
+  assert.match(soul.lines.join(" "), /Picked in 29\.3%/);
+  const salvation = buildNote({
+    augment: catalog.list.find((entry) => entry.name === "Salvation"),
+    championName: "Jinx",
+    page,
+    comparedPatch: compared,
+  });
+  assert.equal(salvation.tier, "");
+  assert.equal(salvation.label, "");
+  assert.doesNotMatch(salvation.lines.join(" "), /\bS\b/);
+});
+
+test("a combo write-up is the explanation, and the card text is not repeated", () => {
+  const page = {
+    augments: [{ name: "Infernal Conduit", rarity: "prismatic", tier: "S", rank: 1, appearance: "19.27%" }],
+    combos: [
+      {
+        augments: ["Infernal Conduit"],
+        writeup: "Brand's best augment. A single ability stacks multiple layers of Infernal Conduit.",
+      },
+    ],
+  };
+  const note = buildNote({
+    augment: catalog.list.find((entry) => entry.name === "Infernal Conduit"),
+    championName: "Brand",
+    page,
+    comparedPatch: compared,
+  });
+  const text = note.lines.join(" ");
+  assert.equal(note.label, "S on Brand");
+  assert.match(text, /Brand's best augment/);
+  assert.match(text, /stacks multiple layers/);
+  assert.doesNotMatch(text, /stacking Burn/i);
+  assert.doesNotMatch(text, plumbing);
 });
 
 test("name matching accepts a near miss and rejects garbage", () => {
@@ -124,6 +150,36 @@ test("title regions sit on the three card columns", () => {
   assert.equal(regions[0].x, 559);
   assert.equal(regions[1].x - regions[0].x, 276);
   assert.ok(regions[2].x < 1920);
+});
+
+test("the champion page parser keeps the site's letter and build", () => {
+  const html = `
+    <h2>Best Augments for Jinx</h2>
+    <a><div class="text-rarity-gold" title="Soul Siphon">Soul Siphon</div>
+      <span class="text-tier-s">S · #4</span>
+      <span>Appearance rate: <span class="font-data">12.27%</span></span>
+    </a>
+    <h2>Augment Combos for Jinx</h2>
+    <div data-combo-list></div>
+    <h3>Ways to Build</h3>
+    <a title="Infinity Edge"></a><a title="Runaan&#39;s Hurricane"></a>
+    <span>Pick Rate <span class="font-data">6.30%</span></span>
+    <span>Win Rate <span class="font-data">48.77%</span></span>
+    <h2>Starting Items</h2>
+    <h2>Skill Priority</h2>
+    <span class="text-primary">Q&gt;E&gt;W</span>
+    <span>Pick Rate <span class="font-data">36.48%</span></span>
+    <span>Win Rate <span class="font-data">52.32%</span></span>
+    <h2>Core Builds</h2>
+  `;
+  const page = parseBuildPage(html);
+  assert.equal(page.augments.length, 1);
+  assert.equal(page.augments[0].tier, "S");
+  assert.equal(page.augments[0].rank, 4);
+  assert.equal(page.augments[0].appearance, "12.27%");
+  assert.deepEqual(page.build.items, ["Infinity Edge", "Runaan's Hurricane"]);
+  assert.equal(page.build.winRate, "48.77%");
+  assert.equal(page.skills.order, "Q > E > W");
 });
 
 test("descriptions are the effect, with numbers filled or the phrase left out", () => {

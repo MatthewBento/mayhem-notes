@@ -4,6 +4,7 @@ const stage = document.getElementById("stage");
 const takenEl = document.getElementById("taken");
 const statusEl = document.getElementById("status");
 const notesEl = document.getElementById("notes");
+const guideEl = document.getElementById("guide");
 
 function iconNode(card) {
   const source = card.icon || "";
@@ -70,6 +71,39 @@ function renderStatus(status) {
   credit.className = "credit";
   credit.textContent = status.credit || "Data: arammayhem.com";
   statusEl.append(first, second, credit);
+}
+
+function renderGuide(guide) {
+  guideEl.replaceChildren();
+  if (!guide || !(guide.items || []).length) {
+    guideEl.hidden = true;
+    return;
+  }
+  guideEl.hidden = false;
+  const heading = document.createElement("div");
+  heading.className = "h";
+  heading.textContent = "Usual build";
+  const items = document.createElement("div");
+  items.className = "items";
+  items.textContent = guide.items.join(", ");
+  guideEl.append(heading, items);
+  if (guide.pickRate || guide.winRate) {
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const bits = [];
+    if (guide.pickRate) bits.push(`Picked in ${guide.pickRate} of games`);
+    if (guide.winRate) bits.push(`wins ${guide.winRate}`);
+    meta.textContent = bits.join(", ");
+    guideEl.appendChild(meta);
+  }
+  if (guide.skills) {
+    const skills = document.createElement("div");
+    skills.className = "skills";
+    skills.textContent = guide.skillPickRate
+      ? `Skills ${guide.skills}, in ${guide.skillPickRate} of games`
+      : `Skills ${guide.skills}`;
+    guideEl.appendChild(skills);
+  }
 }
 
 function renderNotes(notes, visible) {
@@ -167,6 +201,7 @@ window.mayhem.onState(async (state) => {
   renderScene(state.scene);
   renderTaken(state.taken || []);
   renderStatus(state.status || {});
+  renderGuide(state.guide);
   renderNotes(state.notes || [], state.visible);
   if (!toldReady) {
     toldReady = true;

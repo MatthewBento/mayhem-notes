@@ -4,6 +4,7 @@ const banner = document.getElementById("banner");
 const readout = document.getElementById("readout");
 const taken = document.getElementById("taken");
 const live = document.getElementById("live");
+const guide = document.getElementById("guide");
 const about = document.getElementById("about");
 const list = document.getElementById("augment-names");
 const inputs = [0, 1, 2].map((index) => document.getElementById(`card-${index}`));
@@ -97,5 +98,12 @@ window.mayhem.onState((state) => {
   if (holding.length) bits.push(`Holding: ${holding.join(", ")}`);
   if (!bits.length) bits.push("Skill ranks and items show here once a game is running.");
   live.textContent = bits.join(" ");
+  const pageGuide = state.guide;
+  if (pageGuide && (pageGuide.items || []).length) {
+    const skill = pageGuide.skills ? ` Skills ${pageGuide.skills}.` : "";
+    guide.textContent = `Usual build: ${pageGuide.items.join(", ")}.${skill}`;
+  } else {
+    guide.textContent = "";
+  }
   about.textContent = state.descriptionsNote || "";
 });

@@ -14,6 +14,7 @@ const {
   nativeImage,
 } = require("electron");
 const { loadStats } = require("./dataSync");
+const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
 const { readOfferFromScreen, readOfferFromPng } = require("./ocr");
 const { matchAugmentName } = require("../shared/matchName");
@@ -35,6 +36,8 @@ if (process.env.MAYHEM_USER_DATA) {
 }
 
 let stats = null;
+let championPage = null;
+let pageChampion = "";
 let tray = null;
 let overlay = null;
 let picker = null;
@@ -145,6 +148,9 @@ function currentChampionId() {
 }
 
 function notesForOffer() {
+  const championId = currentChampionId();
+  const championName = championNameOf({ rows: stats.champions }, championId) || championId;
+  const page = championPage && championPage.championId === championId ? championPage : null;
   const names = session.offerIds.map((augmentId, index) => ({
     augmentId,
     query: (lastOcrSlots[index] && lastOcrSlots[index].text) || "",
@@ -152,6 +158,8 @@ function notesForOffer() {
   return buildOfferNotes({
     names,
     catalogById: stats.catalog.byId,
+    championName,
+    page,
     comparedPatch: stats.comparedPatch,
   }).map((note, index) => {
     if (note.found || session.offerIds[index]) return note;
@@ -178,6 +186,21 @@ function banner() {
   if (!live.isMayhem) return "Notes stay hidden until this is an ARAM Mayhem game.";
   const who = live.championName ? `${live.championName}, level ${live.level}` : "champion not read yet";
   return `ARAM Mayhem · ${who}. ${ocrNote}.`;
+}
+
+function guideBlock() {
+  const championId = currentChampionId();
+  if (!championPage || championPage.championId !== championId) return null;
+  const build = championPage.build;
+  const skills = championPage.skills;
+  if (!build && !skills) return null;
+  return {
+    items: (build && build.items) || [],
+    pickRate: (build && build.pickRate) || "",
+    winRate: (build && build.winRate) || "",
+    skills: (skills && skills.order) || "",
+    skillPickRate: (skills && skills.pickRate) || "",
+  };
 }
 
 function sceneBlock(notes) {
@@ -208,6 +231,7 @@ function viewState() {
     level: simName ? live.level || 7 : live.level || 0,
     notes,
     scene: sceneBlock(notes),
+    guide: guideBlock(),
     taken: takenCards(),
     status: statusBlock(),
     names: stats.catalog.list.map((entry) => entry.name),
@@ -309,6 +333,18 @@ function createTray() {
   tray.on("click", () => createPicker(true));
 }
 
+async function ensureChampionPage(championId) {
+  if (!championId || championId === pageChampion) return;
+  pageChampion = championId;
+  const row = (stats.champions || []).find((item) => item.championId === championId);
+  const slug = (row && row.slug) || String(championId).toLowerCase();
+  championPage = await loadChampionPage(app.getPath("userData"), {
+    championId,
+    slug,
+  });
+  sendState();
+}
+
 async function refreshLive() {
   if (simName) return;
   try {
@@ -318,6 +354,7 @@ async function refreshLive() {
     live = next;
     if (newGame || newChampion) resetGame(next.championName);
     if (!next.isMayhem) resetOffer();
+    if (next.isMayhem && next.championName) ensureChampionPage(next.championName);
   } catch (_error) {
     if (live.inGame) resetGame("");
     live = { inGame: false, isMayhem: false, items: [], abilities: {} };
@@ -457,6 +494,7 @@ async function boot() {
     return;
   }
   if (simName) loadFixture(simName);
+  await ensureChampionPage(currentChampionId());
   registerIpc();
   createOverlay();
   if (!headless) {

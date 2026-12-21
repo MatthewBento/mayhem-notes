@@ -143,16 +143,16 @@ body.sim {
 }
 
 .panel {
-  background: rgba(9, 16, 21, 0.93);
+  background: rgba(8, 14, 18, 0.96);
   border-radius: 8px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
 .side {
   position: absolute;
   left: 40px;
   top: 130px;
-  width: 210px;
+  width: 280px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -244,7 +244,7 @@ body.sim {
 
 .note {
   width: 250px;
-  padding: 12px 14px;
+  padding: 14px 15px;
   box-sizing: border-box;
 }
 
@@ -255,29 +255,24 @@ body.sim {
   gap: 8px;
 }
 
-.sim-name {
-  font-size: 11.5px;
-  color: #8d9c9c;
-  margin-bottom: 4px;
-}
-
 .note .fit {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #efe6cc;
+  font-size: 16px;
+  font-weight: 650;
+  color: #f7f4ea;
 }
 
-.note .fit.positive { color: #9fd9ae; }
-.note .fit.caution { color: #dcc98a; }
-.note .fit.none { color: #8d9c9c; font-weight: 500; }
+.note .fit.tier-s { color: #c8f5d4; }
+.note .fit.tier-b { color: #f3e3ad; }
+.note .fit.tier-c { color: #f3c3a4; }
+.note .fit.none { color: #d5ddd8; font-weight: 600; }
 
 .tag {
   flex: none;
-  font-size: 11.5px;
+  font-size: 13px;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #c3cfcc;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f4f7f5;
 }
 
 .note ul {
@@ -286,14 +281,14 @@ body.sim {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .note li {
-  font-size: 12.5px;
-  line-height: 1.35;
-  color: #cdd5d1;
-  padding-left: 11px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #f4f7f5;
+  padding-left: 12px;
   position: relative;
 }
 
@@ -301,9 +296,28 @@ body.sim {
   content: "";
   position: absolute;
   left: 0;
-  top: 7px;
-  width: 4px;
-  height: 4px;
+  top: 8px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: #6f8284;
+  background: #d5ddd8;
+}
+
+.guide {
+  padding: 12px 14px;
+  color: #f4f7f5;
+}
+
+.guide .h {
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  color: #c5d0cb;
+}
+
+.guide .items,
+.guide .skills,
+.guide .meta {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.4;
 }
