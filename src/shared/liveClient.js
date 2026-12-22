@@ -40,10 +40,11 @@ function interpretLiveData(payload) {
   const mode = String(gameData.gameMode || "");
   const items = Array.isArray(self && self.items)
     ? self.items
-        .filter((item) => item && (item.itemID || item.displayName))
+        .filter((item) => item && (item.itemID || item.itemId || item.displayName || item.name))
         .map((item) => ({
           id: item.itemID ?? item.itemId ?? null,
           name: item.displayName || item.name || "",
+          slot: Number.isInteger(item.slot) ? item.slot : null,
           count: item.count || 1,
         }))
     : [];
@@ -58,6 +59,7 @@ function interpretLiveData(payload) {
     gameVersion: gameData.gameVersion || "",
     mapName: gameData.mapName || "",
     items,
+    inventoryKnown: Array.isArray(self?.items),
     abilities: abilityRanks(active.abilities),
     summonerName: active.summonerName || active.riotIdGameName || "",
   };

@@ -901,7 +901,7 @@ function renderOverlay(state) {
     const title = document.createElement("b");
     title.textContent = note.name || note.label;
     const meta = document.createElement("div");
-    meta.textContent = [note.grade, note.gradeSource, note.label, note.badge].filter(Boolean).join(" · ");
+    meta.textContent = [note.destiny?.label, note.destiny?.name, note.grade, note.gradeSource, note.label, note.badge].filter(Boolean).join(" · ");
     const items = document.createElement("ul");
     for (const line of note.lines || []) {
       const li = document.createElement("li");

@@ -1,7 +1,7 @@
 {
   "name": "mayhem-notes",
   "productName": "Mayhem Notes",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "Personal ARAM Mayhem overlay. Notes under the three augment cards, from published data.",
   "main": "src/main/main.js",

@@ -71,6 +71,16 @@ function renderNotes(notes, visible) {
       }
       card.appendChild(top);
     }
+    if (note.destiny) {
+      const box = document.createElement("div");
+      box.className = "destiny";
+      const label = document.createElement("span");
+      label.textContent = note.destiny.label;
+      const item = document.createElement("strong");
+      item.textContent = note.destiny.name;
+      box.append(label, item);
+      card.appendChild(box);
+    }
     const list = document.createElement("ul");
     for (const line of (note.lines || []).slice(0, 1)) {
       if (!line) continue;
