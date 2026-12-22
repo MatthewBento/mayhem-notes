@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://ddragon.leagueoflegends.com https://raw.communitydragon.org data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://opgg-static.akamaized.net data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
   <title>Mayhem Notes</title>
   <link rel="stylesheet" href="desktop.css">
 </head>
@@ -16,6 +16,7 @@
       <button type="button" class="tab active" data-tab="live">Live Game</button>
       <button type="button" class="tab" data-tab="builds">Fun Builds</button>
       <button type="button" class="tab" data-tab="overlay">Overlay</button>
+      <button type="button" class="tab" data-tab="settings">Settings</button>
     </nav>
     <div class="sidebar-foot">
       <button type="button" class="credit" id="credit">Data: arammayhem.com</button>
@@ -32,6 +33,10 @@
       </header>
       <div id="live-waiting" class="waiting" hidden>
         Waiting for a League game — start a match or custom game and players will appear here
+      </div>
+      <div id="live-top" class="live-top" hidden>
+        <div id="champ-build" class="champ-build" hidden></div>
+        <div id="live-fun-builds" class="live-fun-builds" hidden></div>
       </div>
       <div id="live-tables" class="teams"></div>
       <p class="footnote" id="live-note">Ranks come from your League client. LoG is League of Graphs. Players using Streamer Mode show as hidden, so their rank and profile links can't be loaded.</p>
@@ -114,6 +119,33 @@
             <p id="status-line" class="help"></p>
           </section>
         </div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab-panel" hidden>
+      <header class="topbar">
+        <h1>Settings</h1>
+        <div class="top-meta">League client writes stay off until you turn them on</div>
+      </header>
+      <div class="settings-block">
+        <div class="status-pill" id="client-pill">Waiting for League client</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="auto-runes">
+          <span>Auto-import runes in champ select</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="auto-spells">
+          <span>Auto-import summoner spells in champ select</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="auto-items">
+          <span>Auto-add item sets to League shop</span>
+        </label>
+        <div class="row">
+          <button type="button" id="remove-item-sets">Remove Mayhem Notes item sets</button>
+          <span class="inline-status" id="item-set-status"></span>
+        </div>
+        <p class="help">Your own rune pages and item sets are never deleted. Mayhem Notes only updates a page named Mayhem Notes, and only adds or removes item sets it created.</p>
       </div>
     </section>
   </main>

@@ -29,8 +29,14 @@ const {
   indexFunBuilds,
   indexItems,
   championMeta,
+  buildsForLiveChampion,
+  funBuildCallout,
 } = require("../shared/funBuilds");
 const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
+const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shared/settings");
+const { findClientAuth, lcuRequest } = require("./lcu");
+const { applyRunes, applySpells, addItemSet, removeMayhemItemSets, buildItemSet } = require("./lcuWriter");
+const { championFromId, loadLookups } = require("./externalBuilds");
 
 const CREDIT_URL = "https://arammayhem.com/data/";
 const POLL_MS = 1000;
@@ -56,6 +62,9 @@ let overlayReady = false;
 let desktopReady = false;
 let live = { inGame: false, isMayhem: false };
 let roster = null;
+let championBuild = null;
+let clientConnected = false;
+let champSelect = null;
 let funIndex = null;
 let liveMatch = null;
 let desktopTab = "live";
@@ -76,9 +85,7 @@ const session = {
   gameTime: 0,
 };
 
-const settings = {
-  nudge: { x: 0, y: 0 },
-};
+let settings = normalizeSettings(DEFAULT_SETTINGS);
 
 function argValue(flag) {
   const index = process.argv.indexOf(flag);
@@ -93,9 +100,9 @@ function settingsFile() {
 function loadSettings() {
   try {
     const saved = JSON.parse(fs.readFileSync(settingsFile(), "utf8"));
-    if (saved && saved.nudge) settings.nudge = saved.nudge;
+    settings = normalizeSettings(saved);
   } catch (_error) {
-    /* first launch */
+    settings = normalizeSettings(DEFAULT_SETTINGS);
   }
 }
 
@@ -163,7 +170,7 @@ function takenCards() {
 
 function currentChampionId() {
   if (simName) return session.championName;
-  return live.championName || "";
+  return live.championName || (championBuild && championBuild.championId) || "";
 }
 
 function notesForOffer() {
@@ -181,15 +188,18 @@ function notesForOffer() {
     page,
     comparedPatch: stats.comparedPatch,
   }).map((note, index) => {
-    if (note.found || session.offerIds[index]) return note;
-    return {
-      ...note,
-      name: "",
-      label: "",
-      labelKind: "none",
-      badge: "",
-      lines: ["Type this card's name."],
-    };
+    const next = note.found || session.offerIds[index]
+      ? note
+      : {
+          ...note,
+          name: "",
+          label: "",
+          labelKind: "none",
+          badge: "",
+          lines: ["Type this card's name."],
+        };
+    const callout = next.name ? funBuildCallout(funIndex, championName, championId, next.name) : null;
+    return callout ? { ...next, funBuild: callout } : next;
   });
 }
 
@@ -200,7 +210,7 @@ function offerVisible() {
 }
 
 function banner() {
-  if (simName) return "";
+  if (simName || simDesktop) return "";
   if (!live.inGame) return "Waiting for a game. You can still type the three card names.";
   if (!live.isMayhem) return "Notes stay hidden until this is an ARAM Mayhem game.";
   const who = live.championName ? `${live.championName}, level ${live.level}` : "champion not read yet";
@@ -236,6 +246,7 @@ function sceneBlock(notes) {
       rarity: note.rarity,
       icon: note.icon,
       effect: note.effect || "",
+      funBuild: note.funBuild || null,
     })),
   };
 }
@@ -268,9 +279,43 @@ function desktopPatch() {
   return (funIndex && funIndex.patch) || (stats && stats.statsPatch) || "26.24";
 }
 
+function liveChampionIdentity() {
+  if (championBuild && (championBuild.championName || championBuild.championId)) {
+    return {
+      championName: championBuild.championName || "",
+      championId: championBuild.championId || "",
+    };
+  }
+  const players = [...((roster && roster.blue) || []), ...((roster && roster.red) || [])];
+  const you = players.find((player) => player.you);
+  if (you) return { championName: you.championName || "", championId: you.championId || "" };
+  if (live.championName) return { championName: live.championName, championId: live.championName };
+  return { championName: "", championId: "" };
+}
+
+function liveFunBuildsPayload() {
+  const who = liveChampionIdentity();
+  const builds = buildsForLiveChampion(funIndex, who.championName, who.championId);
+  if (!builds.length) return null;
+  return {
+    championName: who.championName || builds[0].champion,
+    championId: who.championId || builds[0].championId,
+    builds: builds.map((build) => ({
+      id: build.id,
+      title: build.title,
+      whyItWorks: build.whyItWorks || "",
+      playstyleTag: build.playstyleTag || "",
+      augments: build.augments || [],
+      items: build.items || [],
+      sourceLabel: build.sourceLabel || "",
+      sourceUrl: build.sourceUrl || "",
+    })),
+  };
+}
+
 function desktopPayload(kind) {
   const patch = desktopPatch();
-  if (kind === "boot" || kind === "force") {
+  if (kind === "boot" || kind === "force" || kind === "catalog") {
     return bootDesktopPayload({
       tab: desktopTab,
       patch,
@@ -280,9 +325,21 @@ function desktopPayload(kind) {
       selectedAugment,
       buildMode,
       forceTab: kind === "force",
+      refreshCatalog: kind === "catalog",
+      championBuild,
+      liveFunBuilds: liveFunBuildsPayload(),
+      settings: publicSettings(settings),
+      clientConnected,
     });
   }
-  return liveDesktopPayload({ patch, roster });
+  return liveDesktopPayload({
+    patch,
+    roster,
+    championBuild,
+    liveFunBuilds: liveFunBuildsPayload(),
+    settings: publicSettings(settings),
+    clientConnected,
+  });
 }
 
 function sendState(options) {
@@ -406,9 +463,13 @@ async function refreshLive() {
       const newChampion = live.championName && liveNext.championName && live.championName !== liveNext.championName;
       live = liveNext;
       roster = next.roster;
+      championBuild = next.championBuild || null;
+      clientConnected = Boolean(next.clientConnected);
+      champSelect = next.champSelect || null;
       if (newGame || newChampion) resetGame(liveNext.championName);
       if (!liveNext.isMayhem) resetOffer();
-      if (liveNext.isMayhem && liveNext.championName) ensureChampionPage(liveNext.championName);
+      const mayhemChamp = liveNext.championName || (championBuild && championBuild.championName) || "";
+      if ((liveNext.isMayhem || (next.mode && next.mode.isMayhem)) && mayhemChamp) ensureChampionPage(mayhemChamp);
     } else {
       const next = await fetchLiveClientData();
       live = next;
@@ -421,6 +482,8 @@ async function refreshLive() {
       inGame: false,
       message: "Waiting for a League game — start a match or custom game and players will appear here",
     };
+    championBuild = null;
+    champSelect = null;
   }
   sendState();
 }
@@ -457,9 +520,114 @@ function resolveTyped(name) {
   return matchAugmentName(name, stats.catalog.list);
 }
 
+async function withClientRequest() {
+  const auth = await findClientAuth();
+  if (!auth) return { ok: false, message: "League client is not running." };
+  return {
+    ok: true,
+    request: (method, apiPath, body) => lcuRequest(auth, method, apiPath, body),
+  };
+}
+
+async function applyCurrentRunes() {
+  if (!championBuild || !championBuild.allowRunes || !championBuild.runes) {
+    return { ok: false, message: "No published rune page for this game." };
+  }
+  const client = await withClientRequest();
+  if (!client.ok) return client;
+  try {
+    return await applyRunes(client.request, championBuild.runes, { championName: championBuild.championName });
+  } catch (error) {
+    return { ok: false, message: error.message || "Couldn't apply runes." };
+  }
+}
+
+async function applyCurrentSpells() {
+  if (!championBuild || !championBuild.allowSpells || !(championBuild.spells || []).length) {
+    return { ok: false, message: "No published summoner spells for this game." };
+  }
+  if (champSelect && champSelect.locked) {
+    return { ok: false, message: "Spells can only change before lock-in." };
+  }
+  const client = await withClientRequest();
+  if (!client.ok) return client;
+  return applySpells(
+    client.request,
+    { spell1Id: championBuild.spells[0].id, spell2Id: championBuild.spells[1].id },
+    { locked: Boolean(champSelect && champSelect.locked) },
+  );
+}
+
+function itemIdsFromBuild(build) {
+  const items = (build && build.items) || {};
+  const ids = (rows) => (rows || []).map((item) => Number(item.id || item.gameItemId)).filter((id) => id > 0);
+  return {
+    starter: ids(items.starter),
+    boots: ids(items.boots),
+    core: ids(items.core),
+    situational: ids(items.situational),
+  };
+}
+
+async function addCurrentItemSet(payload) {
+  const client = await withClientRequest();
+  if (!client.ok) return client;
+  try {
+    await loadLookups(app.getPath("userData"));
+    if (payload.from === "fun") {
+      const build = funIndex && funIndex.byId && funIndex.byId[payload.buildId];
+      if (!build) return { ok: false, message: "That fun build isn't in the catalog." };
+      const mapped = championFromId(build.championId);
+      const flatItems = (build.items || []).map((item) => Number(item.gameItemId)).filter((id) => id > 0);
+      return addItemSet(client.request, {
+        userDataDir: app.getPath("userData"),
+        itemSet: buildItemSet({
+          champId: mapped && mapped.numericId,
+          funBuildId: build.id,
+          title: `Mayhem Notes: ${build.champion} (Mayhem) - ${((build.sources || [])[0] && build.sources[0].site) || "arammayhem.com"}`,
+          map: "HA",
+          flatItems,
+        }),
+      });
+    }
+    if (!championBuild || !championBuild.ok) return { ok: false, message: "No item build to add." };
+    const mapped = championFromId(championBuild.championId);
+    const modeLabel = (roster && roster.gameMode) || "League";
+    return addItemSet(client.request, {
+      userDataDir: app.getPath("userData"),
+      itemSet: buildItemSet({
+        champId: (mapped && mapped.numericId) || championBuild.numericId,
+        modeKey: championBuild.mode,
+        funBuildId: championBuild.funBuildId,
+        title: `Mayhem Notes: ${championBuild.championName} (${modeLabel}) - ${championBuild.sourceLabel || championBuild.source}`,
+        map: championBuild.mode === "sr" || championBuild.mode === "custom-sr" ? "SR" : "HA",
+        items: itemIdsFromBuild(championBuild),
+      }),
+    });
+  } catch (error) {
+    return { ok: false, message: error.message || "Couldn't add the item set." };
+  }
+}
+
+async function removeCurrentItemSets() {
+  const client = await withClientRequest();
+  if (!client.ok) return client;
+  try {
+    return await removeMayhemItemSets(client.request, { userDataDir: app.getPath("userData") });
+  } catch (error) {
+    return { ok: false, message: error.message || "Couldn't remove item sets." };
+  }
+}
+
+function cachedStatsFile(name) {
+  const cacheFile = path.join(app.getPath("userData"), "cache", `${name}.json`);
+  if (fs.existsSync(cacheFile)) return cacheFile;
+  return path.join(__dirname, "..", "..", "bundled", "arammayhem", `${name}.json`);
+}
+
 function loadFunIndex() {
   const data = readFunBuilds();
-  const itemsFile = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "bundled", "arammayhem", "items.json"), "utf8"));
+  const itemsFile = JSON.parse(fs.readFileSync(cachedStatsFile("items"), "utf8"));
   const championsFile = { rows: stats.champions || [] };
   const descriptions = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "bundled", "descriptions.json"), "utf8"));
   const catalog = stats.catalog || indexData({ rows: [] }, descriptions);
@@ -469,6 +637,7 @@ function loadFunIndex() {
     itemsByName: indexItems(itemsFile),
     champions: championMeta(championsFile),
   });
+  if (stats && stats.statsPatch) funIndex.patch = stats.statsPatch;
 }
 
 function loadDesktopLiveFixture() {
@@ -484,12 +653,14 @@ function loadDesktopLiveFixture() {
   live = {
     inGame: true,
     isMayhem: true,
-    championName: "Jinx",
+    championName: "Singed",
     level: 7,
     gameTime: fixture.gameData.gameTime,
     items: [],
     abilities: {},
   };
+  championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-build.json"), "utf8"));
+  clientConnected = true;
 }
 
 function applySimDesktop() {
@@ -504,7 +675,11 @@ function applySimDesktop() {
     selectedAugment = "Mystic Punch";
   } else if (mode === "overlay") {
     desktopTab = "overlay";
-    loadFixture("jinx");
+    loadFixture("singed");
+  } else if (mode === "settings") {
+    desktopTab = "settings";
+    loadDesktopLiveFixture();
+    clientConnected = false;
   } else {
     desktopTab = "live";
     loadDesktopLiveFixture();
@@ -556,8 +731,18 @@ function registerIpc() {
     }
   });
   ipcMain.on("desktop-tab", (_event, tab) => {
-    if (tab === "live" || tab === "builds" || tab === "overlay") desktopTab = tab;
+    if (tab === "live" || tab === "builds" || tab === "overlay" || tab === "settings") desktopTab = tab;
   });
+  ipcMain.handle("save-settings", (_event, patch) => {
+    settings = normalizeSettings({ ...settings, ...(patch || {}), nudge: settings.nudge });
+    saveSettings();
+    sendState();
+    return publicSettings(settings);
+  });
+  ipcMain.handle("apply-runes", async () => applyCurrentRunes());
+  ipcMain.handle("apply-spells", async () => applyCurrentSpells());
+  ipcMain.handle("add-item-set", async (_event, payload) => addCurrentItemSet(payload || {}));
+  ipcMain.handle("remove-item-sets", async () => removeCurrentItemSets());
   ipcMain.handle("open-external", async (_event, url) => {
     if (!allowedExternalUrl(url)) return false;
     await shell.openExternal(url);
@@ -634,7 +819,12 @@ async function boot() {
   liveMatch = createLiveMatch({
     patch: (stats && stats.statsPatch) || "26.24",
     catalog: { champions: stats.champions || [] },
+    userDataDir: app.getPath("userData"),
+    getFunIndex: () => funIndex,
+    getChampionPage: () => championPage,
+    getSettings: () => settings,
   });
+  loadLookups(app.getPath("userData")).catch(() => {});
   if (simDesktop) applySimDesktop();
   await ensureChampionPage(currentChampionId());
   registerIpc();
@@ -650,7 +840,8 @@ async function boot() {
       loadStats(app.getPath("userData"))
         .then((next) => {
           stats = next;
-          sendState();
+          loadFunIndex();
+          sendState({ desktop: "catalog" });
         })
         .catch((error) => log(`Refresh failed: ${error.message}`));
     }, 24 * 60 * 60 * 1000);

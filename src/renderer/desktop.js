@@ -6,6 +6,14 @@ const liveMeta = document.getElementById("live-meta");
 const regionBadge = document.getElementById("region-badge");
 const liveWaiting = document.getElementById("live-waiting");
 const liveTables = document.getElementById("live-tables");
+const champBuild = document.getElementById("champ-build");
+const liveFunBuilds = document.getElementById("live-fun-builds");
+const liveTop = document.getElementById("live-top");
+const clientPill = document.getElementById("client-pill");
+const autoRunes = document.getElementById("auto-runes");
+const autoSpells = document.getElementById("auto-spells");
+const autoItems = document.getElementById("auto-items");
+const itemSetStatus = document.getElementById("item-set-status");
 const buildSearch = document.getElementById("build-search");
 const buildList = document.getElementById("build-list");
 const buildDetail = document.getElementById("build-detail");
@@ -74,6 +82,7 @@ function setTab(next) {
   document.getElementById("tab-live").hidden = tab !== "live";
   document.getElementById("tab-builds").hidden = tab !== "builds";
   document.getElementById("tab-overlay").hidden = tab !== "overlay";
+  document.getElementById("tab-settings").hidden = tab !== "settings";
 }
 
 function rankClass(text, tier) {
@@ -149,15 +158,173 @@ function renderTeam(title, side, players) {
   return wrap;
 }
 
-function renderLive(roster) {
+function itemIcon(item) {
+  if (item && item.icon) return item.icon;
+  return itemUrl(item && (item.gameItemId || item.id));
+}
+
+function renderIconRow(label, entries, className) {
+  const line = document.createElement("div");
+  line.className = "build-line";
+  const kicker = document.createElement("span");
+  kicker.className = "build-kicker";
+  kicker.textContent = label;
+  line.appendChild(kicker);
+  for (const entry of entries || []) {
+    const chip = document.createElement("span");
+    chip.className = "item";
+    chip.title = entry.name || "";
+    chip.append(
+      imageOrFallback(entry.icon || itemIcon(entry), entry.name, className || ""),
+      document.createTextNode(entry.name || String(entry.id || "")),
+    );
+    line.appendChild(chip);
+  }
+  return line;
+}
+
+function setInlineStatus(node, result) {
+  if (!node) return;
+  node.textContent = (result && result.message) || "";
+  node.classList.toggle("bad", Boolean(result && result.ok === false));
+}
+
+function renderChampionBuild(build) {
+  champBuild.replaceChildren();
+  if (!build) {
+    champBuild.hidden = true;
+    syncLiveTop();
+    return;
+  }
+  champBuild.hidden = false;
+  const heading = document.createElement("h2");
+  heading.textContent = build.championName ? `Your Champion Build · ${build.championName}` : "Your Champion Build";
+  champBuild.appendChild(heading);
+  if (build.title) {
+    const title = document.createElement("div");
+    title.className = "playstyle";
+    title.textContent = build.title;
+    champBuild.appendChild(title);
+  }
+  if (!build.ok && build.message) {
+    const note = document.createElement("p");
+    note.className = "help";
+    note.textContent = build.message;
+    champBuild.appendChild(note);
+  }
+  if (build.runes && (build.runes.perks || []).length) {
+    champBuild.appendChild(renderIconRow("Runes", build.runes.perks, "rune-icon"));
+  } else if (build.mode === "mayhem") {
+    const note = document.createElement("p");
+    note.className = "help";
+    note.textContent = "No published rune page for Mayhem.";
+    champBuild.appendChild(note);
+  }
+  if ((build.spells || []).length) champBuild.appendChild(renderIconRow("Spells", build.spells, "spell-icon"));
+  const items = build.items || {};
+  if ((items.starter || []).length) champBuild.appendChild(renderIconRow("Start", items.starter));
+  if ((items.boots || []).length) champBuild.appendChild(renderIconRow("Boots", items.boots));
+  if ((items.core || []).length) champBuild.appendChild(renderIconRow("Core", items.core));
+  if ((items.situational || []).length) champBuild.appendChild(renderIconRow("Later", items.situational));
+  if (build.skillOrder) {
+    const skills = document.createElement("div");
+    skills.className = "build-line";
+    skills.innerHTML = "";
+    const kicker = document.createElement("span");
+    kicker.className = "build-kicker";
+    kicker.textContent = "Skills";
+    const order = document.createElement("span");
+    order.textContent = build.skillOrder;
+    skills.append(kicker, order);
+    champBuild.appendChild(skills);
+  }
+  if (build.sourceUrl) {
+    const link = document.createElement("button");
+    link.type = "button";
+    link.className = "source-link";
+    link.textContent = `${build.sourceLabel || build.source || "Source"} ↗`;
+    link.addEventListener("click", () => window.mayhem.openExternal(build.sourceUrl));
+    champBuild.appendChild(link);
+  }
+  const actions = document.createElement("div");
+  actions.className = "build-actions";
+  const status = document.createElement("span");
+  status.className = "inline-status";
+  if (build.allowRunes) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Apply runes";
+    button.addEventListener("click", async () => {
+      setInlineStatus(status, await window.mayhem.applyRunes());
+    });
+    actions.appendChild(button);
+  }
+  if (build.allowSpells) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Apply spells";
+    button.addEventListener("click", async () => {
+      setInlineStatus(status, await window.mayhem.applySpells());
+    });
+    actions.appendChild(button);
+  }
+  if (build.ok) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Add item set";
+    button.addEventListener("click", async () => {
+      setInlineStatus(status, await window.mayhem.addItemSet({ from: "live" }));
+    });
+    actions.appendChild(button);
+  }
+  actions.appendChild(status);
+  champBuild.appendChild(actions);
+  syncLiveTop();
+}
+
+function syncLiveTop() {
+  if (!liveTop) return;
+  const showBuild = champBuild && !champBuild.hidden;
+  const showFun = liveFunBuilds && !liveFunBuilds.hidden;
+  liveTop.hidden = !showBuild && !showFun;
+  liveTop.classList.toggle("solo", !(showBuild && showFun));
+}
+
+function renderLiveFunBuilds(payload) {
+  liveFunBuilds.replaceChildren();
+  if (!payload || !(payload.builds || []).length) {
+    liveFunBuilds.hidden = true;
+    syncLiveTop();
+    return;
+  }
+  liveFunBuilds.hidden = false;
+  const heading = document.createElement("h2");
+  heading.textContent = payload.championName
+    ? `Fun Builds · ${payload.championName}`
+    : "Fun Builds";
+  liveFunBuilds.appendChild(heading);
+  const list = document.createElement("div");
+  list.className = "live-fun-list";
+  for (const build of payload.builds) {
+    list.appendChild(renderBuildCard(build));
+  }
+  liveFunBuilds.appendChild(list);
+  syncLiveTop();
+}
+
+function renderLive(roster, build, funPayload) {
   const data = roster || { waiting: true };
   liveTables.replaceChildren();
+  renderChampionBuild(build);
+  renderLiveFunBuilds(funPayload);
   if (!data.inGame || data.waiting) {
     liveWaiting.hidden = false;
     liveWaiting.textContent = data.message || "Waiting for a League game — start a match or custom game and players will appear here";
     liveMeta.textContent = data.patch ? `Patch ${data.patch}` : "";
     regionBadge.hidden = !data.regionBadge;
     regionBadge.textContent = data.regionBadge || "";
+    if (!build) champBuild.hidden = true;
+    syncLiveTop();
     return;
   }
   liveWaiting.hidden = true;
@@ -166,6 +333,17 @@ function renderLive(roster) {
   regionBadge.hidden = !data.regionBadge;
   regionBadge.textContent = data.regionBadge || "";
   liveTables.append(renderTeam("Blue team", "blue", data.blue || []), renderTeam("Red team", "red", data.red || []));
+}
+
+function renderSettings(settings, connected) {
+  const next = settings || {};
+  if (clientPill) {
+    clientPill.textContent = connected ? "League client connected" : "Waiting for League client";
+    clientPill.classList.toggle("on", Boolean(connected));
+  }
+  if (autoRunes) autoRunes.checked = next.autoImportRunes === true;
+  if (autoSpells) autoSpells.checked = next.autoImportSpells === true;
+  if (autoItems) autoItems.checked = next.autoAddItemSets === true;
 }
 
 function currentQuery() {
@@ -333,6 +511,20 @@ function renderBuildCard(build) {
   writeup.className = "writeup";
   writeup.textContent = build.whyItWorks || "";
   card.append(title, writeup, renderPills(build));
+  if ((build.items || []).length) {
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Add item set";
+    const status = document.createElement("span");
+    status.className = "inline-status";
+    button.addEventListener("click", async () => {
+      setInlineStatus(status, await window.mayhem.addItemSet({ from: "fun", buildId: build.id }));
+    });
+    actions.append(button, status);
+    card.appendChild(actions);
+  }
   return card;
 }
 
@@ -451,6 +643,22 @@ function renderOverlay(state) {
       items.appendChild(li);
     }
     block.append(title, meta, items);
+    if (note.funBuild) {
+      const callout = document.createElement("div");
+      callout.className = "fun-callout";
+      const pill = document.createElement("span");
+      pill.className = "fun-pill";
+      pill.textContent = note.funBuild.badge || "Fun build";
+      callout.appendChild(pill);
+      const titles = (note.funBuild.titles || []).join(" · ");
+      if (titles) callout.append(document.createTextNode(` ${titles}`));
+      if (note.funBuild.why) {
+        const why = document.createElement("div");
+        why.textContent = note.funBuild.why;
+        callout.appendChild(why);
+      }
+      block.appendChild(callout);
+    }
     readout.appendChild(block);
   }
 
@@ -532,6 +740,25 @@ for (const button of document.querySelectorAll(".toggle-btn")) {
 
 buildSearch.addEventListener("input", () => renderBuilds());
 
+async function persistToggle() {
+  await window.mayhem.saveSettings({
+    autoImportRunes: autoRunes.checked,
+    autoImportSpells: autoSpells.checked,
+    autoAddItemSets: autoItems.checked,
+  });
+}
+
+if (autoRunes) autoRunes.addEventListener("change", persistToggle);
+if (autoSpells) autoSpells.addEventListener("change", persistToggle);
+if (autoItems) autoItems.addEventListener("change", persistToggle);
+
+const removeItemSets = document.getElementById("remove-item-sets");
+if (removeItemSets) {
+  removeItemSets.addEventListener("click", async () => {
+    setInlineStatus(itemSetStatus, await window.mayhem.removeItemSets());
+  });
+}
+
 document.getElementById("show").addEventListener("click", () => {
   window.mayhem.setOffer(inputs.map((input) => input.value));
 });
@@ -582,7 +809,12 @@ window.mayhem.onDesktop(async (state) => {
     }
     renderBuilds();
   }
-  if (desktopUi.rosterChanged) renderLive(desktopUi.roster);
+  if (desktopUi.rosterChanged || desktopUi.championBuildChanged || desktopUi.liveFunBuildsChanged) {
+    renderLive(desktopUi.roster, desktopUi.championBuild, desktopUi.liveFunBuilds);
+  }
+  if (desktopUi.settingsChanged || desktopUi.settings) {
+    renderSettings(desktopUi.settings, desktopUi.clientConnected);
+  }
   if (!toldReady) {
     toldReady = true;
     await iconsSettled();

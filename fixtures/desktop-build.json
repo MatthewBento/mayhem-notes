@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "mode": "mayhem",
+  "championId": "Singed",
+  "championName": "Singed",
+  "source": "arammayhem.com",
+  "sourceLabel": "Source: arammayhem.com + Reddit r/ARAM",
+  "sourceUrl": "https://arammayhem.com/combo/singed-ethereal-weapon-812/",
+  "title": "On-Hit Poison Singed",
+  "whyItWorks": "Get Ethereal Weapon before Tap Dancer — Tap Dancer first isn't great.",
+  "runes": null,
+  "spells": [],
+  "items": {
+    "starter": [],
+    "boots": [],
+    "core": [
+      { "id": 3153, "name": "Blade of The Ruined King", "gameItemId": "3153" },
+      { "id": 3071, "name": "Black Cleaver", "gameItemId": "3071" },
+      { "id": 8010, "name": "Bloodletter's Curse", "gameItemId": "8010" },
+      { "id": 6653, "name": "Liandry's Torment", "gameItemId": "6653" }
+    ],
+    "situational": []
+  },
+  "funBuildId": "singed-ethereal-weapon-812",
+  "skills": [],
+  "skillOrder": "",
+  "allowRunes": false,
+  "allowSpells": false,
+  "message": ""
+}

@@ -32,8 +32,13 @@ function bootDesktopPayload(state) {
     selectedChampion: state && state.selectedChampion,
     selectedAugment: state && state.selectedAugment,
     buildMode: state && state.buildMode,
+    championBuild: (state && state.championBuild) || null,
+    liveFunBuilds: (state && state.liveFunBuilds) || null,
+    settings: (state && state.settings) || null,
+    clientConnected: Boolean(state && state.clientConnected),
   };
   if (state && state.forceTab) payload.forceTab = true;
+  if (state && state.refreshCatalog) payload.refreshCatalog = true;
   return payload;
 }
 
@@ -42,6 +47,10 @@ function liveDesktopPayload(state) {
     kind: "live",
     patch: state && state.patch,
     roster: (state && state.roster) || waitingRoster(),
+    championBuild: (state && state.championBuild) || null,
+    liveFunBuilds: (state && state.liveFunBuilds) || null,
+    settings: (state && state.settings) || null,
+    clientConnected: Boolean(state && state.clientConnected),
   };
 }
 
@@ -55,10 +64,20 @@ function createUiState() {
     funBuilds: null,
     roster: null,
     rosterKey: "",
+    championBuild: null,
+    championBuildKey: "",
+    liveFunBuilds: null,
+    liveFunBuildsKey: "",
+    settings: null,
+    settingsKey: "",
+    clientConnected: false,
     patch: "",
     tabChanged: false,
     buildsChanged: false,
     rosterChanged: false,
+    championBuildChanged: false,
+    liveFunBuildsChanged: false,
+    settingsChanged: false,
   };
 }
 
@@ -73,10 +92,20 @@ function applyDesktopPayload(ui, payload) {
     funBuilds: current.funBuilds,
     roster: current.roster,
     rosterKey: current.rosterKey,
+    championBuild: current.championBuild,
+    championBuildKey: current.championBuildKey,
+    liveFunBuilds: current.liveFunBuilds,
+    liveFunBuildsKey: current.liveFunBuildsKey,
+    settings: current.settings,
+    settingsKey: current.settingsKey,
+    clientConnected: current.clientConnected,
     patch: current.patch,
     tabChanged: false,
     buildsChanged: false,
     rosterChanged: false,
+    championBuildChanged: false,
+    liveFunBuildsChanged: false,
+    settingsChanged: false,
   };
 
   if (payload && payload.patch) next.patch = payload.patch;
@@ -88,11 +117,14 @@ function applyDesktopPayload(ui, payload) {
     next.tab = payload.tab;
   }
 
-  if (!current.booted && payload && payload.funBuilds) {
+  const refreshCatalog = Boolean(payload && payload.refreshCatalog && payload.funBuilds);
+  if ((!current.booted && payload && payload.funBuilds) || refreshCatalog) {
     next.funBuilds = payload.funBuilds;
-    if (payload.selectedChampion) next.selectedChampion = payload.selectedChampion;
-    if (payload.selectedAugment) next.selectedAugment = payload.selectedAugment;
-    if (payload.buildMode) next.buildMode = payload.buildMode;
+    if (!current.booted) {
+      if (payload.selectedChampion) next.selectedChampion = payload.selectedChampion;
+      if (payload.selectedAugment) next.selectedAugment = payload.selectedAugment;
+      if (payload.buildMode) next.buildMode = payload.buildMode;
+    }
     next.buildsChanged = true;
   }
 
@@ -107,6 +139,38 @@ function applyDesktopPayload(ui, payload) {
       next.rosterKey = rosterKey;
       next.rosterChanged = true;
     }
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "championBuild")) {
+    const championBuildKey = JSON.stringify(payload.championBuild || null);
+    next.championBuild = payload.championBuild;
+    if (championBuildKey !== current.championBuildKey) {
+      next.championBuildKey = championBuildKey;
+      next.championBuildChanged = true;
+    }
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "liveFunBuilds")) {
+    const liveFunBuildsKey = JSON.stringify(payload.liveFunBuilds || null);
+    next.liveFunBuilds = payload.liveFunBuilds;
+    if (liveFunBuildsKey !== current.liveFunBuildsKey) {
+      next.liveFunBuildsKey = liveFunBuildsKey;
+      next.liveFunBuildsChanged = true;
+    }
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "settings")) {
+    const settingsKey = JSON.stringify(payload.settings || null);
+    next.settings = payload.settings;
+    if (settingsKey !== current.settingsKey) {
+      next.settingsKey = settingsKey;
+      next.settingsChanged = true;
+    }
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "clientConnected")) {
+    next.clientConnected = Boolean(payload.clientConnected);
+    if (next.clientConnected !== current.clientConnected) next.settingsChanged = true;
   }
 
   return next;

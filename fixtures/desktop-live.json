@@ -15,7 +15,7 @@
   },
   "allPlayers": [
     {
-      "championName": "Singed",
+      "championName": "Jinx",
       "riotId": "MossyTrail#NA1",
       "riotIdGameName": "MossyTrail",
       "riotIdTagLine": "NA1",
@@ -24,7 +24,7 @@
       "puuid": "sim-singed"
     },
     {
-      "championName": "Jinx",
+      "championName": "Singed",
       "riotId": "BentoShot#NA1",
       "riotIdGameName": "BentoShot",
       "riotIdTagLine": "NA1",
