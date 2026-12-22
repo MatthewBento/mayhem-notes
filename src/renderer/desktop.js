@@ -28,6 +28,7 @@ let buildMode = "champion";
 let selectedChampion = "Singed";
 let selectedAugment = "Mystic Punch";
 let toldReady = false;
+let desktopUi = window.MayhemDesktopState.createUiState();
 
 function portraitUrl(championId) {
   if (!championId) return "";
@@ -236,6 +237,7 @@ function renderBuildList() {
       );
       button.addEventListener("click", () => {
         selectedChampion = champ.name;
+        desktopUi.selectedChampion = selectedChampion;
         renderBuilds();
       });
       buildList.appendChild(button);
@@ -264,6 +266,7 @@ function renderBuildList() {
       button.style.gridTemplateColumns = "52px 1fr auto";
       button.addEventListener("click", () => {
         selectedAugment = augment.name;
+        desktopUi.selectedAugment = selectedAugment;
         renderBuilds();
       });
       buildList.appendChild(button);
@@ -508,12 +511,18 @@ function iconsSettled() {
 }
 
 for (const button of document.querySelectorAll(".tab")) {
-  button.addEventListener("click", () => setTab(button.getAttribute("data-tab")));
+  button.addEventListener("click", () => {
+    const next = button.getAttribute("data-tab");
+    setTab(next);
+    desktopUi.tab = next;
+    window.mayhem.setDesktopTab(next);
+  });
 }
 
 for (const button of document.querySelectorAll(".toggle-btn")) {
   button.addEventListener("click", () => {
     buildMode = button.getAttribute("data-mode");
+    desktopUi.buildMode = buildMode;
     for (const other of document.querySelectorAll(".toggle-btn")) {
       other.classList.toggle("active", other === button);
     }
@@ -556,24 +565,24 @@ window.mayhem.onState((state) => {
 
 window.mayhem.onDesktop(async (state) => {
   desktopState = state;
-  if (state.tab) setTab(state.tab);
-  if (state.patch) {
-    document.getElementById("patch-label").textContent = `Patch ${state.patch}`;
-    document.getElementById("builds-patch").textContent = `Patch ${state.patch}`;
+  desktopUi = window.MayhemDesktopState.applyDesktopPayload(desktopUi, state);
+  if (desktopUi.tabChanged || (!toldReady && desktopUi.tab)) setTab(desktopUi.tab);
+  tab = desktopUi.tab;
+  if (desktopUi.patch) {
+    document.getElementById("patch-label").textContent = `Patch ${desktopUi.patch}`;
+    document.getElementById("builds-patch").textContent = `Patch ${desktopUi.patch}`;
   }
-  if (state.funBuilds) {
-    funBuilds = state.funBuilds;
-    if (state.selectedChampion) selectedChampion = state.selectedChampion;
-    if (state.selectedAugment) selectedAugment = state.selectedAugment;
-    if (state.buildMode) {
-      buildMode = state.buildMode;
-      for (const button of document.querySelectorAll(".toggle-btn")) {
-        button.classList.toggle("active", button.getAttribute("data-mode") === buildMode);
-      }
+  if (desktopUi.buildsChanged) {
+    funBuilds = desktopUi.funBuilds;
+    selectedChampion = desktopUi.selectedChampion;
+    selectedAugment = desktopUi.selectedAugment;
+    buildMode = desktopUi.buildMode;
+    for (const button of document.querySelectorAll(".toggle-btn")) {
+      button.classList.toggle("active", button.getAttribute("data-mode") === buildMode);
     }
     renderBuilds();
   }
-  renderLive(state.roster);
+  if (desktopUi.rosterChanged) renderLive(desktopUi.roster);
   if (!toldReady) {
     toldReady = true;
     await iconsSettled();

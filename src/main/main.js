@@ -30,6 +30,7 @@ const {
   indexItems,
   championMeta,
 } = require("../shared/funBuilds");
+const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
 
 const CREDIT_URL = "https://arammayhem.com/data/";
 const POLL_MS = 1000;
@@ -263,37 +264,34 @@ function viewState() {
   };
 }
 
-function desktopPayload() {
-  return {
-    tab: desktopTab,
-    patch: (funIndex && funIndex.patch) || (stats && stats.statsPatch) || "26.24",
-    roster: roster || {
-      waiting: true,
-      inGame: false,
-      message: "Waiting for a League game — start a match or custom game and players will appear here",
-    },
-    funBuilds: funIndex
-      ? {
-          patch: funIndex.patch,
-          champions: funIndex.champions,
-          trapOnlyChampions: funIndex.trapOnlyChampions,
-          augments: funIndex.augments,
-          byId: funIndex.byId,
-          trapsByChampion: funIndex.trapsByChampion,
-        }
-      : null,
-    selectedChampion,
-    selectedAugment,
-    buildMode,
-  };
+function desktopPatch() {
+  return (funIndex && funIndex.patch) || (stats && stats.statsPatch) || "26.24";
 }
 
-function sendState() {
+function desktopPayload(kind) {
+  const patch = desktopPatch();
+  if (kind === "boot" || kind === "force") {
+    return bootDesktopPayload({
+      tab: desktopTab,
+      patch,
+      roster,
+      funIndex,
+      selectedChampion,
+      selectedAugment,
+      buildMode,
+      forceTab: kind === "force",
+    });
+  }
+  return liveDesktopPayload({ patch, roster });
+}
+
+function sendState(options) {
   const state = viewState();
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send("state", state);
   if (desktop && !desktop.isDestroyed()) {
     desktop.webContents.send("state", state);
-    desktop.webContents.send("desktop-state", desktopPayload());
+    const desktopKind = (options && options.desktop) || (desktopReady ? "live" : "boot");
+    desktop.webContents.send("desktop-state", desktopPayload(desktopKind));
   }
 }
 
@@ -335,13 +333,14 @@ function createOverlay() {
 }
 
 function createDesktop(show, tab) {
+  const forceTab = Boolean(tab);
   if (tab) desktopTab = tab;
   if (desktop && !desktop.isDestroyed()) {
     if (show) {
       desktop.show();
       desktop.focus();
     }
-    sendState();
+    sendState({ desktop: forceTab ? "force" : "live" });
     return;
   }
   desktop = new BrowserWindow({
@@ -365,6 +364,7 @@ function createDesktop(show, tab) {
   });
   desktop.on("closed", () => {
     desktop = null;
+    desktopReady = false;
   });
 }
 
@@ -546,14 +546,17 @@ function registerIpc() {
     }
   });
   ipcMain.on("desktop-boot", () => {
-    sendState();
+    sendState({ desktop: "boot" });
   });
   ipcMain.on("desktop-ready", () => {
     desktopReady = true;
-    sendState();
+    sendState({ desktop: "boot" });
     if (screenshotPath && simDesktop) {
       setTimeout(captureAndQuit, 800);
     }
+  });
+  ipcMain.on("desktop-tab", (_event, tab) => {
+    if (tab === "live" || tab === "builds" || tab === "overlay") desktopTab = tab;
   });
   ipcMain.handle("open-external", async (_event, url) => {
     if (!allowedExternalUrl(url)) return false;
