@@ -5,6 +5,7 @@
 - Added 534 six-item options across all 173 champions from arammayhem.com patch 26.24. Refresh from the active champion page and use the bundled snapshot offline. Of these, 442 match a published three-item core. Other purchase orders are estimates.
 - Added champion priorities and build overrides for different playstyles. These are local recommendations, not per-build skill statistics. Account for free starting ultimates and alternate leveling on Jayce, Aphelios and Udyr.
 - Show starting components and potion counts in the guide. Add the champion and variant to shop set titles. Reproduce the desktop preview with `--sim-desktop roster`.
+- The in-game skill level-up ring and badge keep their placement and gain a short gold sheen plus a soft breathing glow while the cue is visible.
 
 - The Players tab scouts visible lobby members from local League client match history and ranked stats. Callouts show the exact streak, record, champion sample, or rank that triggered them. Remakes under 5 minutes are excluded, and Streamer Mode or anonymous champ-select names stay unavailable.
 
