@@ -21,6 +21,12 @@ const {
   trapsForChampion,
 } = require("../src/shared/funBuilds");
 const { indexData } = require("../src/shared/catalog");
+const {
+  bootDesktopPayload,
+  liveDesktopPayload,
+  createUiState,
+  applyDesktopPayload,
+} = require("../src/shared/desktopState");
 
 const root = path.join(__dirname, "..");
 
@@ -173,4 +179,95 @@ test("loads, searches and groups the bundled fun builds", () => {
   for (const build of index.builds) {
     assert.ok(titles.has(build.title));
   }
+});
+
+test("periodic roster updates do not reset tab, build mode, or selection", () => {
+  const boot = bootDesktopPayload({
+    tab: "live",
+    patch: "26.24",
+    roster: { inGame: true, timer: "07:42" },
+    funIndex: {
+      patch: "26.24",
+      champions: [{ name: "Singed" }],
+      trapOnlyChampions: [],
+      augments: [{ name: "Mystic Punch" }],
+      byId: {},
+      trapsByChampion: {},
+    },
+    selectedChampion: "Singed",
+    selectedAugment: "Mystic Punch",
+    buildMode: "champion",
+  });
+  let ui = applyDesktopPayload(createUiState(), boot);
+  assert.equal(ui.tab, "live");
+  assert.equal(ui.buildMode, "champion");
+  assert.equal(ui.selectedChampion, "Singed");
+  assert.equal(ui.selectedAugment, "Mystic Punch");
+  assert.ok(ui.funBuilds);
+
+  ui.tab = "builds";
+  ui.buildMode = "augment";
+  ui.selectedChampion = "Jinx";
+  ui.selectedAugment = "Infernal Soul";
+
+  const live = liveDesktopPayload({
+    patch: "26.24",
+    roster: { inGame: true, timer: "07:45" },
+  });
+  assert.equal(live.tab, undefined);
+  assert.equal(live.funBuilds, undefined);
+  assert.equal(live.selectedChampion, undefined);
+  assert.equal(live.selectedAugment, undefined);
+  assert.equal(live.buildMode, undefined);
+
+  ui = applyDesktopPayload(ui, live);
+  assert.equal(ui.tab, "builds");
+  assert.equal(ui.buildMode, "augment");
+  assert.equal(ui.selectedChampion, "Jinx");
+  assert.equal(ui.selectedAugment, "Infernal Soul");
+  assert.equal(ui.roster.timer, "07:45");
+  assert.equal(ui.rosterChanged, true);
+
+  const staleFullPayload = {
+    tab: "live",
+    patch: "26.24",
+    roster: { inGame: true, timer: "07:45" },
+    funBuilds: boot.funBuilds,
+    selectedChampion: "Singed",
+    selectedAugment: "Mystic Punch",
+    buildMode: "champion",
+  };
+  ui = applyDesktopPayload(ui, staleFullPayload);
+  assert.equal(ui.tab, "builds");
+  assert.equal(ui.buildMode, "augment");
+  assert.equal(ui.selectedChampion, "Jinx");
+  assert.equal(ui.selectedAugment, "Infernal Soul");
+  assert.equal(ui.rosterChanged, false);
+  assert.equal(ui.buildsChanged, false);
+
+  ui = applyDesktopPayload(ui, bootDesktopPayload({
+    tab: "overlay",
+    patch: "26.24",
+    roster: { inGame: true, timer: "07:48" },
+    funIndex: boot.funBuilds,
+    selectedChampion: "Singed",
+    selectedAugment: "Mystic Punch",
+    buildMode: "champion",
+    forceTab: true,
+  }));
+  assert.equal(ui.tab, "overlay");
+  assert.equal(ui.buildMode, "augment");
+  assert.equal(ui.selectedChampion, "Jinx");
+  assert.equal(ui.selectedAugment, "Infernal Soul");
+
+  let early = applyDesktopPayload(createUiState(), liveDesktopPayload({
+    patch: "26.24",
+    roster: { inGame: false, waiting: true },
+  }));
+  assert.equal(early.booted, false);
+  assert.equal(early.funBuilds, null);
+  early = applyDesktopPayload(early, boot);
+  assert.equal(early.booted, true);
+  assert.equal(early.tab, "live");
+  assert.ok(early.funBuilds);
 });

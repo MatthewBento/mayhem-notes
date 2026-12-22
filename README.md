@@ -6,7 +6,7 @@ It does not rank cards. It does not show augment win rates. It does not click, b
 
 ## Install on Windows
 
-1. Download `MayhemNotes-Setup-0.2.0.exe` (or `MayhemNotes-Portable-0.2.0.exe` if you don't want an installer).
+1. Download `MayhemNotes-Setup-0.2.1.exe` (or `MayhemNotes-Portable-0.2.1.exe` if you don't want an installer).
 2. Run it. Windows may say the publisher is unknown, because this build is not code-signed. Choose **More info**, then **Run anyway**.
 3. The app opens the desktop window and sits in the tray. Leave it running, then start League.
 4. In the League client, set the game to **Borderless** or **Windowed**. Exclusive fullscreen covers the overlay.
@@ -74,7 +74,7 @@ npm test
 npm start
 ```
 
-`npm run sim` opens the Jinx example with the bundled stats. `npm run sim:desktop` opens the sample live match. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.2.0.exe` and `dist/MayhemNotes-Portable-0.2.0.exe`. On Linux that build needs Wine. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
+`npm run sim` opens the Jinx example with the bundled stats. `npm run sim:desktop` opens the sample live match. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.2.1.exe` and `dist/MayhemNotes-Portable-0.2.1.exe`. On Linux that build needs Wine. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
 
 ## Limits
 
