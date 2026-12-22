@@ -14,6 +14,7 @@ const { applyRunes, applySpells } = require("./lcuWriter");
 const { slugify, shortFunBuildName, funBuildItems, uniqueStarterItems } = require("../shared/itemBuild");
 const { filterLiveBuilds } = require("../shared/liveGuide");
 const { buildsForLiveChampion } = require("../shared/funBuilds");
+const { buildChoices } = require("./mayhemShop");
 const { skillPathFor } = require("../shared/skillLevel");
 
 function createLiveMatch(options = {}) {
@@ -94,9 +95,9 @@ function createLiveMatch(options = {}) {
         final: items.slice(0, 6),
         situational: items.slice(6),
       },
-      skillPath: [],
-      skillOrder: "",
-      skills: [],
+      skillPath: build.skillPath || [],
+      skillOrder: build.skillOrder || "",
+      skills: build.skills || [],
     };
   }
 
@@ -124,7 +125,7 @@ function createLiveMatch(options = {}) {
         final: items.slice(0, 6),
         situational: items.slice(6),
       },
-      skillPath: [],
+      skillPath: page.skills?.path || [],
       skillOrder: order,
       skills: String(order)
         .split(/[^QWER]+/i)
@@ -145,9 +146,12 @@ function createLiveMatch(options = {}) {
     if (!selectedSkillId || !skillOrders.some((row) => row.id === selectedSkillId)) {
       selectedSkillId = (skillOrders[0] && skillOrders[0].id) || "";
     }
-    const skill = skillOrders.find((row) => row.id === selectedSkillId) || skillOrders[0] || null;
+    const skill = base.mode === "mayhem" && (chosen.skillOrder || chosen.skillPath?.length)
+      ? { path: chosen.skillPath, order: chosen.skillOrder }
+      : skillOrders.find((row) => row.id === selectedSkillId) || skillOrders[0] || null;
     const skillPath = (skill && skill.path) || chosen.skillPath || base.skillPath || [];
     const skillOrder = (skill && skill.order) || chosen.skillOrder || base.skillOrder || "";
+    const skills = chosen.skills?.length ? chosen.skills : skillOrder ? skillOrder.split(/[^QWER]+/i).filter(Boolean) : base.skills;
     return {
       ...base,
       selectedBuildSlug,
@@ -158,9 +162,9 @@ function createLiveMatch(options = {}) {
       funBuildId: chosen.funBuildId || "",
       whyItWorks: chosen.whyItWorks || chosen.note || base.whyItWorks || "",
       augments: chosen.augments || base.augments || [],
-      skillPath: skillPathFor({ skillPath, skills: chosen.skills || base.skills, skillOrder }),
+      skillPath: skillPathFor({ skillPath, skills, skillOrder }),
       skillOrder,
-      skills: chosen.skills || base.skills || [],
+      skills: skills || [],
       sourceLabel: chosen.sourceLabel || base.sourceLabel,
       sourceUrl: chosen.sourceUrl || base.sourceUrl,
     };
@@ -218,7 +222,7 @@ function createLiveMatch(options = {}) {
     const standard = pageReady && page.build ? standardMayhemChoice(page, championId) : null;
     const skillOrder = (pageReady && page.skills && page.skills.order) || "";
     const skillOrders = skillOrder ? [{ id: "skill-1", name: "Standard", path: [], order: skillOrder }] : [];
-    const choices = [...(standard ? [standard] : []), ...funChoices];
+    const choices = buildChoices(championName || championId, [...(standard ? [standard] : []), ...funChoices]);
     if (choices.length) {
       return applySelection({
         ok: true,

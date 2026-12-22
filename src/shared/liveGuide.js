@@ -139,6 +139,7 @@ function skillGridModel(build, live = {}) {
   const abilities = live.abilities || {};
   const highlight = live.inGame
     ? guideSkillHighlight({
+        championId: build?.championId || live.championName,
         level,
         abilities,
         skillPath: path,
@@ -147,6 +148,21 @@ function skillGridModel(build, live = {}) {
       })
     : { visible: false, ability: null };
   const nextColumn = highlight.visible ? guideSpentPoints(abilities) + 1 : 0;
+  // Project future columns from the real ranks. League exposes totals, not
+  // the chronological order of past clicks, so leave history as the plan.
+  if (nextColumn && path.length) {
+    const planned = path.slice();
+    const ranks = { ...abilities };
+    for (let point = nextColumn; point <= 18; point++) {
+      const next = guideSkillHighlight({
+        championId: build?.championId || live.championName,
+        level: Math.max(level, point), abilities: ranks, skillPath: planned,
+      }).ability;
+      if (!next) break;
+      path[point - 1] = next;
+      ranks[next]++;
+    }
+  }
   const rows = ["Q", "W", "E", "R"].map((ability) => ({
     ability,
     cells: Array.from({ length: 18 }, (_, index) => ({
@@ -201,8 +217,9 @@ function liveGuideModel(input = {}) {
     spells: (build && build.spells) || [],
     skills: skillGridModel(
       {
-        skillPath: (choice && choice.skillPath) || (build && build.skillPath),
-        skills: (choice && choice.skills) || (build && build.skills),
+        championId: build?.championId,
+        skillPath: choice?.skillPath?.length ? choice.skillPath : build?.skillPath,
+        skills: choice?.skills?.length ? choice.skills : build?.skills,
         skillOrder: (choice && choice.skillOrder) || (build && build.skillOrder),
       },
       input.live || {},

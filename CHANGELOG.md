@@ -1,5 +1,15 @@
 # Mayhem Notes changelog
 
+## 0.4.5
+
+Changes since 0.4.4 (PR #8)
+
+- Standard Mayhem sets now include a 1,400 gold start, ordered recipes, final build, situational swaps and boots. Mana users starting Shadowflame see Lost Chapter and four potions as a separate opener. Recipes and prices use Riot Data Dragon 16.24.1. Regenerate with `node scripts/shop-data.js item.json champion.json` using matching en_US files.
+- Added four curated Miss Fortune choices. AP maximizes E first. Lethality, crit and sustained AD maximize Q. Other champions use available build paths, selected variant rules or the champion order when no specific plan exists.
+- Check live ranks before recommending a point. Prioritize conventional ultimate ranks at 6, 11 and 16, recover missed skills and project remaining levels in the desktop guide.
+- Locate skill icons from the level-up chevrons, keep manual offsets, and hide the skill cue while choosing an augment. The Windows helper checks a small strip of card borders every 45 ms while grades are visible. Two misses dismiss them independently of OCR. No mouse hooks or game memory access.
+- Retained PR #8's above-card grades and native click-through. No changes to lobby scouting.
+
 ## 0.4.4
 
 - Place compact grade pills above the three ARAM Mayhem augment cards, matching the in-game selection layout.
