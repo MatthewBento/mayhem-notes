@@ -1,14 +1,17 @@
 "use strict";
 
 const DDRAGON = "16.24.1";
+const LiveGuide = window.MayhemLiveGuide;
 
 const liveMeta = document.getElementById("live-meta");
+const liveChampName = document.getElementById("live-champ-name");
+const livePortrait = document.getElementById("live-portrait");
 const regionBadge = document.getElementById("region-badge");
 const liveWaiting = document.getElementById("live-waiting");
+const liveGuide = document.getElementById("live-guide");
+const livePlayers = document.getElementById("live-players");
 const liveTables = document.getElementById("live-tables");
-const champBuild = document.getElementById("champ-build");
-const liveFunBuilds = document.getElementById("live-fun-builds");
-const liveTop = document.getElementById("live-top");
+const liveViewToggle = document.getElementById("live-view-toggle");
 const clientPill = document.getElementById("client-pill");
 const autoRunes = document.getElementById("auto-runes");
 const autoSpells = document.getElementById("auto-spells");
@@ -37,6 +40,7 @@ let tab = "live";
 let buildMode = "champion";
 let selectedChampion = "Singed";
 let selectedAugment = "Mystic Punch";
+let liveView = "guide";
 let toldReady = false;
 let desktopUi = window.MayhemDesktopState.createUiState();
 
@@ -85,6 +89,32 @@ function setTab(next) {
   document.getElementById("tab-builds").hidden = tab !== "builds";
   document.getElementById("tab-overlay").hidden = tab !== "overlay";
   document.getElementById("tab-settings").hidden = tab !== "settings";
+  updateCredit();
+}
+
+function updateCredit() {
+  const credit = document.getElementById("credit");
+  if (!credit) return;
+  credit.textContent = "Fun Builds and ARAM Mayhem notes: arammayhem.com";
+  credit.dataset.url = "https://arammayhem.com/data/";
+}
+
+function displayChampionName(build, you) {
+  const fromBuild = (build && build.championName) || "";
+  const fromYou = (you && you.championName) || "";
+  if (fromBuild.includes(" ")) return fromBuild;
+  if (fromYou.includes(" ")) return fromYou;
+  return fromBuild || fromYou || "Live Game";
+}
+
+function switchOn(node) {
+  return Boolean(node && node.getAttribute("aria-checked") === "true");
+}
+
+function setSwitch(node, on) {
+  if (!node) return;
+  node.setAttribute("aria-checked", on ? "true" : "false");
+  node.classList.toggle("on", Boolean(on));
 }
 
 function rankClass(text, tier) {
@@ -124,7 +154,10 @@ function renderTeam(title, side, players) {
       riot.classList.add("hidden-name");
       riot.textContent = "Name hidden (Streamer Mode)";
     } else {
-      riot.append(document.createTextNode(player.riotId || "Unknown player"));
+      const riotText = document.createElement("span");
+      riotText.className = "riot-text";
+      riotText.textContent = player.riotId || "Unknown player";
+      riot.appendChild(riotText);
       if (player.you) {
         const pill = document.createElement("span");
         pill.className = "you";
@@ -165,127 +198,318 @@ function itemIcon(item) {
   return itemUrl(item && (item.gameItemId || item.id));
 }
 
-function renderIconRow(label, entries, className) {
-  const line = document.createElement("div");
-  line.className = "build-line";
-  const kicker = document.createElement("span");
-  kicker.className = "build-kicker";
-  kicker.textContent = label;
-  line.appendChild(kicker);
-  for (const entry of entries || []) {
-    const chip = document.createElement("span");
-    chip.className = "item";
-    chip.title = entry.name || "";
-    chip.append(
-      imageOrFallback(entry.icon || itemIcon(entry), entry.name, className || ""),
-      document.createTextNode(entry.name || String(entry.id || "")),
-    );
-    line.appendChild(chip);
-  }
-  return line;
-}
-
 function setInlineStatus(node, result) {
   if (!node) return;
   node.textContent = (result && result.message) || "";
   node.classList.toggle("bad", Boolean(result && result.ok === false));
 }
 
-function renderChampionBuild(build) {
-  champBuild.replaceChildren();
-  if (!build) {
-    champBuild.hidden = true;
-    syncLiveTop();
-    return;
+function youPlayer(roster) {
+  const players = [...((roster && roster.blue) || []), ...((roster && roster.red) || [])];
+  return players.find((player) => player.you) || null;
+}
+
+function setLiveView(next) {
+  liveView = LiveGuide.normalizeLiveView(next);
+  desktopUi.liveView = liveView;
+  const panels = LiveGuide.livePanels(liveView);
+  for (const button of liveViewToggle.querySelectorAll("[data-live-view]")) {
+    button.classList.toggle("active", button.getAttribute("data-live-view") === liveView);
   }
-  champBuild.hidden = false;
-  const heading = document.createElement("h2");
-  heading.textContent = build.championName ? `Your Champion Build · ${build.championName}` : "Your Champion Build";
-  champBuild.appendChild(heading);
-  if (build.title) {
-    const title = document.createElement("div");
-    title.className = "playstyle";
-    title.textContent = build.title;
-    champBuild.appendChild(title);
-  }
-  if (!build.ok && build.message) {
-    const note = document.createElement("p");
-    note.className = "help";
-    note.textContent = build.message;
-    champBuild.appendChild(note);
-  }
-  if (build.runes && (build.runes.perks || []).length) {
-    champBuild.appendChild(renderIconRow("Runes", build.runes.perks, "rune-icon"));
-  } else if (build.mode === "mayhem") {
-    const note = document.createElement("p");
-    note.className = "help";
-    note.textContent = "No published rune page for Mayhem.";
-    champBuild.appendChild(note);
-  }
-  if ((build.spells || []).length) champBuild.appendChild(renderIconRow("Spells", build.spells, "spell-icon"));
-  const items = build.items || {};
-  if ((build.builds || []).length) {
-    const selector = document.createElement("div");
-    selector.className = "build-selector";
-    for (const choice of build.builds) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `build-choice${choice.slug === build.selectedBuildSlug ? " active" : ""}`;
-      const rates = [choice.pickRate, choice.winRate].filter(Boolean).join(" · ");
-      button.textContent = rates ? `${choice.name} · ${rates}` : choice.name;
-      button.title = choice.note || choice.title || choice.name;
-      button.addEventListener("click", async () => {
-        await window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId });
-      });
-      selector.appendChild(button);
+  if (liveGuide) liveGuide.hidden = !panels.showGuide || liveGuide.dataset.ready !== "1";
+  if (livePlayers) livePlayers.hidden = !panels.showPlayers;
+}
+
+function itemTile(item) {
+  const tile = document.createElement("div");
+  tile.className = "item-tile";
+  tile.title = item.name || "";
+  tile.append(
+    imageOrFallback(itemIcon(item), item.name, ""),
+    Object.assign(document.createElement("div"), { className: "item-name", textContent: item.name || "" }),
+  );
+  return tile;
+}
+
+function renderFinalRow(items) {
+  const row = document.createElement("div");
+  row.className = "final-row";
+  (items || []).forEach((item, index) => {
+    if (index) {
+      const arrow = document.createElement("span");
+      arrow.className = "arrow";
+      arrow.textContent = "›";
+      row.appendChild(arrow);
     }
-    champBuild.appendChild(selector);
+    row.appendChild(itemTile(item));
+  });
+  return row;
+}
+
+function sourceButton(model) {
+  if (!model.sourceUrl) {
+    const label = document.createElement("span");
+    label.className = "source-label";
+    label.textContent = model.sourceLabel || "";
+    return label;
   }
-  if ((build.skillOrders || []).length > 1) {
-    const selector = document.createElement("div");
-    selector.className = "build-selector";
-    for (const choice of build.skillOrders) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `build-choice${choice.id === build.selectedSkillId ? " active" : ""}`;
-      const rates = [choice.pickRate, choice.winRate].filter(Boolean).join(" · ");
-      button.textContent = rates ? `${choice.name} · ${rates}` : choice.order || choice.name;
-      button.addEventListener("click", async () => {
-        await window.mayhem.selectBuild({ buildSlug: build.selectedBuildSlug, skillId: choice.id });
-      });
-      selector.appendChild(button);
+  const link = document.createElement("button");
+  link.type = "button";
+  link.className = "source-link";
+  link.textContent = model.sourceLabel || "Source";
+  link.addEventListener("click", () => window.mayhem.openExternal(model.sourceUrl));
+  return link;
+}
+
+function cardHead(kicker, model) {
+  const head = document.createElement("div");
+  head.className = "card-head";
+  const left = document.createElement("div");
+  left.className = "card-kicker";
+  left.textContent = kicker;
+  const right = document.createElement("div");
+  right.style.display = "flex";
+  right.style.gap = "8px";
+  right.style.alignItems = "center";
+  if (model.winRate) {
+    const badge = document.createElement("span");
+    badge.className = "win-badge";
+    badge.textContent = model.winRate;
+    right.appendChild(badge);
+  }
+  const source = String(model.sourceLabel || "");
+  if (!/arammayhem/i.test(source) && (model.sourceUrl || source)) {
+    right.appendChild(sourceButton(model));
+  }
+  head.append(left, right);
+  return head;
+}
+
+function renderBuildPathCard(model) {
+  const card = document.createElement("article");
+  card.className = "guide-card full";
+  card.appendChild(cardHead("1 · Build Path", model));
+  const split = document.createElement("div");
+  split.className = "path-split";
+  const start = document.createElement("div");
+  start.appendChild(Object.assign(document.createElement("div"), { className: "slot-label", textContent: "START" }));
+  const startRow = document.createElement("div");
+  startRow.className = "icon-row";
+  for (const item of model.starters) startRow.appendChild(itemTile(item));
+  start.appendChild(startRow);
+  const finalWrap = document.createElement("div");
+  finalWrap.appendChild(Object.assign(document.createElement("div"), { className: "slot-label", textContent: "FINAL BUILD" }));
+  finalWrap.appendChild(renderFinalRow(model.finalItems));
+  split.append(start, finalWrap);
+  card.appendChild(split);
+  if ((model.situational || []).length) {
+    const situ = document.createElement("div");
+    situ.className = "situ-row";
+    situ.appendChild(Object.assign(document.createElement("div"), { className: "slot-label", textContent: "SITUATIONAL" }));
+    for (const item of model.situational) {
+      const chip = document.createElement("span");
+      chip.className = "situ-chip";
+      chip.append(imageOrFallback(itemIcon(item), item.name, "situ-icon"), document.createTextNode(item.name || ""));
+      situ.appendChild(chip);
     }
-    champBuild.appendChild(selector);
+    card.appendChild(situ);
   }
-  if ((items.starter || []).length) champBuild.appendChild(renderIconRow("Starters", items.starter));
-  const finalItems = (items.final || []).length ? items.final : [...(items.core || []), ...(items.boots || [])].slice(0, 6);
-  if (finalItems.length) champBuild.appendChild(renderIconRow("Final Build", finalItems));
-  if ((items.situational || []).length) champBuild.appendChild(renderIconRow("Situational", items.situational));
-  if (build.skillOrder || (build.skillPath || []).length) {
-    const skills = document.createElement("div");
-    skills.className = "build-line";
-    const kicker = document.createElement("span");
-    kicker.className = "build-kicker";
-    kicker.textContent = "Skills";
-    const order = document.createElement("span");
-    const path = (build.skillPath || []).length ? build.skillPath.join(" ") : "";
-    order.textContent = path ? `${build.skillOrder || ""} · ${path}`.replace(/^ · /, "") : build.skillOrder;
-    skills.append(kicker, order);
-    champBuild.appendChild(skills);
+  return card;
+}
+
+function renderFunBuildCard(build, model) {
+  const card = document.createElement("article");
+  card.className = "guide-card full";
+  card.appendChild(cardHead("1 · Active Fun Build", model));
+  const title = document.createElement("div");
+  title.className = "skill-head";
+  title.textContent = build.title || build.buildName || "Fun Build";
+  card.appendChild(title);
+  if (build.whyItWorks) {
+    const note = document.createElement("p");
+    note.className = "fun-note";
+    note.textContent = build.whyItWorks;
+    card.appendChild(note);
   }
-  if (build.sourceUrl) {
-    const link = document.createElement("button");
-    link.type = "button";
-    link.className = "source-link";
-    link.textContent = `${build.sourceLabel || build.source || "Source"} ↗`;
-    link.addEventListener("click", () => window.mayhem.openExternal(build.sourceUrl));
-    champBuild.appendChild(link);
+  if ((build.augments || []).length) {
+    const label = document.createElement("div");
+    label.className = "slot-label";
+    label.textContent = "KEY AUGMENTS";
+    const row = document.createElement("div");
+    row.className = "augment-row";
+    for (const augment of build.augments) {
+      const badge = document.createElement("span");
+      badge.className = "augment-badge";
+      badge.append(imageOrFallback(augment.icon, augment.name, ""), document.createTextNode(augment.name));
+      row.appendChild(badge);
+    }
+    card.append(label, row);
+  }
+  const finalLabel = document.createElement("div");
+  finalLabel.className = "slot-label";
+  finalLabel.style.marginTop = "14px";
+  finalLabel.textContent = "FINAL BUILD";
+  card.append(finalLabel, renderFinalRow(model.finalItems));
+  return card;
+}
+
+function runeIcon(perk, className) {
+  return imageOrFallback(perk && perk.icon, perk && perk.name, className || "");
+}
+
+function renderRunesCard(model) {
+  const card = document.createElement("article");
+  card.className = "guide-card";
+  card.appendChild(cardHead("2 · Runes & Spells", { sourceLabel: "", sourceUrl: "" }));
+  const layout = document.createElement("div");
+  layout.className = "rune-layout";
+  const trees = document.createElement("div");
+  const runes = model.runes;
+  if (runes) {
+    const primary = document.createElement("div");
+    const pHead = document.createElement("div");
+    pHead.className = "tree-head";
+    if (runes.primaryStyleIcon) pHead.appendChild(imageOrFallback(runes.primaryStyleIcon, runes.primaryStyleName, ""));
+    pHead.appendChild(document.createTextNode(runes.primaryStyleName));
+    const key = document.createElement("div");
+    key.className = "keystone";
+    key.title = (runes.keystone && runes.keystone.name) || "";
+    key.appendChild(runeIcon(runes.keystone));
+    const minors = document.createElement("div");
+    minors.className = "minor-row";
+    for (const perk of runes.primaryMinors) {
+      const icon = runeIcon(perk);
+      icon.title = perk.name || "";
+      minors.appendChild(icon);
+    }
+    primary.append(pHead, key, minors);
+
+    const secondary = document.createElement("div");
+    secondary.style.marginTop = "14px";
+    const sHead = document.createElement("div");
+    sHead.className = "tree-head";
+    if (runes.subStyleIcon) sHead.appendChild(imageOrFallback(runes.subStyleIcon, runes.subStyleName, ""));
+    sHead.appendChild(document.createTextNode(runes.subStyleName));
+    const sMinors = document.createElement("div");
+    sMinors.className = "minor-row";
+    for (const perk of runes.secondaryMinors) {
+      const icon = runeIcon(perk);
+      icon.title = perk.name || "";
+      sMinors.appendChild(icon);
+    }
+    const shards = document.createElement("div");
+    shards.className = "shard-row";
+    shards.appendChild(Object.assign(document.createElement("div"), { className: "slot-label", textContent: "SHARDS" }));
+    for (const perk of runes.shards) {
+      const icon = runeIcon(perk);
+      icon.title = perk.name || "";
+      shards.appendChild(icon);
+    }
+    secondary.append(sHead, sMinors, shards);
+    trees.append(primary, secondary);
+  }
+  const spells = document.createElement("div");
+  spells.appendChild(Object.assign(document.createElement("div"), { className: "slot-label", textContent: "SPELLS" }));
+  const spellRow = document.createElement("div");
+  spellRow.className = "spell-row";
+  for (const spell of model.spells) {
+    const icon = imageOrFallback(spell.icon, spell.name, "");
+    icon.title = spell.name || "";
+    spellRow.appendChild(icon);
+  }
+  spells.appendChild(spellRow);
+  layout.append(trees, spells);
+  card.appendChild(layout);
+  return card;
+}
+
+function renderSkillCard(model, kicker) {
+  const card = document.createElement("article");
+  card.className = "guide-card";
+  card.appendChild(cardHead(kicker, { sourceLabel: "", sourceUrl: "" }));
+  if (model.skills.maxOrder) {
+    const head = document.createElement("div");
+    head.className = "skill-head";
+    head.textContent = model.skills.maxOrder;
+    card.appendChild(head);
+  }
+  const grid = document.createElement("div");
+  grid.className = "skill-grid";
+  grid.appendChild(document.createElement("div"));
+  for (let level = 1; level <= 18; level += 1) {
+    const col = document.createElement("div");
+    col.className = "skill-col";
+    col.textContent = String(level);
+    grid.appendChild(col);
+  }
+  for (const row of model.skills.rows) {
+    const ability = document.createElement("div");
+    ability.className = "skill-ability";
+    ability.textContent = row.ability;
+    grid.appendChild(ability);
+    for (const cell of row.cells) {
+      const node = document.createElement("div");
+      node.className = `skill-cell${cell.active ? " on" : ""}${cell.next ? " next" : ""}`;
+      node.textContent = cell.active ? row.ability : "";
+      grid.appendChild(node);
+    }
+  }
+  card.appendChild(grid);
+  if (model.skills.footer) {
+    const foot = document.createElement("div");
+    foot.className = "skill-foot";
+    foot.textContent = model.skills.footer;
+    card.appendChild(foot);
+  }
+  return card;
+}
+
+function renderOtherFunCard(build, model) {
+  const card = document.createElement("article");
+  card.className = "guide-card";
+  card.appendChild(cardHead(`3 · Other Fun Builds for ${build.championName || "this champion"}`, { sourceLabel: "", sourceUrl: "" }));
+  const list = document.createElement("div");
+  list.className = "other-fun";
+  if (!(model.otherFunBuilds || []).length) {
+    list.textContent = "No other researched Fun Builds for this champion.";
+  }
+  for (const choice of model.otherFunBuilds) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const name = document.createElement("b");
+    name.textContent = choice.name || choice.title;
+    const why = document.createElement("span");
+    why.textContent = choice.whyItWorks || choice.note || "";
+    button.append(name, why);
+    button.addEventListener("click", async () => {
+      await window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId });
+    });
+    list.appendChild(button);
+  }
+  card.appendChild(list);
+  return card;
+}
+
+function renderBuildStrip(build, model) {
+  const strip = document.createElement("div");
+  strip.className = "build-strip";
+  const tabs = document.createElement("div");
+  tabs.className = "build-tabs";
+  for (const choice of model.builds) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `build-choice${choice.slug === build.selectedBuildSlug ? " active" : ""}`;
+    button.textContent = choice.name;
+    button.addEventListener("click", async () => {
+      await window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId });
+    });
+    tabs.appendChild(button);
   }
   const actions = document.createElement("div");
   actions.className = "build-actions";
   const status = document.createElement("span");
   status.className = "inline-status";
-  if (build.allowRunes) {
+  if (model.allowRunes) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Apply runes";
@@ -294,7 +518,7 @@ function renderChampionBuild(build) {
     });
     actions.appendChild(button);
   }
-  if (build.allowSpells) {
+  if (model.allowSpells) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Apply spells";
@@ -311,84 +535,96 @@ function renderChampionBuild(build) {
       setInlineStatus(status, await window.mayhem.addItemSet({ from: "live", buildSlug: build.selectedBuildSlug }));
     });
     actions.appendChild(button);
-    if ((build.builds || []).length > 1) {
-      const all = document.createElement("button");
-      all.type = "button";
-      all.textContent = "Add all item sets";
-      all.addEventListener("click", async () => {
-        setInlineStatus(status, await window.mayhem.addItemSet({ from: "all" }));
-      });
-      actions.appendChild(all);
-    }
   }
   actions.appendChild(status);
-  champBuild.appendChild(actions);
-  syncLiveTop();
+  strip.append(tabs, actions);
+  return strip;
 }
 
-function syncLiveTop() {
-  if (!liveTop) return;
-  const showBuild = champBuild && !champBuild.hidden;
-  const showFun = liveFunBuilds && !liveFunBuilds.hidden;
-  liveTop.hidden = !showBuild && !showFun;
-  liveTop.classList.toggle("solo", !(showBuild && showFun));
-}
-
-function renderLiveFunBuilds(payload) {
-  liveFunBuilds.replaceChildren();
-  if (!payload || !(payload.builds || []).length) {
-    liveFunBuilds.hidden = true;
-    syncLiveTop();
+function renderGuide(build, live) {
+  liveGuide.replaceChildren();
+  if (!build) {
+    liveGuide.hidden = true;
+    liveGuide.dataset.ready = "0";
     return;
   }
-  liveFunBuilds.hidden = false;
-  const heading = document.createElement("h2");
-  heading.textContent = payload.championName
-    ? `Fun Builds · ${payload.championName}`
-    : "Fun Builds";
-  liveFunBuilds.appendChild(heading);
-  const list = document.createElement("div");
-  list.className = "live-fun-list";
-  for (const build of payload.builds) {
-    list.appendChild(renderBuildCard(build));
+  liveGuide.dataset.ready = "1";
+  const model = LiveGuide.liveGuideModel({ build, live, liveFunBuilds: desktopUi.liveFunBuilds });
+  liveGuide.appendChild(renderBuildStrip(build, model));
+  if (!build.ok && build.message) {
+    const note = document.createElement("p");
+    note.className = "help";
+    note.textContent = build.message;
+    liveGuide.appendChild(note);
   }
-  liveFunBuilds.appendChild(list);
-  syncLiveTop();
+  const grid = document.createElement("div");
+  grid.className = "guide-grid";
+  if (model.funActive) {
+    grid.appendChild(renderFunBuildCard(build, model));
+    grid.appendChild(renderSkillCard(model, "2 · Skill Order"));
+    grid.appendChild(renderOtherFunCard(build, model));
+  } else {
+    grid.appendChild(renderBuildPathCard(model));
+    if (model.mayhem) {
+      grid.appendChild(renderSkillCard(model, "2 · Skill Order"));
+      grid.appendChild(renderOtherFunCard(build, model));
+    } else {
+      grid.appendChild(renderRunesCard(model));
+      grid.appendChild(renderSkillCard(model, "3 · Skill Order"));
+    }
+  }
+  liveGuide.appendChild(grid);
+  setLiveView(liveView);
 }
 
-function renderLive(roster, build, funPayload) {
+function renderLive(roster, build, funPayload, live) {
   const data = roster || { waiting: true };
+  const you = youPlayer(data);
+  const champName = displayChampionName(build, you);
+  const champId = (build && build.championId) || (you && you.championId) || "";
+  liveChampName.textContent = champName;
+  const nextPortrait = imageOrFallback(portraitUrl(champId), champName, "live-portrait");
+  nextPortrait.id = "live-portrait";
+  const currentPortrait = document.getElementById("live-portrait");
+  if (currentPortrait) currentPortrait.replaceWith(nextPortrait);
+  const count = LiveGuide.playerCount(data);
+  const playersBtn = liveViewToggle.querySelector('[data-live-view="players"]');
+  if (playersBtn) playersBtn.textContent = `Players (${count})`;
+
   liveTables.replaceChildren();
-  renderChampionBuild(build);
-  renderLiveFunBuilds(funPayload);
   if (!data.inGame || data.waiting) {
     liveWaiting.hidden = false;
     liveWaiting.textContent = data.message || "Waiting for a League game — start a match or custom game and players will appear here";
     liveMeta.textContent = data.patch ? `Patch ${data.patch}` : "";
     regionBadge.hidden = !data.regionBadge;
     regionBadge.textContent = data.regionBadge || "";
-    if (!build) champBuild.hidden = true;
-    syncLiveTop();
+    renderGuide(build, live);
+    livePlayers.hidden = true;
     return;
   }
   liveWaiting.hidden = true;
-  const bits = [data.gameMode, data.patch ? `Patch ${data.patch}` : "", data.status, data.timer].filter(Boolean);
-  liveMeta.textContent = bits.join(" · ");
+  liveMeta.textContent = LiveGuide.modePatchTimer(data, data.patch);
   regionBadge.hidden = !data.regionBadge;
   regionBadge.textContent = data.regionBadge || "";
   liveTables.append(renderTeam("Blue team", "blue", data.blue || []), renderTeam("Red team", "red", data.red || []));
+  renderGuide(build, live);
+  setLiveView(liveView);
+  updateCredit();
 }
 
 function renderSettings(settings, connected) {
   const next = settings || {};
   if (clientPill) {
-    clientPill.textContent = connected ? "League client connected" : "Waiting for League client";
+    clientPill.replaceChildren();
+    const dot = document.createElement("span");
+    dot.className = "status-dot";
+    clientPill.append(dot, document.createTextNode(connected ? "League client connected" : "Waiting for League client"));
     clientPill.classList.toggle("on", Boolean(connected));
   }
-  if (autoRunes) autoRunes.checked = next.autoImportRunes === true;
-  if (autoSpells) autoSpells.checked = next.autoImportSpells === true;
-  if (autoItems) autoItems.checked = next.autoAddItemSets === true;
-  if (skillLevelup) skillLevelup.checked = next.showSkillLevelUp !== false;
+  setSwitch(autoRunes, next.autoImportRunes === true);
+  setSwitch(autoSpells, next.autoImportSpells === true);
+  setSwitch(autoItems, next.autoAddItemSets === true);
+  setSwitch(skillLevelup, next.showSkillLevelUp !== false);
   if (hudScale && next.hudScale) hudScale.value = String(next.hudScale);
 }
 
@@ -521,14 +757,6 @@ function renderPills(build) {
       pills.appendChild(chip);
     }
   }
-  if (build.sourceUrl) {
-    const link = document.createElement("button");
-    link.type = "button";
-    link.className = "source-link";
-    link.textContent = `${build.sourceLabel} ↗`;
-    link.addEventListener("click", () => window.mayhem.openExternal(build.sourceUrl));
-    pills.appendChild(link);
-  }
   return pills;
 }
 
@@ -549,8 +777,7 @@ function renderBuildCard(build) {
   if (build.sourceRating) {
     const tier = document.createElement("span");
     tier.className = "tier";
-    const site = ((build.sources || [])[0] && build.sources[0].site) || "source";
-    tier.textContent = `${site} ${build.sourceRating}`;
+    tier.textContent = build.sourceRating;
     title.appendChild(tier);
   }
   const writeup = document.createElement("p");
@@ -591,7 +818,7 @@ function renderChampionDetail() {
   const sub = document.createElement("div");
   sub.className = "detail-sub";
   sub.textContent = champ.buildCount
-    ? `${champ.buildCount} build${champ.buildCount === 1 ? "" : "s"} from community sources`
+    ? `${champ.buildCount} researched build${champ.buildCount === 1 ? "" : "s"}`
     : "No verified fun builds for this champion";
   copy.append(title, sub);
   head.appendChild(copy);
@@ -784,22 +1011,29 @@ for (const button of document.querySelectorAll(".toggle-btn")) {
   });
 }
 
+for (const button of liveViewToggle.querySelectorAll("[data-live-view]")) {
+  button.addEventListener("click", () => setLiveView(button.getAttribute("data-live-view")));
+}
+
 buildSearch.addEventListener("input", () => renderBuilds());
 
 async function persistToggle() {
   await window.mayhem.saveSettings({
-    autoImportRunes: autoRunes.checked,
-    autoImportSpells: autoSpells.checked,
-    autoAddItemSets: autoItems.checked,
-    showSkillLevelUp: skillLevelup ? skillLevelup.checked : true,
+    autoImportRunes: switchOn(autoRunes),
+    autoImportSpells: switchOn(autoSpells),
+    autoAddItemSets: switchOn(autoItems),
+    showSkillLevelUp: skillLevelup ? switchOn(skillLevelup) : true,
     hudScale: hudScale ? Number(hudScale.value) : 100,
   });
 }
 
-if (autoRunes) autoRunes.addEventListener("change", persistToggle);
-if (autoSpells) autoSpells.addEventListener("change", persistToggle);
-if (autoItems) autoItems.addEventListener("change", persistToggle);
-if (skillLevelup) skillLevelup.addEventListener("change", persistToggle);
+for (const node of [autoRunes, autoSpells, autoItems, skillLevelup]) {
+  if (!node) continue;
+  node.addEventListener("click", async () => {
+    setSwitch(node, !switchOn(node));
+    await persistToggle();
+  });
+}
 if (hudScale) hudScale.addEventListener("change", persistToggle);
 
 for (const button of document.querySelectorAll("[data-hud-scale]")) {
@@ -831,7 +1065,8 @@ document.getElementById("clear").addEventListener("click", () => {
   window.mayhem.clearOffer();
 });
 document.getElementById("credit").addEventListener("click", () => {
-  window.mayhem.openCredit();
+  const url = document.getElementById("credit").dataset.url;
+  window.mayhem.openCredit(url || undefined);
 });
 
 for (const button of document.querySelectorAll("[data-mark]")) {
@@ -860,6 +1095,7 @@ window.mayhem.onDesktop(async (state) => {
   desktopUi = window.MayhemDesktopState.applyDesktopPayload(desktopUi, state);
   if (desktopUi.tabChanged || (!toldReady && desktopUi.tab)) setTab(desktopUi.tab);
   tab = desktopUi.tab;
+  if (desktopUi.liveView) liveView = desktopUi.liveView;
   if (desktopUi.patch) {
     document.getElementById("patch-label").textContent = `Patch ${desktopUi.patch}`;
     document.getElementById("builds-patch").textContent = `Patch ${desktopUi.patch}`;
@@ -874,8 +1110,8 @@ window.mayhem.onDesktop(async (state) => {
     }
     renderBuilds();
   }
-  if (desktopUi.rosterChanged || desktopUi.championBuildChanged || desktopUi.liveFunBuildsChanged) {
-    renderLive(desktopUi.roster, desktopUi.championBuild, desktopUi.liveFunBuilds);
+  if (desktopUi.rosterChanged || desktopUi.championBuildChanged || desktopUi.liveFunBuildsChanged || desktopUi.liveGuideChanged) {
+    renderLive(desktopUi.roster, desktopUi.championBuild, desktopUi.liveFunBuilds, desktopUi.liveGuide);
   }
   if (desktopUi.settingsChanged || desktopUi.settings) {
     renderSettings(desktopUi.settings, desktopUi.clientConnected);

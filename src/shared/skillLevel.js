@@ -127,7 +127,7 @@ function skillHighlightState(input = {}) {
   };
 }
 
-module.exports = {
+const skillLevelExports = {
   spentPoints,
   unspentPoints,
   canRank,
@@ -137,3 +137,10 @@ module.exports = {
   skillHighlightState,
   maxOrderFrom,
 };
+
+if (typeof module === "object" && module.exports) {
+  module.exports = skillLevelExports;
+}
+if (typeof window !== "undefined") {
+  window.MayhemSkillLevel = skillLevelExports;
+}

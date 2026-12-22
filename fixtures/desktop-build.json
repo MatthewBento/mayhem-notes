@@ -6,24 +6,474 @@
   "source": "arammayhem.com",
   "sourceLabel": "Source: arammayhem.com + Reddit r/ARAM",
   "sourceUrl": "https://arammayhem.com/combo/singed-ethereal-weapon-812/",
+  "selectedBuildSlug": "on-hit-poison",
+  "selectedSkillId": "skill-1",
+  "buildName": "On-Hit Poison",
   "title": "On-Hit Poison Singed",
-  "whyItWorks": "Get Ethereal Weapon before Tap Dancer — Tap Dancer first isn't great.",
+  "whyItWorks": "Take Ethereal Weapon before Tap Dancer. Taking Tap Dancer first is a weaker order.",
+  "augments": [
+    {
+      "name": "Ethereal Weapon",
+      "rarity": "gold",
+      "inPatch2624": true,
+      "augmentId": "ethereal_weapon",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/etherealweapon_large.png"
+    },
+    {
+      "name": "Tap Dancer",
+      "rarity": "prismatic",
+      "inPatch2624": true,
+      "augmentId": "tap_dancer",
+      "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tapdancer_large.png"
+    }
+  ],
   "runes": null,
   "spells": [],
   "items": {
     "starter": [],
     "boots": [],
     "core": [
-      { "id": 3153, "name": "Blade of The Ruined King", "gameItemId": "3153" },
-      { "id": 3071, "name": "Black Cleaver", "gameItemId": "3071" },
-      { "id": 8010, "name": "Bloodletter's Curse", "gameItemId": "8010" },
-      { "id": 6653, "name": "Liandry's Torment", "gameItemId": "6653" }
+      {
+        "id": 3153,
+        "name": "Blade of The Ruined King",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+        "gameItemId": "3153"
+      },
+      {
+        "id": 3071,
+        "name": "Black Cleaver",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3071.png",
+        "gameItemId": "3071"
+      },
+      {
+        "id": 8010,
+        "name": "Bloodletter's Curse",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/8010.png",
+        "gameItemId": "8010"
+      },
+      {
+        "id": 6653,
+        "name": "Liandry's Torment",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png",
+        "gameItemId": "6653"
+      },
+      {
+        "id": 2517,
+        "name": "Endless Hunger",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2517.png",
+        "gameItemId": "2517"
+      }
+    ],
+    "fourth": [],
+    "fifth": [],
+    "sixth": [],
+    "final": [
+      {
+        "id": 3153,
+        "name": "Blade of The Ruined King",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+        "gameItemId": "3153"
+      },
+      {
+        "id": 3071,
+        "name": "Black Cleaver",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3071.png",
+        "gameItemId": "3071"
+      },
+      {
+        "id": 8010,
+        "name": "Bloodletter's Curse",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/8010.png",
+        "gameItemId": "8010"
+      },
+      {
+        "id": 6653,
+        "name": "Liandry's Torment",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png",
+        "gameItemId": "6653"
+      },
+      {
+        "id": 2517,
+        "name": "Endless Hunger",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2517.png",
+        "gameItemId": "2517"
+      }
     ],
     "situational": []
   },
+  "builds": [
+    {
+      "id": "standard",
+      "slug": "standard",
+      "name": "Standard",
+      "pickRate": "4.34%",
+      "winRate": "45.17%",
+      "items": {
+        "starter": [],
+        "boots": [],
+        "core": [
+          {
+            "id": 3009,
+            "name": "Boots of Swiftness",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3009.png",
+            "gameItemId": "3009"
+          },
+          {
+            "id": 3116,
+            "name": "Rylai's Crystal Scepter",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3116.png",
+            "gameItemId": "3116"
+          },
+          {
+            "id": 3742,
+            "name": "Dead Man's Plate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3742.png",
+            "gameItemId": "3742"
+          },
+          {
+            "id": 4401,
+            "name": "Force of Nature",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/4401.png",
+            "gameItemId": "4401"
+          },
+          {
+            "id": 6653,
+            "name": "Liandry's Torment",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png",
+            "gameItemId": "6653"
+          },
+          {
+            "id": 6657,
+            "name": "Rod of Ages",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6657.png",
+            "gameItemId": "6657"
+          }
+        ],
+        "fourth": [],
+        "fifth": [],
+        "sixth": [],
+        "final": [
+          {
+            "id": 3009,
+            "name": "Boots of Swiftness",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3009.png",
+            "gameItemId": "3009"
+          },
+          {
+            "id": 3116,
+            "name": "Rylai's Crystal Scepter",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3116.png",
+            "gameItemId": "3116"
+          },
+          {
+            "id": 3742,
+            "name": "Dead Man's Plate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3742.png",
+            "gameItemId": "3742"
+          },
+          {
+            "id": 4401,
+            "name": "Force of Nature",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/4401.png",
+            "gameItemId": "4401"
+          },
+          {
+            "id": 6653,
+            "name": "Liandry's Torment",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png",
+            "gameItemId": "6653"
+          },
+          {
+            "id": 6657,
+            "name": "Rod of Ages",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6657.png",
+            "gameItemId": "6657"
+          }
+        ],
+        "situational": []
+      },
+      "skillPath": [],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ],
+      "sourceLabel": "arammayhem.com",
+      "sourceUrl": "https://arammayhem.com/build/singed/"
+    },
+    {
+      "id": "on-hit-poison",
+      "slug": "on-hit-poison",
+      "name": "On-Hit Poison",
+      "title": "On-Hit Poison Singed",
+      "pickRate": "",
+      "winRate": "",
+      "note": "Take Ethereal Weapon before Tap Dancer. Taking Tap Dancer first is a weaker order.",
+      "whyItWorks": "Take Ethereal Weapon before Tap Dancer. Taking Tap Dancer first is a weaker order.",
+      "sourceLabel": "Source: arammayhem.com + Reddit r/ARAM",
+      "sourceUrl": "https://arammayhem.com/combo/singed-ethereal-weapon-812/",
+      "funBuildId": "singed-ethereal-weapon-812",
+      "augments": [
+        {
+          "name": "Ethereal Weapon",
+          "rarity": "gold",
+          "inPatch2624": true,
+          "augmentId": "ethereal_weapon",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/etherealweapon_large.png"
+        },
+        {
+          "name": "Tap Dancer",
+          "rarity": "prismatic",
+          "inPatch2624": true,
+          "augmentId": "tap_dancer",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tapdancer_large.png"
+        }
+      ],
+      "items": {
+        "starter": [],
+        "boots": [],
+        "core": [
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          },
+          {
+            "id": 3071,
+            "name": "Black Cleaver",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3071.png",
+            "gameItemId": "3071"
+          },
+          {
+            "id": 8010,
+            "name": "Bloodletter's Curse",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/8010.png",
+            "gameItemId": "8010"
+          },
+          {
+            "id": 6653,
+            "name": "Liandry's Torment",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png",
+            "gameItemId": "6653"
+          },
+          {
+            "id": 2517,
+            "name": "Endless Hunger",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2517.png",
+            "gameItemId": "2517"
+          }
+        ],
+        "fourth": [],
+        "fifth": [],
+        "sixth": [],
+        "final": [
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          },
+          {
+            "id": 3071,
+            "name": "Black Cleaver",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3071.png",
+            "gameItemId": "3071"
+          },
+          {
+            "id": 8010,
+            "name": "Bloodletter's Curse",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/8010.png",
+            "gameItemId": "8010"
+          },
+          {
+            "id": 6653,
+            "name": "Liandry's Torment",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png",
+            "gameItemId": "6653"
+          },
+          {
+            "id": 2517,
+            "name": "Endless Hunger",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2517.png",
+            "gameItemId": "2517"
+          }
+        ],
+        "situational": []
+      },
+      "skillPath": [],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ]
+    },
+    {
+      "id": "infernal-conduit",
+      "slug": "infernal-conduit",
+      "name": "Infernal Conduit",
+      "title": "Infernal Conduit Singed",
+      "pickRate": "",
+      "winRate": "",
+      "note": "Singed's Q stacks multiple layers of Infernal Conduit.",
+      "whyItWorks": "Singed's Q stacks multiple layers of Infernal Conduit.",
+      "sourceLabel": "Source: arammayhem.com",
+      "sourceUrl": "https://arammayhem.com/combo/singed-infernal-conduit/",
+      "funBuildId": "singed-infernal-conduit",
+      "augments": [
+        {
+          "name": "Infernal Conduit",
+          "rarity": "prismatic",
+          "inPatch2624": true,
+          "augmentId": "infernal_conduit",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/infernalconduit_large.png"
+        }
+      ],
+      "items": {
+        "starter": [],
+        "boots": [],
+        "core": [],
+        "fourth": [],
+        "fifth": [],
+        "sixth": [],
+        "final": [],
+        "situational": []
+      },
+      "skillPath": [],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ]
+    },
+    {
+      "id": "shrink-engine-courage-of-the-colossus",
+      "slug": "shrink-engine-courage-of-the-colossus",
+      "name": "Shrink Engine + Courage of the Colossus",
+      "title": "Shrink Engine + Courage of the Colossus Singed",
+      "pickRate": "",
+      "winRate": "",
+      "note": "Take Shrink Engine or Infinite Recursion, any Stack Dragon bond, and Courage of the Colossus.",
+      "whyItWorks": "Take Shrink Engine or Infinite Recursion, any Stack Dragon bond, and Courage of the Colossus.",
+      "sourceLabel": "Source: arammayhem.com",
+      "sourceUrl": "https://arammayhem.com/combo/singed-shrink-engine-1038/",
+      "funBuildId": "singed-shrink-engine-1038",
+      "augments": [
+        {
+          "name": "Shrink Engine",
+          "rarity": "gold",
+          "inPatch2624": true,
+          "augmentId": "shrink_engine",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/shrinkengine_large.png"
+        },
+        {
+          "name": "Courage of the Colossus",
+          "rarity": "prismatic",
+          "inPatch2624": true,
+          "augmentId": "courage_of_the_colossus",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/courageofthecolossus_large.png"
+        }
+      ],
+      "items": {
+        "starter": [],
+        "boots": [],
+        "core": [],
+        "fourth": [],
+        "fifth": [],
+        "sixth": [],
+        "final": [],
+        "situational": []
+      },
+      "skillPath": [],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ]
+    },
+    {
+      "id": "slap-around",
+      "slug": "slap-around",
+      "name": "Slap Around",
+      "title": "Slap Around Singed (4-augment build)",
+      "pickRate": "",
+      "winRate": "",
+      "note": "The core augments are Goliath, Slap Around, Soul Eater, and Infinite Recursion. Use the early waves to set the build up.",
+      "whyItWorks": "The core augments are Goliath, Slap Around, Soul Eater, and Infinite Recursion. Use the early waves to set the build up.",
+      "sourceLabel": "Source: arammayhem.com",
+      "sourceUrl": "https://arammayhem.com/combo/singed-slap-around-1031/",
+      "funBuildId": "singed-slap-around-1031",
+      "augments": [
+        {
+          "name": "Slap Around",
+          "rarity": "silver",
+          "inPatch2624": true,
+          "augmentId": "slap_around",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/slaparound_large.png"
+        },
+        {
+          "name": "Soul Eater",
+          "rarity": "gold",
+          "inPatch2624": true,
+          "augmentId": "soul_eater",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/souleater_large.png"
+        },
+        {
+          "name": "Tank Engine",
+          "rarity": "gold",
+          "inPatch2624": true,
+          "augmentId": "tank_engine",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/cherry/augments/icons/tank_engine_large.png"
+        },
+        {
+          "name": "Infinite Recursion",
+          "rarity": "prismatic",
+          "inPatch2624": true,
+          "augmentId": "infinite_recursion",
+          "icon": "https://raw.communitydragon.org/latest/game/assets/ux/kiwi/augments/icons/infiniterecursion_large.png"
+        }
+      ],
+      "items": {
+        "starter": [],
+        "boots": [],
+        "core": [],
+        "fourth": [],
+        "fifth": [],
+        "sixth": [],
+        "final": [],
+        "situational": []
+      },
+      "skillPath": [],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ]
+    }
+  ],
   "funBuildId": "singed-ethereal-weapon-812",
-  "skills": [],
-  "skillOrder": "",
+  "skills": [
+    "Q",
+    "E",
+    "W"
+  ],
+  "skillPath": [],
+  "skillOrder": "Q > E > W",
+  "skillOrders": [
+    {
+      "id": "skill-1",
+      "name": "Standard",
+      "path": [],
+      "order": "Q > E > W",
+      "pickRate": "39.60%",
+      "winRate": "51.43%"
+    }
+  ],
   "allowRunes": false,
   "allowSpells": false,
   "message": ""

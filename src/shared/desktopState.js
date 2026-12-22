@@ -34,6 +34,8 @@ function bootDesktopPayload(state) {
     buildMode: state && state.buildMode,
     championBuild: (state && state.championBuild) || null,
     liveFunBuilds: (state && state.liveFunBuilds) || null,
+    liveGuide: (state && state.liveGuide) || null,
+    liveView: (state && state.liveView) || "",
     settings: (state && state.settings) || null,
     clientConnected: Boolean(state && state.clientConnected),
   };
@@ -49,6 +51,7 @@ function liveDesktopPayload(state) {
     roster: (state && state.roster) || waitingRoster(),
     championBuild: (state && state.championBuild) || null,
     liveFunBuilds: (state && state.liveFunBuilds) || null,
+    liveGuide: (state && state.liveGuide) || null,
     settings: (state && state.settings) || null,
     clientConnected: Boolean(state && state.clientConnected),
   };
@@ -68,6 +71,9 @@ function createUiState() {
     championBuildKey: "",
     liveFunBuilds: null,
     liveFunBuildsKey: "",
+    liveGuide: null,
+    liveGuideKey: "",
+    liveView: "guide",
     settings: null,
     settingsKey: "",
     clientConnected: false,
@@ -77,6 +83,7 @@ function createUiState() {
     rosterChanged: false,
     championBuildChanged: false,
     liveFunBuildsChanged: false,
+    liveGuideChanged: false,
     settingsChanged: false,
   };
 }
@@ -96,6 +103,9 @@ function applyDesktopPayload(ui, payload) {
     championBuildKey: current.championBuildKey,
     liveFunBuilds: current.liveFunBuilds,
     liveFunBuildsKey: current.liveFunBuildsKey,
+    liveGuide: current.liveGuide,
+    liveGuideKey: current.liveGuideKey,
+    liveView: current.liveView || "guide",
     settings: current.settings,
     settingsKey: current.settingsKey,
     clientConnected: current.clientConnected,
@@ -105,6 +115,7 @@ function applyDesktopPayload(ui, payload) {
     rosterChanged: false,
     championBuildChanged: false,
     liveFunBuildsChanged: false,
+    liveGuideChanged: false,
     settingsChanged: false,
   };
 
@@ -147,6 +158,19 @@ function applyDesktopPayload(ui, payload) {
     if (championBuildKey !== current.championBuildKey) {
       next.championBuildKey = championBuildKey;
       next.championBuildChanged = true;
+    }
+  }
+
+  if ((!current.booted || (payload && payload.forceTab)) && payload && payload.liveView) {
+    next.liveView = payload.liveView === "players" ? "players" : "guide";
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "liveGuide")) {
+    const liveGuideKey = JSON.stringify(payload.liveGuide || null);
+    next.liveGuide = payload.liveGuide;
+    if (liveGuideKey !== current.liveGuideKey) {
+      next.liveGuideKey = liveGuideKey;
+      next.liveGuideChanged = true;
     }
   }
 

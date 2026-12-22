@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://opgg-static.akamaized.net data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://opgg-static.akamaized.net data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
   <title>Mayhem Notes</title>
   <link rel="stylesheet" href="desktop.css">
 </head>
@@ -19,39 +19,49 @@
       <button type="button" class="tab" data-tab="settings">Settings</button>
     </nav>
     <div class="sidebar-foot">
-      <button type="button" class="credit" id="credit">Data: arammayhem.com</button>
-      <div id="patch-label">Patch 26.24</div>
+      <button type="button" class="credit" id="credit">Fun Builds and ARAM Mayhem notes: arammayhem.com</button>
+      <div id="patch-label" class="mono">Patch 26.24</div>
     </div>
   </aside>
 
   <main>
     <section id="tab-live" class="tab-panel">
-      <header class="topbar">
-        <h1>Live Game</h1>
-        <div class="top-meta" id="live-meta"></div>
-        <div class="region-badge" id="region-badge" hidden></div>
+      <header class="live-hero">
+        <div class="live-champ" id="live-champ">
+          <div class="live-portrait ph" id="live-portrait">?</div>
+          <div>
+            <h1 id="live-champ-name">Live Game</h1>
+            <div class="mode-pill mono" id="live-meta"></div>
+          </div>
+        </div>
+        <div class="region-badge mono" id="region-badge" hidden></div>
+        <div class="seg" id="live-view-toggle">
+          <button type="button" class="seg-btn active" data-live-view="guide">Build Guide</button>
+          <button type="button" class="seg-btn" data-live-view="players">Players (0)</button>
+        </div>
       </header>
       <div id="live-waiting" class="waiting" hidden>
         Waiting for a League game — start a match or custom game and players will appear here
       </div>
-      <div id="live-top" class="live-top" hidden>
-        <div id="champ-build" class="champ-build" hidden></div>
-        <div id="live-fun-builds" class="live-fun-builds" hidden></div>
+      <div id="live-guide" class="live-guide" hidden></div>
+      <div id="live-players" hidden>
+        <div id="live-tables" class="teams"></div>
+        <p class="footnote" id="live-note">Ranks come from your League client. LoG is League of Graphs. Players using Streamer Mode show as hidden, so their rank and profile links can't be loaded.</p>
       </div>
-      <div id="live-tables" class="teams"></div>
-      <p class="footnote" id="live-note">Ranks come from your League client. LoG is League of Graphs. Players using Streamer Mode show as hidden, so their rank and profile links can't be loaded.</p>
     </section>
 
     <section id="tab-builds" class="tab-panel" hidden>
       <header class="topbar">
-        <h1>Fun Builds</h1>
-        <div class="top-meta">Augment and item builds players share · <span id="builds-patch">Patch 26.24</span></div>
+        <div>
+          <h1>Fun Builds</h1>
+          <div class="top-meta">Augment and item builds players share · <span id="builds-patch" class="mono">Patch 26.24</span></div>
+        </div>
       </header>
       <div class="builds-toolbar">
         <input id="build-search" type="search" placeholder="Search champions, augments or items" autocomplete="off">
-        <div class="toggle">
-          <button type="button" class="toggle-btn active" data-mode="champion">By Champion</button>
-          <button type="button" class="toggle-btn" data-mode="augment">By Augment</button>
+        <div class="seg">
+          <button type="button" class="seg-btn toggle-btn active" data-mode="champion">By Champion</button>
+          <button type="button" class="seg-btn toggle-btn" data-mode="augment">By Augment</button>
         </div>
       </div>
       <div class="builds-layout">
@@ -68,13 +78,15 @@
 
     <section id="tab-overlay" class="tab-panel" hidden>
       <header class="topbar">
-        <h1>Overlay</h1>
-        <div class="top-meta">Notes under the three augment cards</div>
+        <div>
+          <h1>Overlay</h1>
+          <div class="top-meta">Notes under the three augment cards</div>
+        </div>
       </header>
       <p id="overlay-banner" class="help"></p>
       <div class="overlay-grid">
         <div class="overlay-col">
-          <section>
+          <section class="panel">
             <h2>Three cards</h2>
             <p class="help">Type the three names if the cards aren't read. Ctrl+Shift+M opens this tab.</p>
             <input id="card-0" list="augment-names" placeholder="Left card" autocomplete="off">
@@ -82,11 +94,11 @@
             <input id="card-2" list="augment-names" placeholder="Right card" autocomplete="off">
             <datalist id="augment-names"></datalist>
             <div class="row">
-              <button id="show" type="button">Show these notes</button>
+              <button id="show" type="button" class="btn-primary">Show these notes</button>
               <button id="clear" type="button" class="quiet">Hide notes</button>
             </div>
           </section>
-          <section>
+          <section class="panel">
             <h2>Mark what you took</h2>
             <div class="row">
               <button type="button" data-mark="0">Took left</button>
@@ -95,43 +107,44 @@
             </div>
             <div id="taken"></div>
           </section>
-          <section>
+          <section class="panel">
             <h2>Position</h2>
             <p class="help">Nudge the notes if they miss the cards. Use Borderless, not exclusive fullscreen.</p>
-            <div class="row">
+            <div class="nudge-pad">
               <button type="button" data-nudge="0,-8">Up</button>
               <button type="button" data-nudge="0,8">Down</button>
               <button type="button" data-nudge="-8,0">Left</button>
               <button type="button" data-nudge="8,0">Right</button>
             </div>
           </section>
-          <section>
-            <h2>HUD Skill Bar Position</h2>
+          <section class="panel">
+            <h2>HUD skill bar</h2>
             <p class="help">Nudge the Q/W/E/R level-up highlight so it sits on League's ability bar.</p>
-            <div class="row">
+            <div class="nudge-pad">
               <button type="button" data-hud-nudge="0,-4">Up</button>
               <button type="button" data-hud-nudge="0,4">Down</button>
               <button type="button" data-hud-nudge="-4,0">Left</button>
               <button type="button" data-hud-nudge="4,0">Right</button>
             </div>
-            <p class="help">HUD Scale</p>
-            <div class="row" id="hud-scale-presets">
-              <button type="button" data-hud-scale="100">100%</button>
-              <button type="button" data-hud-scale="75">75%</button>
-              <button type="button" data-hud-scale="50">50%</button>
+            <div class="scale-row">
+              <span class="help">HUD scale</span>
+              <div class="seg" id="hud-scale-presets">
+                <button type="button" class="seg-btn" data-hud-scale="100">100%</button>
+                <button type="button" class="seg-btn" data-hud-scale="75">75%</button>
+                <button type="button" class="seg-btn" data-hud-scale="50">50%</button>
+              </div>
             </div>
-            <label class="help" for="hud-scale">Custom scale</label>
             <input id="hud-scale" type="range" min="40" max="150" value="100">
           </section>
         </div>
         <div class="overlay-col">
-          <section id="readout"></section>
-          <section>
+          <section class="panel" id="readout"></section>
+          <section class="panel">
             <h2>This game</h2>
             <p id="live" class="help"></p>
             <p id="guide" class="help"></p>
           </section>
-          <section>
+          <section class="panel">
             <h2>Stats</h2>
             <p id="about" class="help"></p>
             <p id="status-line" class="help"></p>
@@ -142,36 +155,71 @@
 
     <section id="tab-settings" class="tab-panel" hidden>
       <header class="topbar">
-        <h1>Settings</h1>
-        <div class="top-meta">League client writes stay off until you turn them on</div>
-      </header>
-      <div class="settings-block">
-        <div class="status-pill" id="client-pill">Waiting for League client</div>
-        <label class="toggle-row">
-          <input type="checkbox" id="auto-runes">
-          <span>Auto-import runes in champ select</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="auto-spells">
-          <span>Auto-import summoner spells in champ select</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="auto-items">
-          <span>Auto-add item sets to League shop</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="skill-levelup" checked>
-          <span>Show skill level-up highlight in-game</span>
-        </label>
-        <div class="row">
-          <button type="button" id="remove-item-sets">Remove Mayhem Notes item sets</button>
-          <span class="inline-status" id="item-set-status"></span>
+        <div>
+          <h1>Settings</h1>
+          <div class="top-meta">League client writes stay off until you turn them on</div>
         </div>
-        <p class="help">Your own rune pages and item sets are never deleted. Mayhem Notes only updates a page named Mayhem Notes, and only adds or removes item sets it created.</p>
+      </header>
+      <div class="settings-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>League Client Writes</h2>
+            <div class="status-pill" id="client-pill"><span class="status-dot"></span>Waiting for League client</div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Auto-import runes</div>
+              <div class="setting-desc">Write the published rune page in champ select.</div>
+            </div>
+            <button type="button" class="switch" id="auto-runes" role="switch" aria-checked="false"><span class="switch-knob"></span></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Auto-import summoner spells</div>
+              <div class="setting-desc">Set Flash and the second spell before lock-in.</div>
+            </div>
+            <button type="button" class="switch" id="auto-spells" role="switch" aria-checked="false"><span class="switch-knob"></span></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Auto-add item sets</div>
+              <div class="setting-desc">Add Mayhem Notes shop pages for the current build.</div>
+            </div>
+            <button type="button" class="switch" id="auto-items" role="switch" aria-checked="false"><span class="switch-knob"></span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>In-game overlay</h2>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Skill level-up highlight</div>
+              <div class="setting-desc">Show the gold LEVEL UP badge on Q, W, E, or R.</div>
+            </div>
+            <button type="button" class="switch on" id="skill-levelup" role="switch" aria-checked="true"><span class="switch-knob"></span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Data Management</h2>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Remove Mayhem Notes item sets</div>
+              <div class="setting-desc">Your own rune pages and item sets are never deleted.</div>
+            </div>
+            <button type="button" class="btn-danger" id="remove-item-sets">Remove item sets</button>
+          </div>
+          <span class="inline-status" id="item-set-status"></span>
+        </section>
       </div>
     </section>
   </main>
   <script src="../shared/desktopState.js"></script>
+  <script src="../shared/itemBuild.js"></script>
+  <script src="../shared/skillLevel.js"></script>
+  <script src="../shared/liveGuide.js"></script>
   <script src="desktop.js"></script>
 </body>
 </html>

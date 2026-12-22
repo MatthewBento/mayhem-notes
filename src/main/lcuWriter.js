@@ -107,7 +107,15 @@ function buildItemSet(options) {
   const champId = Number(options.champId) || 0;
   const items = options.items || {};
   const blocks = [];
-  if ((items.starter || []).length) blocks.push({ type: "Starters", items: blockItems(items.starter) });
+  const starterIds = [];
+  const seenStarter = new Set();
+  for (const raw of items.starter || []) {
+    const id = Number(raw);
+    if (!id || seenStarter.has(id)) continue;
+    seenStarter.add(id);
+    starterIds.push(id);
+  }
+  if (starterIds.length) blocks.push({ type: "Starters", items: blockItems(starterIds) });
   const finalIds = (items.final || []).length
     ? items.final
     : [...(items.core || []), ...(items.boots || []), ...(items.fourth || []), ...(items.fifth || []), ...(items.sixth || [])];

@@ -382,7 +382,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Jeweled Gauntlet bloodlust build. Don't play without first-hex Jeweled Gauntlet — tanky and damaging.",
+   "whyItWorks": "This is a Jeweled Gauntlet bloodlust build. Take Jeweled Gauntlet on the first hex, or skip the build. It stays tanky and still deals damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -418,7 +418,7 @@
     "Iceborn Gauntlet",
     "Sundered Sky"
    ],
-   "whyItWorks": "With ~250 dual resists from half-tank items, Protein Shake + Iceborn Gauntlet multiplies heals/shields up to 3.5x — Sundered Sky and Death's Dance benefit hugely.",
+   "whyItWorks": "With about 250 dual resists from half-tank items, Protein Shake and Iceborn Gauntlet multiply heals and shields by up to 3.5x. Sundered Sky and Death's Dance benefit the most.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Heal & Shield",
@@ -444,7 +444,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q sweetspot (outer edge) stacks it.",
+   "whyItWorks": "The outer edge of Q, the sweetspot, stacks Slap Around.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -472,7 +472,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive doubles the bonus range from this augment.",
+   "whyItWorks": "Akali's passive doubles the bonus range from Scopiest Weapons.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -500,7 +500,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "One auto = four hits.",
+   "whyItWorks": "One auto attack lands four hits.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -552,7 +552,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Alistar 's Q is group CC and procs Colossus multiple times for an instantly huge shield — high haste means frequent Q, basically unkillable. Build full tank; Colossus has 5s CD, so dump full combo each fight, then Q to proc Colossus — bigger shield per enemy hit.",
+   "whyItWorks": "Alistar's Q is group crowd control and procs Courage of the Colossus multiple times, which creates a huge shield right away. High ability haste means Q comes back often. Build full tank. Colossus has a 5 second cooldown, so use the full combo each fight, then Q to proc Colossus. The shield grows with each enemy hit.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -596,7 +596,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Archmage + ~190 haste enables infinite WQ knockup. Don't cast E — just WQ on loop.",
+   "whyItWorks": "Archmage and about 190 ability haste let Alistar knock enemies up with W and Q on a loop. Do not cast E. Keep repeating W and Q.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -622,7 +622,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R passive armor pen still works.",
+   "whyItWorks": "The armor penetration on Ambessa's R passive still works with Back To Basics.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -650,7 +650,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ethereal Weapon with W on. Pair with on-hit items and ability haste for maximum effect.",
+   "whyItWorks": "Turn W on and let Ethereal Weapon proc. Pair it with on-hit items and ability haste.",
    "sourceRating": "S",
    "sourceTags": [
     "Tech"
@@ -690,7 +690,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Tanky and damaging.",
+   "whyItWorks": "This Goliath build is tanky and still deals damage.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -734,7 +734,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stack Triple-Stack Dragon. Forge: take omnivamp.",
+   "whyItWorks": "Stack the Triple-Stack Dragon bond. In the forge, take omnivamp.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -772,7 +772,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use Fey Magic 's polymorph for CC-burst damage. Fey Magic + Killing Time = absurd.",
+   "whyItWorks": "Use the Fey Magic polymorph for crowd control and burst damage. Fey Magic with Killing Time is extremely strong.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -822,7 +822,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stack CDR to the extreme and chain infinite walls with W. Just for fun.",
+   "whyItWorks": "Stack cooldown reduction as high as it goes and chain walls with W. This build is for fun.",
    "sourceRating": "B",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -866,7 +866,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "After casting R, press R again to control the bear — Killing Time still triggers. Stack CDR for seamless bear chains and Killing Time uptime; stored damage explodes as true damage, huge amp.",
+   "whyItWorks": "After casting R, press R again to control Tibbers. It's Killing Time still triggers. Stack cooldown reduction so Tibbers and It's Killing Time stay up. Stored damage explodes as true damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -920,7 +920,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto attacks benefit from Back To Basics.",
+   "whyItWorks": "Aphelios auto attacks benefit from Back To Basics.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -948,7 +948,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Draw Your Sword Aphelios.",
+   "whyItWorks": "Draw Your Sword is the augment this Aphelios build is built around.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Melee Carry",
@@ -986,7 +986,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stack ult-CDR to the extreme. Not particularly strong, but extremely satisfying.",
+   "whyItWorks": "Stack ultimate cooldown reduction as high as it goes. The build is not especially strong, but it is very satisfying.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -1048,7 +1048,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult has high AP scaling and deals magic damage.",
+   "whyItWorks": "Ashe's ultimate has high ability power scaling and deals magic damage, so Jeweled Gauntlet can crit it.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -1076,7 +1076,7 @@
    "items": [
     "Rylai's Crystal Scepter"
    ],
-   "whyItWorks": "E is a drag effect that stacks with slows. With Rylai's, enemies can barely move.",
+   "whyItWorks": "Aurelion Sol's E drags enemies and stacks with slows. With Rylai's Crystal Scepter, enemies can barely move.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1110,7 +1110,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Aurelion Q's CD is 0s at level 9. Repeated taps proc Archmage 's 30% CDR refund constantly, slashing E and R cooldowns for full-map damage. Even 0.1s breath procs the effect — quick Q-taps make long-CD abilities feel CD-less.",
+   "whyItWorks": "Aurelion Sol's Q has a 0 second cooldown at level 9. Repeated taps keep proccing Archmage's 30% cooldown refund, which cuts the cooldowns on E and R. Even a 0.1 second breath procs the refund, so quick Q taps make the long cooldowns feel gone.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -1154,7 +1154,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "[Hard to scale] Stack passive to boost E's execute threshold — at 3653 stacks, 100% HP execute.",
+   "whyItWorks": "This build is hard to scale. Stack the passive to raise E's execute threshold. At 3653 stacks, the execute reaches 100% health.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -1180,7 +1180,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stacks at light speed.",
+   "whyItWorks": "Aurelion Sol stacks extremely quickly with Stackosaurus Rex.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1208,7 +1208,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W, E, and R all benefit from Dashing.",
+   "whyItWorks": "Aurora's W, E, and R all benefit from Dashing.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1266,7 +1266,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Aurora 's passive triple-ring deals % max-HP magic damage — at 800 AP it hits 20%+ max HP. Ethereal Weapon multi-procs it for insane burst that pure tanks can't survive. Forge: AP > magic pen. Always grab Ethereal Weapon, then prioritize CDR and MS hexes.",
+   "whyItWorks": "Aurora's passive triple ring deals magic damage based on max health. At 800 ability power it hits more than 20% max health. Ethereal Weapon procs it multiple times, and pure tanks cannot survive that burst. In the forge, take ability power before magic penetration. Always take Ethereal Weapon, then prioritize cooldown reduction and movement speed hexes.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -1292,7 +1292,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q+E landing directly stacks 6 layers, triggering the passive twice.",
+   "whyItWorks": "Landing Q and E directly stacks 6 layers and triggers the passive twice.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1320,7 +1320,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Each W soldier stab and passive tower shot procs Magic Missile.",
+   "whyItWorks": "Each W soldier stab and each passive tower shot procs Magic Missile.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1348,7 +1348,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Soldiers deal 50% bonus damage — physical + magic. Damage goes through the roof.",
+   "whyItWorks": "Azir's soldiers deal 50% bonus damage, both physical and magic.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1376,7 +1376,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q hit directly resets W and E.",
+   "whyItWorks": "A direct Q hit resets Bel'Veth's W and E.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -1420,7 +1420,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive stacks benefit from Shrink Engine — late-game attack speed easily exceeds 6.0.",
+   "whyItWorks": "Bel'Veth's passive stacks benefit from Shrink Engine. Late-game attack speed easily goes above 6.0.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -1458,7 +1458,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Full AP nuke for huge burst damage — good vs squishy comps.",
+   "whyItWorks": "This is a full ability power nuke for large burst damage. It works well against squishy teams.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -1498,7 +1498,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Blitz's R passive chains lightning between autos — Ethereal Weapon procs on that lightning, which procs the passive again in an infinite loop. Core is Dusk and Dawn for the extra on-hit (otherwise EW's CD breaks the chain). Must take Twin Fire — its bonus damage spawns firecrackers that proc R passive again, infinite knockup chain. NEVER cast R — once used, the passive ends. Use E off CD; EW procs E knockups; theoretically infinite knockups at 150+ haste.",
+   "whyItWorks": "Blitzcrank's R passive chains lightning between auto attacks. Ethereal Weapon procs on that lightning, and the lightning procs the passive again in a loop. Dusk and Dawn is the core item for the extra on-hit, because otherwise Ethereal Weapon's cooldown breaks the chain. Twin Fire is required: its bonus damage spawns firecrackers that proc the R passive again. Do not cast R, because casting it ends the passive. Use E whenever it is ready. Ethereal Weapon procs E knockups. At 150 or more ability haste, the knockups can continue without stopping.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -1524,7 +1524,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "E then Q launches them straight up. R passive zaps 3 times in a row.",
+   "whyItWorks": "Cast E, then Q, and the target is launched straight up. The R passive zaps 3 times in a row.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -1564,7 +1564,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Combine Archmage with ~300 ability haste for infinite R.",
+   "whyItWorks": "Combine Archmage with about 300 ability haste so Blitzcrank's R can be cast without a real cooldown.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -1602,7 +1602,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Mystic Punch infinite knockup build.",
+   "whyItWorks": "Mystic Punch is the core of this infinite knockup build.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -1628,7 +1628,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Glass Cannon trades health for extra true damage. On Brand, poke from behind your frontline and stop diving when a shield absorbs your opening damage.",
+   "whyItWorks": "Glass Cannon trades health for extra true damage. On Brand, poke from behind the frontline and stop diving when a shield absorbs the opening damage.",
    "sourceRating": "B",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -1654,7 +1654,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Brand 's best augment. A single ability stacks multiple layers of Infernal Conduit.",
+   "whyItWorks": "Infernal Conduit is Brand's best augment. A single ability stacks multiple layers of it.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1698,7 +1698,7 @@
     "Rylai's Crystal Scepter",
     "Shadowflame"
    ],
-   "whyItWorks": "Once you grab Vulnerability, use it so item DoTs (Liandry's, Rylai's, etc.) and abilities crit. Add Jeweled Gauntlet 's 45% crit chance for 70% total — DoTs become real damage. Shadowflame doubles up the crit. Once Vulnerability lands, go double-DoT: Shadowflame + Vulnerability doubles up crit damage on abilities.",
+   "whyItWorks": "Once Vulnerability is taken, item damage over time from Liandry's Torment, Rylai's Crystal Scepter, and similar items can crit, and so can abilities. Jeweled Gauntlet adds 45% critical strike chance, for 70% total. Shadowflame doubles the critical damage. After Vulnerability lands, build both damage-over-time items.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -1724,7 +1724,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Brand 's passive triggers it — first ability hit procs Magic Missile twice.",
+   "whyItWorks": "Brand's passive triggers Magic Missile. The first ability hit procs it twice.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -1754,7 +1754,7 @@
    "items": [
     "Runaan's Hurricane"
    ],
-   "whyItWorks": "Every hit stacks passive. Pair with Typhoon or Runaan's to stack on multiple targets — basically a team-wide stun.",
+   "whyItWorks": "Every Blade Waltz hit stacks Braum's passive. Pair it with Typhoon or Runaan's Hurricane to stack the passive on several targets, which can stun the whole team.",
    "sourceRating": "A",
    "sourceTags": [
     "Tech",
@@ -1783,7 +1783,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Autos on minions stack passive on champions.",
+   "whyItWorks": "Auto attacks on minions stack Braum's passive on champions.",
    "sourceRating": "B",
    "sourceTags": [
     "Tech"
@@ -1811,7 +1811,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q, W, and R all proc Dashing.",
+   "whyItWorks": "Briar's Q, W, and R all proc Dashing.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -1848,7 +1848,7 @@
     "Blade of The Ruined King",
     "Phantom Dancer"
    ],
-   "whyItWorks": "Take Weapon of Destiny and make Blade of The Ruined King your first Legendary item. If Big Shot follows, add attack speed items such as Phantom Dancer: Big Shot turns that attack speed into critical strike damage. What to build first: see the guide",
+   "whyItWorks": "Take Weapon of Destiny and make Blade of the Ruined King the first legendary item. If Big Shot follows, add attack speed items such as Phantom Dancer. Big Shot turns that attack speed into critical strike damage.",
    "sourceRating": "B",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -1892,7 +1892,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Cleanup build — one R kill.",
+   "whyItWorks": "This is a cleanup build. One R kill is the goal.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -1930,7 +1930,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Caitlyn already has the longest ADC range — with Scopier Weapons, you can auto across the screen.",
+   "whyItWorks": "Caitlyn already has the longest attack range among marksmen. With Scopier Weapons, her auto attacks reach across the screen.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Range",
@@ -1956,7 +1956,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Cass W ground triggers Cruelty over a large sustained area — even enemies who walk in late retrigger it. R petrify enables huge burst. W+R combo dumps multiple Cruelty procs for cleanup.",
+   "whyItWorks": "Cassiopeia's W triggers Cruelty across a large area, and enemies who walk in late trigger it again. R's petrify sets up a large burst. Using W and R together lands multiple Cruelty procs.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -2000,7 +2000,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "With Adapt, 1 AD → 1.6 AP — prioritize AD in forge. Late, huge AP + huge HP makes R's execute threshold massive.",
+   "whyItWorks": "With Adapt, 1 attack damage becomes 1.6 ability power, so prioritize attack damage in the forge. Late in the game, high ability power and high health make R's execute threshold very large.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -2038,7 +2038,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Shrink Engine massively cuts R's CD. Stack Soul Eater for HP, and Triple-Stack Dragon bond × 2.5x means hex and champ stacks both ramp absurdly fast. R CD drops to ~10s. Triple-Stack Dragon means one feast = 3 stacks. Since E's % damage scales with R stacks, late damage is huge.",
+   "whyItWorks": "Shrink Engine cuts a large amount of R's cooldown. Stack Soul Eater for health. The Triple-Stack Dragon bond multiplies stacks by 2.5, so hex stacks and champion stacks both ramp quickly. R's cooldown drops to about 10 seconds, and one Feast grants 3 stacks. E's percent damage scales with R stacks, so late damage is high.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -2072,7 +2072,7 @@
    "items": [
     "Shadowflame"
    ],
-   "whyItWorks": "Corki 's E and W are high-frequency DoTs. After crit-damage changes, DoTs proc both Jeweled Gauntlet and Vulnerability — multiplicative amps. As a mixed-damage champ, Shadowflame and triple-amp logic fit perfectly. W's gattling fire trail and E reliably amplify crit damage.",
+   "whyItWorks": "Corki's E and W are frequent damage-over-time effects. After the critical damage changes, those effects proc both Jeweled Gauntlet and Vulnerability, and the amplifiers multiply. Corki deals mixed damage, so Shadowflame fits. W's gatling trail and E reliably amplify critical damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -2098,7 +2098,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "All abilities can crit. Damage is nuts.",
+   "whyItWorks": "All of Corki's abilities can critically strike.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -2126,7 +2126,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Only ranged AD that should grab Triggered Inferno. Corki 's W and E are sustained DoTs that ping-pong rank stacking. Pop E + W into a pile to instantly stack TI; build properly and one self-destruct caps the damage. Find a window: turn on E, W into face for instant stack + AoE detonation.",
+   "whyItWorks": "Corki is the ranged attack-damage champion who should take Triggered Inferno. W and E are sustained damage over time and stack Triggered Inferno quickly. Turn on E and use W into a group to stack it immediately. With the right items, one detonation reaches the damage cap.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Burn",
@@ -2152,7 +2152,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W and E benefit from Vulnerability.",
+   "whyItWorks": "Corki's W and E benefit from Vulnerability.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -2192,7 +2192,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Back to Basics gives huge AD — go full armor pen + crit and W deletes squishies.",
+   "whyItWorks": "Back To Basics gives a large amount of attack damage. Build full armor penetration and critical strike, and W deletes squishy targets.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -2236,7 +2236,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Darius 's Ethereal Weapon and Blade Waltz don't stack bleed.",
+   "whyItWorks": "Ethereal Weapon and Blade Waltz do not stack Darius's bleed.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -2262,7 +2262,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Typhoon can stack Darius 's bleed on enemies.",
+   "whyItWorks": "Typhoon can stack Darius's bleed on enemies.",
    "sourceRating": "B",
    "sourceTags": [
     "Tech"
@@ -2290,7 +2290,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Tank Diana with W shield. Have fun with that.",
+   "whyItWorks": "This is a tank Diana build that relies on the W shield.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -2318,7 +2318,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Abilities auto-proc the passive, but the passive doesn't deal AoE.",
+   "whyItWorks": "Diana's abilities automatically proc the passive, but the passive does not deal area damage.",
    "sourceRating": "A",
    "sourceTags": [
     "Fun"
@@ -2349,7 +2349,7 @@
     "Nashor's Tooth",
     "Lich Bane"
    ],
-   "whyItWorks": "Diana 's post-cast empowered auto gives 105% AS, converted to 68 haste via Purist + Caster. With Nashor's + Lich Bane, permanent 220 haste enables infinite QE bursts. With that haste, QE combos are extremely fast and bursty.",
+   "whyItWorks": "Diana's empowered auto attack after a cast gives 105% attack speed, which Purist Caster converts into 68 ability haste. With Nashor's Tooth and Lich Bane, she can hold 220 ability haste and repeat Q and E. At that haste, the Q and E combo is very fast.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -2399,7 +2399,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Jeweled Gauntlet lets R crit — explosive damage.",
+   "whyItWorks": "Jeweled Gauntlet lets Draven's R critically strike.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -2425,7 +2425,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q, E, and R all get the Spin To Win bonus.",
+   "whyItWorks": "Draven's Q, E, and R all receive the Spin To Win bonus.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -2453,7 +2453,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "One slap deletes squishies, but ult healing can't crit.",
+   "whyItWorks": "One Heavy Hitter hit deletes squishy targets, but Dr. Mundo's ultimate healing cannot critically strike.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -2481,7 +2481,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ekko W passive deals % missing-HP damage — late, easily 30%. Blade Waltz triggers it every hit, same with Ethereal Weapon. The core strength of both augments is W passive, not the triple-ring. Most champs grab Blade Waltz for invuln — Ekko grabs it for explosive damage.",
+   "whyItWorks": "Ekko's W passive deals damage based on missing health, and late in the game that can easily reach 30%. Blade Waltz triggers the passive on every hit, and Ethereal Weapon does the same. The strength of both augments on Ekko is the W passive, not the triple ring. Most champions take Blade Waltz for the invulnerability. Ekko takes it for the damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -2527,7 +2527,7 @@
    "items": [
     "Nashor's Tooth"
    ],
-   "whyItWorks": "Ethereal Weapon + Nashor's lets one ability proc the triple-ring.",
+   "whyItWorks": "With Ethereal Weapon and Nashor's Tooth, one ability can proc Ekko's triple ring.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -2555,7 +2555,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Ethereal Weapon + Dusk and Dawn. A single ability triggers both the third-hit passive and the W passive.",
+   "whyItWorks": "Take Ethereal Weapon and Dusk and Dawn. A single ability triggers both the third-hit passive and the W passive.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -2601,7 +2601,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "At 500 ability haste, R has only a 12s cooldown.",
+   "whyItWorks": "At 500 ability haste, Ekko's R has only a 12 second cooldown.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -2627,7 +2627,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "In spider form after dying, Q and E gain 175 ability haste each death. Three deaths maxes out 500 haste — human form benefits too. Swapping via Pandora's Box keeps the haste!",
+   "whyItWorks": "In spider form, each death gives Q and E 175 ability haste. Three deaths reach the 500 haste cap, and human form benefits too. Swapping with Pandora's Box keeps the haste.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier",
@@ -2662,7 +2662,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use enormous AP and magic pen to amp spider-form Q's % damage. When damage is high enough, Elise triggers a special hidden 'true form' visual — a huge spider phantom. Visual works only on default, SKT T1, and Withered series skins — others just sparkle. Highly economy-dependent for AP/pen forge shards; in fights, target highest-HP tanks for max % damage effect.",
+   "whyItWorks": "Use high ability power and magic penetration to amplify spider-form Q's percent damage. When the damage is high enough, Elise shows a hidden true-form visual: a large spider phantom. That visual appears only on the default, SKT T1, and Withered skins. Other skins only sparkle. The build depends on ability power and magic penetration from the forge. In fights, target the highest-health tanks so the percent damage is largest.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -2688,7 +2688,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Infinite Q across the whole map. Pure fun.",
+   "whyItWorks": "Evelynn can cast Q across the whole map with almost no cooldown. This build is for fun.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier",
@@ -2738,7 +2738,7 @@
     "Guardian's Blade",
     "Tear of the Goddess"
    ],
-   "whyItWorks": "Best-feel build. Damage on open; buy Guardian's Blade and Tear of the Goddess, then build in order.",
+   "whyItWorks": "This is the most comfortable Ezreal build of the set. Damage is strong from the opening. Buy Guardian's Blade and Tear of the Goddess, then follow the item order.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -2764,7 +2764,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q triggers on-hit effects twice.",
+   "whyItWorks": "Ezreal's Q triggers on-hit effects twice.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -2810,7 +2810,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Amp Q damage.",
+   "whyItWorks": "From Beginning To End increases Ezreal's Q damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -2850,7 +2850,7 @@
    "items": [
     "Manamune"
    ],
-   "whyItWorks": "Manamune + Muramana + Ezreal 's Q on-hit lets him triple-proc Juiced — build crit so all three procs crit; late-game Q tacks on hundreds of bonus magic damage.",
+   "whyItWorks": "Manamune, Muramana, and Ezreal's Q on-hit let him proc Juiced three times. Build critical strike so all three procs can crit. Late in the game, Q adds hundreds of bonus magic damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -2894,7 +2894,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ezreal 's passive at max stacks gives 50% attack speed, which Purist + Caster converts to 200+ ability haste. Q's hit-reduces-CD means Q has practically no cooldown late, and R refreshes in under 10s. Late, full-screen ult every 10 seconds = enormous pressure.",
+   "whyItWorks": "At maximum stacks, Ezreal's passive gives 50% attack speed, which Purist Caster converts into more than 200 ability haste. Q reduces its own cooldown on hit, so late in the game Q has almost no cooldown, and R returns in under 10 seconds.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -2938,7 +2938,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "[Hard to scale] Fiddle's Q deals % max-HP magic damage, doubled on feared targets. At 1467 AP, one fear+Q = 100% max HP. Forge: AD (with Adapt) > AP > magic pen. Hide in bush, one Q scares them dead.",
+   "whyItWorks": "This build is hard to scale. Fiddlesticks' Q deals magic damage based on max health, and the damage is doubled on feared targets. At 1467 ability power, one fear and Q deals 100% of max health. In the forge, take attack damage with Adapt first, then ability power, then magic penetration. Hide in a bush and open with Q on a feared target.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -2964,7 +2964,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult in and burn everything.",
+   "whyItWorks": "Cast the ultimate, dive in, and burn the enemy team.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -2992,7 +2992,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R in, then go invisible and burn them.",
+   "whyItWorks": "Cast R to enter, then turn invisible and burn the enemy team.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong",
@@ -3042,7 +3042,7 @@
     "Rabadon's Deathcap",
     "Cosmic Drive"
    ],
-   "whyItWorks": "Without Adapt, use Overflow + Rabadon's + Giant Slayer instead. Key is stacking AP, then Q an enemy already feared by ER; cast Cosmic Drive before R.",
+   "whyItWorks": "Without Adapt, use Overflow, Rabadon's Deathcap, and Giant Slayer instead. Stack ability power, then Q an enemy who is already feared by E and R. Cast Cosmic Drive before R.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3070,7 +3070,7 @@
    "items": [
     "Zhonya's Hourglass"
    ],
-   "whyItWorks": "Can move during Zhonya's while ulting.",
+   "whyItWorks": "Fiddlesticks can move during Zhonya's Hourglass while the ultimate is active.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong",
@@ -3099,7 +3099,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "One press pops all 4 vitals (if no other targets nearby).",
+   "whyItWorks": "One Blade Waltz pops all 4 vitals if no other targets are nearby.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -3154,7 +3154,7 @@
     "Overlord's Bloodmail",
     "Heartsteel"
    ],
-   "whyItWorks": "[Hard to assemble] Heartsteel + Tank Engine stack infinite HP, Overlord's Bloodmail converts HP into AD. With Fiora 's passive, around 2500 AD a single vital procs 100% max-HP true damage.",
+   "whyItWorks": "This build is hard to assemble. Heartsteel and Tank Engine stack health, and Overlord's Bloodmail converts that health into attack damage. With Fiora's passive, around 2500 attack damage, a single vital deals true damage equal to 100% of max health.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -3180,7 +3180,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q and E both reduce cooldowns.",
+   "whyItWorks": "Fizz's Q and E both reduce cooldowns with Dashing.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -3214,7 +3214,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Fizz E has 65% slow, R has 80% — both last 2s. With QW instant burst, every ability gains ~30%+ stable damage amp from the huge MS gap. Long-range R first for the slow, then full combo for max damage.",
+   "whyItWorks": "Fizz's E slows by 65% and R slows by 80%. Both slows last 2 seconds. With the instant Q and W burst, every ability gains about 30% or more damage from the movement speed gap. Cast the long-range R first for the slow, then use the full combo.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3240,7 +3240,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W passive burn stacks multiple layers of Infernal Conduit.",
+   "whyItWorks": "Fizz's W passive burn stacks multiple layers of Infernal Conduit.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -3288,7 +3288,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Mystic Punch 's CDR + Dusk and Dawn enables infinite Q.",
+   "whyItWorks": "Mystic Punch's cooldown reduction and Dusk and Dawn let Fizz cast Q without a real cooldown.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -3335,7 +3335,7 @@
     "Heartsteel",
     "Unending Despair"
    ],
-   "whyItWorks": "Use high mobility + tank items to harass and skirmish in the pile — huge HP and regen for 7-in-7-out gameplay. Once enlarged, Heartsteel + Unending Despair are absurd via untargetable state.",
+   "whyItWorks": "Use high mobility and tank items to skirmish in the group. The build gives a large health pool and regeneration. Once Fizz is enlarged, Heartsteel and Unending Despair are very strong because he can become untargetable.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3391,7 +3391,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Galio W reduces both physical and magic damage — stack AP, MR, and HP and your reduction can hit 100%. After taunt lands, the reduction extends 2s beyond channel; with 300+ haste you're effectively immune full time.",
+   "whyItWorks": "Galio's W reduces both physical and magic damage. Stack ability power, magic resist, and health, and the reduction can reach 100%. After the taunt lands, the reduction lasts 2 seconds past the channel. With more than 300 ability haste, Galio is effectively immune for the whole fight.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3459,7 +3459,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Back to Basics massively boosts barrel damage for one-shot kills — barrels have innate 40% armor pen, so they hurt tanks too. Need solid barrel-chain skill; watch positioning vs long-range poke.",
+   "whyItWorks": "Back To Basics greatly increases barrel damage, enough for one-shot kills. Barrels already have 40% armor penetration, so they also hurt tanks. The build needs reliable barrel chains, and Gangplank has to watch his position against long-range poke.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3485,7 +3485,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Each barrel chain adds 35% damage, scaling exponentially.",
+   "whyItWorks": "Each barrel in a chain adds 35% damage, and the bonus scales with the chain.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -3567,7 +3567,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "80% of GP's damage comes from barrels (E), which the system treats as zero-MS enemy targets. When firing barrels, he gains MS and slows enemies, opening up a huge MS gap and locking E into its 40% damage cap. Post-explosion bonus MS keeps the gap up for sustained huge damage.",
+   "whyItWorks": "About 80% of Gangplank's damage comes from barrels, and the game treats barrels as enemies with zero movement speed. When he fires barrels, he gains movement speed and slows enemies, which creates a large speed gap and locks E into its 40% damage cap. The movement speed after the explosion keeps that gap up.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3593,7 +3593,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Barrels have 0 move speed, so it's a flat 33%+ damage boost.",
+   "whyItWorks": "Barrels have 0 movement speed, so Don't Blink is a flat damage increase of 33% or more.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -3621,7 +3621,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto-procs the fire blade. Good for less experienced players.",
+   "whyItWorks": "Ethereal Weapon automatically procs Gangplank's fire blade. It is a good pick for players who are still learning the champion.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -3699,7 +3699,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Mystic Punch enables infinite Q; Dusk and Dawn lets Q proc Sheen, so it's perfect for players who can't barrel-chain — just max Q.",
+   "whyItWorks": "Mystic Punch lets Gangplank cast Q without a real cooldown. Dusk and Dawn lets Q proc Sheen. This is a strong option for players who cannot chain barrels, because the build is to max Q.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -3725,7 +3725,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Can use Blade Waltz while E is spinning.",
+   "whyItWorks": "Garen can use Blade Waltz while E is spinning.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -3771,7 +3771,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Complete Ultra Hydra 's expensive three-item quest, then use Scopier Weapons and Critical Rhythm to deliver its cleave from safer range. Commit only when early gold and a long game make the quest realistic.",
+   "whyItWorks": "Finish Ultra Hydra's expensive three-item quest, then use Scopier Weapons and Critical Rhythm to deliver the cleave from a safer range. Commit to the quest only when early gold and a long game make it realistic.",
    "sourceRating": "B",
    "sourceTags": [
     "Tech"
@@ -3823,7 +3823,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Gragas W gives AP-scaling % damage reduction with a 2.5s invuln after channel. At 2050 AP, 100% reduction. But you have to spend the empowered auto before recasting W, so there's a downtime gap — not perma. Forge: AD (with Adapt) > AP > HP > resists.",
+   "whyItWorks": "Gragas' W gives ability-power scaling percent damage reduction, with 2.5 seconds of invulnerability after the channel. At 2050 ability power, the reduction reaches 100%. He has to spend the empowered auto attack before he can cast W again, so the immunity is not permanent. In the forge, take attack damage with Adapt first, then ability power, then health, then resists.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3849,7 +3849,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W gets triggered by abilities.",
+   "whyItWorks": "Gragas' abilities trigger Ethereal Weapon on W.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -3877,7 +3877,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Graves ' auto attacks benefit from Back To Basics.",
+   "whyItWorks": "Graves' auto attacks benefit from Back To Basics.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -3905,7 +3905,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pick this and just dominate. One shot per kid.",
+   "whyItWorks": "Draw Your Sword is a dominant Graves build. Each shot hits extremely hard.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -3951,7 +3951,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Left foot on right foot.",
+   "whyItWorks": "This is a Marksmage Graves build. The source lists the augments and does not add a further mechanic.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -3979,7 +3979,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Autos and Q each trigger an extra hit. Add Dusk and Dawn for massive damage.",
+   "whyItWorks": "Gwen's auto attacks and Q each trigger an extra hit. Add Dusk and Dawn for much higher damage.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -4025,7 +4025,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Gwen is huge in this mode — Gold hexes include Ethereal Weapon and Marksmage, Prismatic includes Giant Slayer. Without Vampirism, take omnivamp items — with tank items you're untouchable in 1v1s.",
+   "whyItWorks": "Gwen is strong in this mode. Gold hexes include Ethereal Weapon and Marksmage, and Prismatic hexes include Giant Slayer. Without Vampirism, take omnivamp items. With tank items, she is very hard to kill in a duel.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -4089,7 +4089,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Classic Ethereal Weapon + Mystic Punch combo — abilities trigger on-hit effects to refresh CDs. Hard to assemble — requires both specific hexes; Mystic Punch alone isn't worth it.",
+   "whyItWorks": "This is the classic Ethereal Weapon and Mystic Punch combo. Abilities trigger on-hit effects that refresh cooldowns. The build is hard to assemble because it needs both specific hexes. Mystic Punch alone is not worth taking.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -4115,7 +4115,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pair with Mystic Punch for infinite Q spam.",
+   "whyItWorks": "Pair Ethereal Weapon with Mystic Punch so Hecarim can cast Q repeatedly.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -4143,7 +4143,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Hecarim W's multi-hit ticks stack Triggered Inferno fast — RW into the pile and a couple Qs hits S-rank. As a frontline diver, his playstyle fits TI perfectly. Use R for the long engage, W to absorb damage and stack, then Q to finish at S-rank.",
+   "whyItWorks": "Hecarim's W hits several times and stacks Triggered Inferno quickly. Use R and W into the group, then a couple of Q casts, to reach S rank. He dives as a frontliner, which fits Triggered Inferno. Use R for the long engage, W to absorb damage and stack, then Q to finish at S rank.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Burn",
@@ -4169,7 +4169,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pop ult = go invincible.",
+   "whyItWorks": "Casting the ultimate makes Hecarim invulnerable for the duration of the effect.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -4215,7 +4215,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Every Hwei E procs Cruelty — EE especially pulls enemies into one spot. Since Cruelty is AoE, grouped enemies eat stacked Comet damage. After EE pulls them in, the more bodies, the more terrifying the damage.",
+   "whyItWorks": "Every Hwei E procs Cruelty, and EE is especially good because it pulls enemies into one spot. Cruelty is an area effect, so grouped enemies take stacked comet damage. After EE pulls them together, more enemies means more damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -4241,7 +4241,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "EE pulling multiple targets makes one enemy take multiple Cruelty procs.",
+   "whyItWorks": "When EE pulls several targets, one enemy can take multiple Cruelty procs.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -4269,7 +4269,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Activate W first, then use Blade Waltz. Triggers 8 tentacle attacks.",
+   "whyItWorks": "Activate W first, then use Blade Waltz. That triggers 8 tentacle attacks.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong",
@@ -4310,7 +4310,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ethereal Weapon lets W stay up indefinitely — Q the enemy and tentacles slam infinitely; ult speeds tentacle swings by 50%. Don't use W up.",
+   "whyItWorks": "Ethereal Weapon lets Illaoi's W stay active. Q the enemy and the tentacles keep slamming. The ultimate speeds tentacle swings by 50%. Do not spend W early.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -4336,7 +4336,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Activate W, then hit Q/R or pull a spirit. Tentacles attack endlessly during W.",
+   "whyItWorks": "Activate W, then hit with Q or R, or pull a spirit. Tentacles keep attacking while W is active.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -4364,7 +4364,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "After pulling the spirit, hitting it makes the original take double damage amp.",
+   "whyItWorks": "After pulling the spirit, hitting the spirit makes the original champion take the doubled damage.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -4410,7 +4410,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Around 300 ability haste plus Mystic Punch enables infinite Q.",
+   "whyItWorks": "About 300 ability haste plus Mystic Punch lets Irelia cast Q without a real cooldown.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -4450,7 +4450,7 @@
    "items": [
     "Statikk Shiv"
    ],
-   "whyItWorks": "Protein Shake + Statikk Shiv — tanky, heal, and shield all in one.",
+   "whyItWorks": "Protein Shake and Statikk Shiv make Ivern tanky, and the build also heals and shields.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Heal & Shield",
@@ -4500,7 +4500,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R is sustained AoE healing — pair with Circle of Death for huge damage.",
+   "whyItWorks": "Janna's R is sustained area healing. Pair it with Circle of Death for high damage.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Healing Damage",
@@ -4526,7 +4526,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Frequent knockups rival AP Miss Fortune with Skilled Sniper.",
+   "whyItWorks": "Janna's frequent knockups make Skilled Sniper comparable to ability power Miss Fortune.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -4554,7 +4554,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Dive bomb and self-destruct. That's the whole plan.",
+   "whyItWorks": "Dive in and detonate. That is the whole plan.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -4602,7 +4602,7 @@
    "items": [
     "Heartsteel"
    ],
-   "whyItWorks": "Mega-tank J4 with damage. Take Tank Engine + Heartsteel and cruise.",
+   "whyItWorks": "This is a very tanky Jarvan IV build that still deals damage. Take Tank Engine and Heartsteel.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -4630,7 +4630,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Mystic Punch + Dusk and Dawn slashes CDs — keep E up full uptime for permanent block.",
+   "whyItWorks": "Mystic Punch and Dusk and Dawn cut Jax's cooldowns. Keep E active so the block stays up.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -4674,7 +4674,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "With 4-stack Shrink Engine (3x multiplier), all scaling hexes give 3x value. Combined with Soul Eater for HP and Infinite Recursion for haste, you can hit 110k HP and 3000 AD — pure stat monster. Heavily reliant on stacking scaling hexes; survive early to bank the snowball.",
+   "whyItWorks": "With 4 stacks of Shrink Engine, the multiplier is 3x, so every scaling hex gives triple value. Soul Eater adds health and Infinite Recursion adds ability haste. The build can reach 110,000 health and 3000 attack damage. It depends on stacking scaling hexes, so survive the early game.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -4715,7 +4715,7 @@
     "Zhonya's Hourglass",
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Use Dusk and Dawn 's all-around stats (AP, HP, haste, AS) with Jax 's E and R AP scaling for instant Mayhem clears. Combo: E up, leap-strike Q in, manually drop E for the stun, R + W to dump damage; Zhonya's covers the long CD.",
+   "whyItWorks": "Dusk and Dawn gives ability power, health, ability haste, and attack speed, and Jax's E and R scale with ability power. The combo is: raise E, leap in with Q, drop E for the stun, then use R and W. Zhonya's Hourglass covers the long cooldown.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -4743,7 +4743,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "With Upgrade Sheen, build Dusk and Dawn for a double Sheen proc plus healing. Works on other champions too.",
+   "whyItWorks": "With Upgrade Sheen, build Dusk and Dawn for a double Sheen proc and healing. The same item works on other champions too.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -4771,7 +4771,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W activation gives 300 ability haste.",
+   "whyItWorks": "Activating Jayce's W gives 300 ability haste.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -4799,7 +4799,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto attacks benefit from Back To Basics.",
+   "whyItWorks": "Jhin's auto attacks benefit from Back To Basics.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -4829,7 +4829,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Ethereal Weapon + Dusk and Dawn. After evolving W, one hit pops all plasma stacks.",
+   "whyItWorks": "Take Ethereal Weapon and Dusk and Dawn. After W is evolved, one hit pops every plasma stack.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong",
@@ -4876,7 +4876,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use Marksmage + Zealot 's AP scaling for mixed damage. A mage-side meme build.",
+   "whyItWorks": "Use Marksmage and Zealot's ability power scaling for mixed damage. This is an off-meta mage build.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -4905,7 +4905,7 @@
     "Runaan's Hurricane",
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Use new Mystic Punch 's all-ability CDR with Runaan's split shots (also procs the hex), plus Dusk and Dawn double-proc — one auto reduces all CDs by 5s, enabling infinite Icathian Rain. Core is Mystic Punch + Runaan's combo; you have to actually hit.",
+   "whyItWorks": "Mystic Punch reduces every ability's cooldown, and Runaan's Hurricane split shots also proc the hex. Dusk and Dawn procs it twice. One auto attack reduces every cooldown by 5 seconds, which lets Kai'Sa cast Icathian Rain repeatedly. The core is Mystic Punch and Runaan's Hurricane, and the shots have to hit.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -4931,7 +4931,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Dashing gives Kalista a massive attack speed boost.",
+   "whyItWorks": "Dashing gives Kalista a large attack speed increase.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -4959,7 +4959,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Move speed rivals Tap Dancer.",
+   "whyItWorks": "Shadow Runner gives Kalista movement speed comparable to Tap Dancer.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -5011,7 +5011,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Play this when the enemy lineup is squishy. RQ for explosive damage.",
+   "whyItWorks": "Play this build when the enemy team is squishy. Empowered Q deals explosive damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -5037,7 +5037,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Turn on E, then use Clown College to walk in and burn them. The fear box after death traps people in your E.",
+   "whyItWorks": "Turn on E, then use Clown College to walk in and burn enemies. The fear box after death traps people inside E.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -5065,7 +5065,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Eureka is another excellent Karthus spike, giving him frequent ult pressure and strong snowball tempo.",
+   "whyItWorks": "Eureka is a strong Karthus spike. It gives frequent ultimate pressure and helps him snowball.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -5093,7 +5093,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Infinite Recursion lets Karthus cycle Requiem absurdly fast and constantly pressure team HP bars.",
+   "whyItWorks": "Infinite Recursion lets Karthus cast Requiem again very quickly and keep pressure on enemy health bars.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -5127,7 +5127,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W reduces R's CD via Archmage 's CDR refund. After casting R, spam W and Q to slash R's CD for full-map ults. R then W, spam Q during both cooldowns, recast W, repeat — about 16s per ult.",
+   "whyItWorks": "W reduces R's cooldown through Archmage's cooldown refund. After casting R, cast W and Q to cut R's cooldown. The loop is R, then W, then Q while both are cooling down, then W again. That is about 16 seconds per ultimate.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -5153,7 +5153,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ultimate Revolution makes Karthus game-warping with near-constant double-ult windows.",
+   "whyItWorks": "Ultimate Revolution gives Karthus near-constant windows where he can cast the ultimate twice.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -5199,7 +5199,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Need a dash-boosting hex.",
+   "whyItWorks": "This build needs a hex that boosts dashes.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -5237,7 +5237,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Kassadin E has a 90% slow — during the slow, he opens up 400+ MS gaps, locking in Don't Blink 's 40% damage amp on the rest of his combo. Lead with E slow for max amp.",
+   "whyItWorks": "Kassadin's E slows by 90%. During that slow he opens a movement speed gap of more than 400, which locks Don't Blink's 40% damage increase onto the rest of the combo. Open with the E slow.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -5263,7 +5263,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Deft attack speed does affect R normally.",
+   "whyItWorks": "Deft's attack speed does apply to Katarina's R.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -5289,7 +5289,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R normally applies only 25/30/35% on-hit damage. With this, it becomes 50/60/70%.",
+   "whyItWorks": "Katarina's R normally applies 25%, 30%, or 35% on-hit damage. With Ethereal Weapon, that becomes 50%, 60%, or 70%.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -5328,7 +5328,7 @@
     "Kraken Slayer",
     "Dagger"
    ],
-   "whyItWorks": "Katarina 's ult counts as a high-frequency channeled DPS ability and triggers on-hit. Pair with Kraken Slayer, Bloodthirster / Bork, and Jeweled Gauntlet + Vulnerability for the highest single-second DPS in the game. Every dagger thrown during her spin triggers a 7.17x damage multiplier.",
+   "whyItWorks": "Katarina's ultimate is a frequent channeled damage ability and it triggers on-hit effects. Pair Kraken Slayer, Bloodthirster or Blade of the Ruined King, Jeweled Gauntlet, and Vulnerability. Every dagger thrown during the spin triggers a 7.17x damage multiplier.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -5354,7 +5354,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Every R tick stacks Master of Duality. If you go magic-to-physical conversion, it's godlike.",
+   "whyItWorks": "Every tick of Katarina's R stacks Master of Duality. Converting magic damage to physical damage makes the build extremely strong.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -5382,7 +5382,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Katarina 's R procs on-hits, so Mystic Punch slashes her cooldowns mid-spin, enabling near-perpetual ult reaping.",
+   "whyItWorks": "Katarina's R procs on-hit effects, so Mystic Punch cuts her cooldowns during the spin and lets her cast the ultimate again almost immediately.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -5408,7 +5408,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Katarina 's R synergizes uniquely with Triggered Inferno 's stacks — hitting multiple enemies with R instantly reaches S-rank for a double-spin AoE burst. Both R and Triggered Inferno get interrupted by CC, so pick your engage carefully.",
+   "whyItWorks": "Katarina's R stacks Triggered Inferno. Hitting several enemies with R reaches S rank immediately and adds a second spin of area damage. Crowd control interrupts both R and Triggered Inferno, so choose the engage carefully.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Burn",
@@ -5434,7 +5434,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R procs Vulnerability.",
+   "whyItWorks": "Katarina's R procs Vulnerability.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -5462,7 +5462,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto attack flame waves trigger Ethereal Weapon.",
+   "whyItWorks": "Kayle's auto attack flame waves trigger Ethereal Weapon.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -5490,7 +5490,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto attack flame waves trigger Infernal Conduit.",
+   "whyItWorks": "Kayle's auto attack flame waves trigger Infernal Conduit.",
    "sourceRating": "B",
    "sourceTags": [
     "Tech"
@@ -5518,7 +5518,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive flame waves trigger Magic Missile. After level 16, you melt tanks.",
+   "whyItWorks": "Kayle's passive flame waves trigger Magic Missile. After level 16, she melts tanks.",
    "sourceRating": "S",
    "sourceTags": [
     "Tech"
@@ -5546,7 +5546,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Marksmage is consistently strong on AP auto-attack Kayle and boosts sustained DPS significantly.",
+   "whyItWorks": "Marksmage is consistently strong on ability power auto-attack Kayle and raises her sustained damage.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -5598,7 +5598,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Kayle 's ascended passive bonus fire makes autos count as two hits, so Master of Duality stacks both AD and AP at once. W heals scale massively with AP, and Kayle scales into a god — half-tank for survival. Survive long enough to ramp, then take over.",
+   "whyItWorks": "After Kayle ascends, her passive fire makes auto attacks count as two hits, so Master of Duality stacks both attack damage and ability power. W heals scale heavily with ability power. Build half tank for survival, stay alive long enough to ramp, then take over the fight.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -5624,7 +5624,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q, E, and R all benefit from the bonus.",
+   "whyItWorks": "Kayn's Q, E, and R all benefit from the Dashing bonus.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -5654,7 +5654,7 @@
    "items": [
     "Axiom Arc"
    ],
-   "whyItWorks": "With Adapt active, build Axiom Arc to reduce R's CD.",
+   "whyItWorks": "With Adapt active, build Axiom Arc to reduce Kennen's R cooldown.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -5680,7 +5680,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult while invisible and electrocute everyone.",
+   "whyItWorks": "Cast the ultimate while invisible and hit the whole enemy team.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -5708,7 +5708,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto attacks benefit from Back To Basics.",
+   "whyItWorks": "Kindred's auto attacks benefit from Back To Basics.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -5736,7 +5736,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive gives 2 stacks instead of 1.",
+   "whyItWorks": "Kindred's passive grants 2 stacks instead of 1.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -5782,7 +5782,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Kled 's W's 4th hit deals % max-HP physical damage, scaling with HP and AD. Mayhem allows infinite HP/AD stacking, so end-game 4th hit can crush 100%+ max HP.",
+   "whyItWorks": "The fourth hit of Kled's W deals physical damage based on max health and scales with health and attack damage. ARAM Mayhem allows very high health and attack damage, so the late-game fourth hit can exceed 100% of max health.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -5826,7 +5826,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "20-second R cooldown.",
+   "whyItWorks": "Dashing brings K'Sante's R cooldown down to 20 seconds.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -5852,7 +5852,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "After R, basic attacks trigger the polymorph.",
+   "whyItWorks": "After K'Sante's R, basic attacks trigger the Fey Magic polymorph.",
    "sourceRating": "A",
    "sourceTags": [
     "Tech"
@@ -5904,7 +5904,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Late-game 5000-HP shield — insane. Don't cast R — it reduces resists and shrinks the shield.",
+   "whyItWorks": "Late in the game this build can produce a 5000 health shield. Do not cast R, because R lowers resists and shrinks the shield.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -5930,7 +5930,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "If R copies W when you pick this augment, the copy also gets the bonus.",
+   "whyItWorks": "If LeBlanc's R copies W when Dashing is taken, the copy also receives the bonus.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -5958,7 +5958,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Infinite CC chain.",
+   "whyItWorks": "Leona can chain crowd control without a real gap.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -5989,7 +5989,7 @@
     "Liandry's Torment",
     "Archangel's Staff"
    ],
-   "whyItWorks": "Liandry's Anguish boosts Lillia 's tick rate via ability damage amp, CDR, and HP — full uptime upgrade. If you're mana-hungry, swap to Archangel's.",
+   "whyItWorks": "Liandry's Torment improves Lillia's damage ticks through the ability damage increase, cooldown reduction, and health. If mana is a problem, switch to Archangel's Staff.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -6023,7 +6023,7 @@
    "items": [
     "Rylai's Crystal Scepter"
    ],
-   "whyItWorks": "Lillia is a mage with naturally high MS — pair with Rylai's slow and you can open up 500+ MS gaps in fights, pushing Don't Blink near its 50% damage cap. Always build Rylai's — even a grazing skill triggers massive bonus damage.",
+   "whyItWorks": "Lillia already has high movement speed. Pair that with the Rylai's Crystal Scepter slow and she can open a movement speed gap of more than 500, which pushes Don't Blink near its 50% damage cap. Always build Rylai's Crystal Scepter. Even a glancing skillshot triggers the bonus damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -6051,7 +6051,7 @@
    "items": [
     "Heartsteel"
    ],
-   "whyItWorks": "Pair with Ethereal Weapon to stack Heartsteel fast, converting HP into damage and survivability. Joke build — DPS is weaker than sustained-damage routes; recommend if you like stacking HP.",
+   "whyItWorks": "Pair Ethereal Weapon with Heartsteel so Heartsteel stacks quickly and converts health into damage and survivability. This is a joke build. Its damage is lower than the sustained-damage routes. Take it if stacking health is the goal.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -6077,7 +6077,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive burn stacks multiple layers of Infernal Conduit.",
+   "whyItWorks": "Lillia's passive burn stacks multiple layers of Infernal Conduit.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -6105,7 +6105,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q, W, and E all count as spinning abilities.",
+   "whyItWorks": "Lillia's Q, W, and E all count as spinning abilities for Spin To Win.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -6133,7 +6133,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive, Q, and R all apply slows — consistent damage amp.",
+   "whyItWorks": "Lissandra's passive, Q, and R all apply slows, so Don't Blink's damage increase stays active.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -6179,7 +6179,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "For matchups where the entire enemy team is long-range poke — Hex-enhance W's damage and uptime to play the trading game. Off-meta — only use it when everyone's poking from range.",
+   "whyItWorks": "Use this when the entire enemy team is long-range poke. Hexes raise W's damage and uptime so Lucian can trade. It is off-meta. Use it only when everyone is poking from range.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -6205,7 +6205,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Clown College stealth gun build.",
+   "whyItWorks": "This is a Clown College stealth build for Lucian.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stealth",
@@ -6252,7 +6252,7 @@
     "Infinity Edge",
     "Serylda's Grudge"
    ],
-   "whyItWorks": "Use Jeweled Gauntlet so the ult crits; pair with Vulnerability and Infinity Edge for multiplicative damage — full ult clears the screen. Vulnerability, Jeweled Gauntlet, and IE multiply together. If the enemy has lots of mobility, build Serylda's for the slow to land more ult ticks.",
+   "whyItWorks": "Jeweled Gauntlet lets Lucian's ultimate critically strike. Pair it with Vulnerability and Infinity Edge so the damage multipliers stack. A full ultimate can clear the fight. If the enemy team has high mobility, build Serylda's Grudge so the slow helps more ultimate ticks land.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -6278,7 +6278,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stacks with Vulnerability. Ult touches someone and they're dead.",
+   "whyItWorks": "Jeweled Gauntlet stacks with Vulnerability. If the ultimate touches a target, that target dies.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -6306,7 +6306,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "On-hit CDR. Once you get Mystic Punch early, this build works.",
+   "whyItWorks": "Mystic Punch gives cooldown reduction on hit. Once Lucian gets it early, this build works.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -6352,7 +6352,7 @@
    "items": [
     "Navori Flickerblade"
    ],
-   "whyItWorks": "Lucian gets two autos per cast — Mystic Punch + Navori Quickblades + some CDR enables seamless EA kiting.",
+   "whyItWorks": "Lucian fires two auto attacks per cast. Mystic Punch, Navori Flickerblade, and some cooldown reduction let him kite with E and auto attacks without stopping.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -6378,7 +6378,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult benefits from Vulnerability. Insane damage.",
+   "whyItWorks": "Lucian's ultimate benefits from Vulnerability and deals very high damage.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -6430,7 +6430,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ethereal Weapon procs Lux 's passive — E into multiple enemies and you can detonate the passive mark on all of them.",
+   "whyItWorks": "Ethereal Weapon procs Lux's passive. Cast E into several enemies and the passive mark can detonate on all of them.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -6456,7 +6456,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Abilities directly trigger the passive.",
+   "whyItWorks": "Lux's abilities trigger the passive directly.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -6496,7 +6496,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "AP burst. Standard build, any of the listed runes work.",
+   "whyItWorks": "This is an ability power burst build. It is the standard build, and any of the listed rune pages work.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -6558,7 +6558,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pure AP is squishy and damage-light — go half-tank and stack CDR for faster passive procs. Use R to clear waves.",
+   "whyItWorks": "Pure ability power leaves Lux squishy and short on damage. Build half tank and stack cooldown reduction so the passive procs faster. Use R to clear waves.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -6628,7 +6628,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use hexes to slash R's CD. Take any R-CDR hex; Ultimate Revolution is even better.",
+   "whyItWorks": "Use hexes to cut Malphite's R cooldown. Any hex that reduces ultimate cooldown works. Ultimate Revolution is even better.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -6654,7 +6654,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Double nuke.",
+   "whyItWorks": "Ultimate Revolution lets Malphite cast the ultimate twice, which is two engages in a row.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -6682,7 +6682,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pair with physical-to-magic conversion and on-hit items for strong output.",
+   "whyItWorks": "Pair Ethereal Weapon with physical-to-magic conversion and on-hit items.",
    "sourceRating": "A",
    "sourceTags": [
     "Tech"
@@ -6710,7 +6710,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "E stacks multiple layers of Infernal Conduit.",
+   "whyItWorks": "Malzahar's E stacks multiple layers of Infernal Conduit.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -6738,7 +6738,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Maokai 's best augment. One auto = full health.",
+   "whyItWorks": "Circle of Death is Maokai's best augment. One auto attack can restore him to full health.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -6778,7 +6778,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q grants a shield stack per hit — multi-target Q = huge shield.",
+   "whyItWorks": "Maokai's Q grants a shield stack for each target hit. A multi-target Q creates a very large shield.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -6822,7 +6822,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Protein Shake gives huge sustain — combined with Maokai 's % HP regen passive, you never die.",
+   "whyItWorks": "Protein Shake gives Maokai a large amount of sustain. Combined with his percent health regeneration passive, he is extremely hard to kill.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Heal & Shield",
@@ -6848,7 +6848,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Meditation build. Pair with healing augments.",
+   "whyItWorks": "This is a meditation build. Pair Circle of Death with healing augments.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -6897,7 +6897,7 @@
     "Essence Reaver",
     "Navori Flickerblade"
    ],
-   "whyItWorks": "Mystic Punch + huge ability haste makes Q effectively zero-CD — infinite Q untargetable + dodging every attack. Threshold is usually 190 haste plus Mystic Punch; absolutely grab Essence Reaver or mana runs out fast.",
+   "whyItWorks": "Mystic Punch and high ability haste make Master Yi's Q effectively have no cooldown, so he can stay untargetable and dodge attacks. The usual threshold is 190 ability haste plus Mystic Punch. Take Essence Reaver, or he runs out of mana quickly.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -6939,7 +6939,7 @@
    "items": [
     "Navori Flickerblade"
    ],
-   "whyItWorks": "Pick this and enjoy. Q applies on-hit effects and every tick triggers Mystic Punch.",
+   "whyItWorks": "Master Yi's Q applies on-hit effects, and every tick triggers Mystic Punch.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -6981,7 +6981,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Land Q and W consistently and you can cast endlessly. W especially gives infinite CC.",
+   "whyItWorks": "Land Q and W consistently and Mel can keep casting. W is especially strong because the crowd control can continue.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -7033,7 +7033,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q's multi-hits all benefit from Vulnerability 's amp — damage is absurd.",
+   "whyItWorks": "Every hit of Mel's Q benefits from Vulnerability's damage increase.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -7079,7 +7079,7 @@
    "items": [
     "Stormsurge"
    ],
-   "whyItWorks": "Use Q for huge damage. Standard AP build, no heavy hex reliance; with Cruelty, build Stormsurge first.",
+   "whyItWorks": "Use Q for high damage. This is a standard ability power build and does not depend heavily on hexes. With Cruelty, build Stormsurge first.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7123,7 +7123,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "After picking Skilled Sniper, take a step back after casting E so it triggers — otherwise it won't proc.",
+   "whyItWorks": "After taking Skilled Sniper, step back after casting E so the augment triggers. Otherwise it does not proc.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7179,7 +7179,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W and E have very short CDs and Archmage chains them — W reduces E, E reduces W — full-screen bullet hell. Needs 200+ haste; pair with haste hexes.",
+   "whyItWorks": "Miss Fortune's W and E have very short cooldowns, and Archmage chains them: W reduces E, and E reduces W. The build needs more than 200 ability haste, so pair it with haste hexes.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7207,7 +7207,7 @@
    "items": [
     "Wooglet's Witchcap"
    ],
-   "whyItWorks": "Quest: Wooglet's Witchcap is huge on AP Miss Fortune. At high AP, E slow and base damage scale to extreme levels.",
+   "whyItWorks": "Quest: Wooglet's Witchcap is a large spike on ability power Miss Fortune. At high ability power, E's slow and base damage scale to extreme levels.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -7235,7 +7235,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "AP Miss Fortune with Skilled Sniper is stronger than AD.",
+   "whyItWorks": "Ability power Miss Fortune with Skilled Sniper is stronger than the attack damage version.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -7263,7 +7263,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Blade Waltz ult Wukong. CC the whole team!",
+   "whyItWorks": "Blade Waltz during Wukong's ultimate can crowd-control the whole enemy team.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong",
@@ -7292,7 +7292,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W heals based on shield amount, so Protein Shake applies twice. Pair with Circle of Death for one-shots.",
+   "whyItWorks": "Mordekaiser's W heals based on the shield amount, so Protein Shake applies twice. Pair it with Circle of Death.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -7326,7 +7326,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Be a useful person.",
+   "whyItWorks": "Ice Cold and Erosion turn Morgana into a reliable source of slows and damage for the team.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7352,7 +7352,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "CC a group or drop W for rapid Infernal Conduit stacking.",
+   "whyItWorks": "Crowd-control a group or cast W to stack Infernal Conduit quickly.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -7380,7 +7380,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Enemies stepping on W at max range still counts for the cooldown reduction.",
+   "whyItWorks": "Enemies who step on Morgana's W at maximum range still count for the cooldown reduction.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -7410,7 +7410,7 @@
    "items": [
     "Blade of The Ruined King"
    ],
-   "whyItWorks": "Q bleed and dogs each proc Ethereal Weapon. Pair with Blade of the Ruined King.",
+   "whyItWorks": "Naafiri's Q bleed and her packmates each proc Ethereal Weapon. Pair it with Blade of the Ruined King.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -7438,7 +7438,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q bleed and the dogs each stack Infernal Conduit. Q is basically off cooldown after landing.",
+   "whyItWorks": "Naafiri's Q bleed and her packmates each stack Infernal Conduit. Q is almost ready again as soon as it lands.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -7478,7 +7478,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q and R both proc Cruelty multiple times with their AoE.",
+   "whyItWorks": "Nami's Q and R both proc Cruelty multiple times because they hit an area.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7504,7 +7504,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pair with Cruelty. Don't even think about how strong it gets.",
+   "whyItWorks": "Pair Courage of the Colossus with Cruelty. The shield and the damage stack together.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -7532,7 +7532,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult lifts enemies up for a guaranteed Cruelty proc.",
+   "whyItWorks": "Neeko's ultimate lifts enemies and guarantees a Cruelty proc.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7558,7 +7558,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Same trick — disguise as minion, attack the flower for infinite stacks.",
+   "whyItWorks": "Use the same trick as the Tap Dancer build: disguise as a minion and attack the flower for stacks that do not stop.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -7586,7 +7586,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "On Butcher's Bridge, disguise as a minion and attack the energy flower. It can't die, so you stack forever.",
+   "whyItWorks": "On Butcher's Bridge, disguise as a minion and attack the energy flower. The flower cannot die, so Tap Dancer stacks without a limit.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -7652,7 +7652,7 @@
    "items": [
     "Rylai's Crystal Scepter"
    ],
-   "whyItWorks": "CoD Nunu can deal massive damage to enemies via huge minion-Q heals. Avoid Rylai's — once you build it, Q on enemies stops dealing damage.",
+   "whyItWorks": "Circle of Death lets Nunu deal heavy damage through the large heal from Q on minions. Avoid Rylai's Crystal Scepter. Once it is built, Q on enemies stops dealing that damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7680,7 +7680,7 @@
    "items": [
     "Rod of Ages"
    ],
-   "whyItWorks": "Q deals massive damage, but don't build Rod of Ages.",
+   "whyItWorks": "Nunu's Q deals heavy damage with Circle of Death. Do not build Rod of Ages.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -7720,7 +7720,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Build around Fey Magic + Ornn 's first R hit. Fey Magic procs Brittle 4 times on first ult — Brittle's 18% max-HP magic damage stacks four ways for 72% max HP, then magic pen + amp items finish the kill. Forge: ability haste > magic pen. At ~500 haste, Fey Magic is ~15s CD and ult is ~16s — every fight is a nuke. Build straight magic pen + damage amp.",
+   "whyItWorks": "Build around Fey Magic and the first hit of Ornn's R. Fey Magic procs Brittle 4 times on the first ultimate. Brittle deals 18% of max health as magic damage, and four procs add up to 72% of max health. Magic penetration and damage items finish the kill. In the forge, take ability haste before magic penetration. At about 500 ability haste, Fey Magic has about a 15 second cooldown and the ultimate has about a 16 second cooldown, so every fight can open with that burst. Build magic penetration and damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7746,7 +7746,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "With Fey Magic, Ornn 's first R cast applies Brittle multiple times. Huge damage.",
+   "whyItWorks": "With Fey Magic, the first cast of Ornn's R applies Brittle multiple times and deals heavy damage.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -7774,7 +7774,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R passive armor pen still works.",
+   "whyItWorks": "The armor penetration on Pantheon's R passive still works with Back To Basics.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -7808,7 +7808,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Red rage W triggers Ethereal Weapon — pair with Mystic Punch for infinite CC chains.",
+   "whyItWorks": "Pantheon's empowered W triggers Ethereal Weapon. Pair it with Mystic Punch to chain crowd control.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -7846,7 +7846,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "[Hard to scale] Pantheon 's W gets bonus health scaling — once you hit ~25,000 HP, W deals 100% max-HP physical damage. Forge: HP > AD. Weak early, scales into tank-heavy matchups; max-rank ult has innate 30% armor pen and his enhanced E grants armor/MR from health.",
+   "whyItWorks": "This build is hard to scale. Pantheon's W gains bonus damage from health. At about 25,000 health, W deals physical damage equal to 100% of max health. In the forge, take health before attack damage. The build is weak early and scales into tank-heavy games. A max-rank ultimate has 30% armor penetration, and his enhanced E grants armor and magic resist from health.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -7875,7 +7875,7 @@
     "Rabadon's Deathcap",
     "Riftmaker"
    ],
-   "whyItWorks": "Pair with Tank Engine to stack health, then finish with Deathcap and Riftmaker. One W does 100% max HP. Melts tanks.",
+   "whyItWorks": "Pair Quest: Steel Your Heart with Tank Engine to stack health, then finish Deathcap and Riftmaker. One W deals damage equal to 100% of max health and melts tanks.",
    "sourceRating": "A",
    "sourceTags": [
     "Tech",
@@ -7910,7 +7910,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pyke passive converts 14 HP into 1 AD; Goliath gives 35% HP and 15% AD, so 8 HP = 1 AD — late, 1000+ AD easy. R scales with both AD and lethality — full-HP squishies are in execute range.",
+   "whyItWorks": "Pyke's passive converts 14 health into 1 attack damage. Goliath gives 35% health and 15% attack damage, so the conversion becomes 8 health for 1 attack damage. Late in the game, 1000 or more attack damage is realistic. R scales with both attack damage and lethality, so full-health squishy targets fall into execute range.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -7954,7 +7954,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use Shrink Engine for huge haste + Slap Around 's Adaptive Force — perma QE CC stacking permanent AD. Open by searching Slap Around; with Triple-Stack Dragon synergy, 1000+ AD is easy and a single R deletes backliners.",
+   "whyItWorks": "Use Shrink Engine for a large amount of ability haste and Slap Around for adaptive force. Repeated Q and E crowd control stacks permanent attack damage. Look for Slap Around first. With the Triple-Stack Dragon synergy, 1000 or more attack damage is realistic, and one R deletes backline targets.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -8000,7 +8000,7 @@
    "items": [
     "Manamune"
    ],
-   "whyItWorks": "Stack the Archmage hex, then loop Qiyana W (resets Q + adds an element) with Archmage 's CDR returns for infinite QW combos. At 100+ ability haste it becomes a perfect cycle — endless dashes, stealth, or CC. Manamune is critical since infinite QW drains mana fast.",
+   "whyItWorks": "Stack the Archmage hex, then loop Qiyana's W, which resets Q and adds an element, with Archmage's cooldown refunds. At 100 or more ability haste the cycle holds: repeated dashes, stealth, or crowd control. Manamune is required because repeated Q and W casts drain mana quickly.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -8026,7 +8026,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Quinn E currently fully stacks Outlaw's Grit instantly (+60 resists), likely a bug-level interaction.",
+   "whyItWorks": "Quinn's E currently stacks Outlaw's Grit to full immediately, which grants 60 resists. The interaction looks stronger than intended.",
    "sourceRating": "A",
    "sourceTags": [
     "Bug"
@@ -8054,7 +8054,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pull enemies in with R, then lift with W for double Comet procs in a small radius — huge damage.",
+   "whyItWorks": "Pull enemies in with R, then lift them with W. That procs the comet twice in a small area and deals heavy damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -8080,7 +8080,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W reflect damage procs on-hit effects.",
+   "whyItWorks": "Rammus' W reflect damage procs on-hit effects.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong",
@@ -8109,7 +8109,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Right-click a target for an ultra-long-range knockup.",
+   "whyItWorks": "Right-click a target to knock them up from very long range.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -8137,7 +8137,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Right-click a target for an ultra-long-range knockup.",
+   "whyItWorks": "Right-click a target to knock them up from very long range.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -8165,7 +8165,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Right-click a target for an ultra-long-range knockup.",
+   "whyItWorks": "Right-click a target to knock them up from very long range.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -8193,7 +8193,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Courage of the Colossus shields stack. Easy thousands of shield in teamfights.",
+   "whyItWorks": "Courage of the Colossus shields stack. In teamfights the shield can reach several thousand.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8239,7 +8239,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Centered on Tank Engine + Cruelty. Rell 's hex pool is extra clean, and combining them gives extreme CC + huge sustained damage for 1v5 plays. With both hexes, Rell becomes a different champion.",
+   "whyItWorks": "This build is centered on Tank Engine and Cruelty. Rell's hex pool is unusually clean, and the two hexes together give heavy crowd control and sustained damage, enough to fight several enemies at once.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -8265,7 +8265,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Rell has tons of AoE CC and grouping. One CC instance hits multiple Cruelty procs on a single target.",
+   "whyItWorks": "Rell has a large amount of area crowd control. One crowd-control cast can land multiple Cruelty procs on a single target.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8293,7 +8293,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q triggers multiple Cruelty procs. Ult does too.",
+   "whyItWorks": "Renata Glasc's Q triggers multiple Cruelty procs, and her ultimate does too.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8345,7 +8345,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Renata's passive marks enemies; ally damage consumes the mark for % max-HP magic damage. At 600 AP, hits 14% max HP. Stack AP for damage and AS for marking frequency. Damage is attributed to Renata, so magic-pen forge works.",
+   "whyItWorks": "Renata's passive marks enemies. Ally damage consumes the mark and deals magic damage based on max health. At 600 ability power, the mark hits for 14% of max health. Stack ability power for damage and attack speed so marks land more often. The damage is credited to Renata, so magic penetration from the forge works.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -8371,7 +8371,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "One Q stacks at least 2 layers. Throw someone into allies for up to 6 stacks per Q. Pair with Cruelty and it's over.",
+   "whyItWorks": "One Q stacks at least 2 layers of Slap Around. Throwing an enemy into allies can stack up to 6 layers per Q. Pair it with Cruelty.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8399,7 +8399,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Abuses Circle of Death 's 5x damage bug on specific champions — Rengar 's normal and empowered W both trigger it for instant burst far above tooltip. Lean into trading HP since heal-on-hit ramps with damage taken; empowered W's CC immunity means short of one-shots, you'll heal up and execute full-HP squishies in moments.",
+   "whyItWorks": "On specific champions, Circle of Death deals 5 times its listed damage. Both Rengar's normal W and empowered W trigger it, so the burst is far above the tooltip. Trade health, because the heal on hit grows with damage taken. Empowered W grants crowd-control immunity, so unless he is killed outright he heals back up and can execute full-health squishy targets.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Healing Damage",
@@ -8425,7 +8425,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Increases passive leap range.",
+   "whyItWorks": "Scoped Weapons increases the range of Rengar's passive leap.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -8453,7 +8453,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Increases passive leap range.",
+   "whyItWorks": "Scopier Weapons increases the range of Rengar's passive leap.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -8481,7 +8481,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Increases passive leap range.",
+   "whyItWorks": "Scopiest Weapons increases the range of Rengar's passive leap.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -8509,7 +8509,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "In Danger Zone, Q and E proc the passive damage.",
+   "whyItWorks": "In the Danger Zone, Rumble's Q and E proc the passive damage through Ethereal Weapon.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -8558,7 +8558,7 @@
     "Infinity Edge",
     "Shadowflame"
    ],
-   "whyItWorks": "Rumble 's Q and R are extremely high-frequency DoTs. With Jeweled Gauntlet + Vulnerability + Infinity Edge + Shadowflame, each burn tick gets amplified 7.17x — annihilates even tanks. As an AP champion, Jeweled Gauntlet 's AP-to-crit ratio is excellent — late, you hit full crit without crit items.",
+   "whyItWorks": "Rumble's Q and R are very frequent damage-over-time effects. With Jeweled Gauntlet, Vulnerability, Infinity Edge, and Shadowflame, each burn tick is amplified 7.17 times, which is enough to kill tanks. Rumble is an ability power champion, and Jeweled Gauntlet's ability-power-to-crit conversion is strong. Late in the game he reaches full critical strike chance without building critical strike items.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -8586,7 +8586,7 @@
    "items": [
     "Shadowflame"
    ],
-   "whyItWorks": "Vulnerability + Shadowflame creates an 8x multiplicative damage amp with Prismatic.",
+   "whyItWorks": "Vulnerability and Shadowflame create an 8 times damage multiplier when Vulnerability is Prismatic.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8632,7 +8632,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ascended Ryze. Operation + luck = win.",
+   "whyItWorks": "This is the ascended Ryze Adapt build. It needs the right items and the needed hexes.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -8678,7 +8678,7 @@
    "items": [
     "Void Staff"
    ],
-   "whyItWorks": "Use Ryze 's passive AP-mana cross-scaling with specific items and hexes to loop mana/HP/AD conversions for infinite stat growth. Must take Adapt + Mind to Matter; Ryze lacks mobility, so don't sell boots without MS hexes; vs tanks build Void Staff; multiple Tear items stack slowly — pace your farm.",
+   "whyItWorks": "Use Ryze's passive, which ties ability power to mana, with specific items and hexes to loop mana, health, and attack damage into further stat growth. Adapt and Mind to Matter are required. Ryze has little mobility, so do not sell boots unless a movement speed hex replaces them. Against tanks, build Void Staff. Several Tear items stack slowly, so pace the farm.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -8704,7 +8704,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "ADAPt turns all of your bonus attack damage into ability power and raises your ability power by 15%. Ryze 's passive, Arcane Mastery, raises his maximum mana based on his ability power, and his spells deal extra damage based on his bonus mana. Pair it with Mind to Matter, which turns half of that maximum mana into bonus health.",
+   "whyItWorks": "ADAPt turns all bonus attack damage into ability power and raises ability power by 15%. Ryze's passive, Arcane Mastery, raises his maximum mana based on ability power, and his spells deal extra damage based on bonus mana. Pair it with Mind to Matter, which turns half of that maximum mana into bonus health.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8752,7 +8752,7 @@
    "items": [
     "Heartsteel"
    ],
-   "whyItWorks": "Smug emperor — stack Heartsteel to bait enemies.",
+   "whyItWorks": "Stack Heartsteel on this Goliath Ryze build and use the extra size and health to bait enemies.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -8796,7 +8796,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "100+ haste + Archmage = infinite Q.",
+   "whyItWorks": "With more than 100 ability haste and Archmage, Ryze can cast Q without a real cooldown.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -8822,7 +8822,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Mind to Matter gives bonus health equal to 50% of your maximum mana. Ryze 's passive, Arcane Mastery, raises his maximum mana based on his ability power, so the ability power you build also raises your health. With ADAPt as well, its extra 15% ability power pushes both higher.",
+   "whyItWorks": "Mind to Matter gives bonus health equal to 50% of maximum mana. Ryze's passive, Arcane Mastery, raises maximum mana based on ability power, so the ability power he builds also raises his health. With ADAPt as well, the extra 15% ability power raises both stats further.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8852,7 +8852,7 @@
    "items": [
     "Archangel's Staff"
    ],
-   "whyItWorks": "Overflow doubles your mana costs but raises your damage, healing and shielding by 10%, plus 0.5% for every 100 maximum mana, so stack maximum mana and watch your mana bar. Ryze 's passive, Arcane Mastery, raises his maximum mana based on his ability power, and his spells deal extra damage based on his bonus mana. Archangel's Staff fits both: it gives 600 mana and 70 ability power, and grows your maximum mana as your abilities land.",
+   "whyItWorks": "Overflow doubles mana costs but raises damage, healing, and shielding by 10%, plus 0.5% for every 100 maximum mana. Stack maximum mana and watch the mana bar. Ryze's passive, Arcane Mastery, raises maximum mana based on ability power, and his spells deal extra damage based on bonus mana. Archangel's Staff fits both: it gives 600 mana and 70 ability power, and it grows maximum mana as abilities land.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -8898,7 +8898,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Take hex, build item. Hex-heavy build — learn the candy trick.",
+   "whyItWorks": "Take the quest hex and build the required items. This version depends heavily on hexes.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -8929,7 +8929,7 @@
     "Wooglet's Witchcap",
     "Needlessly Large Rod"
    ],
-   "whyItWorks": "Quest: Wooglet's Witchcap gives you a Needlessly Large Rod at once; build Rabadon's Deathcap and Zhonya's Hourglass first to finish the quest. Once you own both, they convert into Wooglet's Witchcap, which raises your total ability power by 50% and can put you in Stasis for 2.5 seconds. Ryze 's passive, Arcane Mastery, raises his maximum mana based on his ability power, and his spells deal extra damage based on his bonus mana.",
+   "whyItWorks": "Quest: Wooglet's Witchcap gives a Needlessly Large Rod immediately. Build Rabadon's Deathcap and Zhonya's Hourglass first to finish the quest. Once both are owned, they convert into Wooglet's Witchcap, which raises total ability power by 50% and can grant Stasis for 2.5 seconds. Ryze's passive, Arcane Mastery, raises maximum mana based on ability power, and his spells deal extra damage based on bonus mana.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -8955,7 +8955,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Can cast R twice in quick succession for instant teleport.",
+   "whyItWorks": "Ryze can cast R twice in quick succession and teleport immediately.",
    "sourceRating": "C",
    "sourceTags": [
     "Fun"
@@ -8983,7 +8983,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Can cast Blade Waltz during ult.",
+   "whyItWorks": "Samira can cast Blade Waltz during her ultimate.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9011,7 +9011,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Go invisible during ult for full damage while untargetable.",
+   "whyItWorks": "Samira can turn invisible during her ultimate and deal the full damage while untargetable.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9042,7 +9042,7 @@
     "Death's Dance",
     "Bloodthirster"
    ],
-   "whyItWorks": "Insane damage. Build Bloodthirster and Death's Dance early for survivability.",
+   "whyItWorks": "Draw Your Sword gives Samira very high damage. Build Bloodthirster and Death's Dance early for survivability.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -9070,7 +9070,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q+E+auto instantly fills the style meter.",
+   "whyItWorks": "Q, E, and an auto attack fill Samira's style meter immediately.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -9098,7 +9098,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Attack range grows as passive stacks increase.",
+   "whyItWorks": "Senna's attack range grows as her passive stacks increase.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -9126,7 +9126,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "One auto = one passive stack.",
+   "whyItWorks": "One auto attack grants one passive stack.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9154,7 +9154,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q and W hitting enemies extract souls.",
+   "whyItWorks": "Senna's Q and W extract souls when they hit enemies.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -9184,7 +9184,7 @@
    "items": [
     "Runaan's Hurricane"
    ],
-   "whyItWorks": "As a ranged champ with Runaan's split shots, one auto stacks 3 layers of Master of Duality. High AP means Q damage and ally heals become absurd — you're a mobile fountain. Build Runaan's first to ramp stacks fast, then leverage range for stacking from safety.",
+   "whyItWorks": "Senna is ranged, and Runaan's Hurricane split shots let one auto attack stack 3 layers of Master of Duality. High ability power makes Q damage and ally heals very large. Build Runaan's Hurricane first to ramp stacks, then use the extra range to stack from safety.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -9224,7 +9224,7 @@
    "items": [
     "Statikk Shiv"
    ],
-   "whyItWorks": "New Statikk Shiv 's multi-procs. Weak early — pick stat-boosting hexes.",
+   "whyItWorks": "The new Statikk Shiv procs several times. The build is weak early, so pick hexes that raise stats.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -9250,7 +9250,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "AS-enchanter Senna — tanky and durable.",
+   "whyItWorks": "This is an attack-speed enchanter Senna build. She stays tanky and durable.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -9296,7 +9296,7 @@
    "items": [
     "Stormrazor"
    ],
-   "whyItWorks": "Three Scoped Weapons + Senna 's passive + Stormrazor → 1000+ auto range, screen-spanning autos.",
+   "whyItWorks": "Three Scoped Weapons augments, Senna's passive, and Stormrazor push auto attack range above 1000, far enough to hit across the screen.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Range",
@@ -9322,7 +9322,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Must-pick if offered. Passive stacks skyrocket.",
+   "whyItWorks": "Take Stackosaurus Rex if it is offered. Senna's passive stacks rise very quickly.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -9350,7 +9350,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "When shielded, W directly triggers the heal.",
+   "whyItWorks": "While Seraphine is shielded, W triggers the heal directly.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -9378,7 +9378,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "E rapidly stacks Slap Around.",
+   "whyItWorks": "Seraphine's E stacks Slap Around quickly.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9406,7 +9406,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Must-pick in strong games. The damage amp is insane.",
+   "whyItWorks": "Back To Basics is a must-pick when the game is going well. The damage increase is very large.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9434,7 +9434,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Go invisible, walk up, one-punch squishies.",
+   "whyItWorks": "Turn invisible, walk up, and punch a squishy target.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9462,7 +9462,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Essential for lethality ult Sett. Enemy tanks become your strongest weapon.",
+   "whyItWorks": "Jeweled Gauntlet is essential for a lethality ultimate Sett build. Enemy tanks become the strongest thing he can throw.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9490,7 +9490,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Solid damage and haste boost, but you lose R's safety. Compensate with Shadow Runner, Executioner, Guilty Pleasure, or Escape Plan.",
+   "whyItWorks": "Back To Basics gives solid damage and ability haste, but Shaco loses the safety of R. Make up for that with Shadow Runner, Executioner, Guilty Pleasure, or Escape Plan.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -9536,7 +9536,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use your W boxes' crowd control and damage to wear enemies down. Once Bread And Jam (W cooldown) and Eureka show up in your augment picks, the build is ready to play.",
+   "whyItWorks": "Use the crowd control and damage from W boxes to wear enemies down. Once Bread And Jam, which reduces the W cooldown, and Eureka both appear in the augment picks, the build is ready.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -9562,7 +9562,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Shaco 's best augment. More mobility plus backstab damage that stacks with his innate backstab. Double Q nearly one-shots backliners. Death explosion deals massive true damage. Strong early for picks and late for frontline.",
+   "whyItWorks": "Clown College is Shaco's best augment. It adds mobility and backstab damage that stacks with his own backstab. A double Q nearly one-shots backline targets. The death explosion deals heavy true damage. It is strong early for picks and late against the frontline.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -9590,7 +9590,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Without E active, autos slow enemies. Q + backstab first strike also triggers the slow. Great damage boost. Pair with Shadow Runner, Tailwind, etc. for more combos.",
+   "whyItWorks": "Without E active, Shaco's auto attacks slow enemies. Q and a backstab first strike also trigger the slow. The damage increase is strong. Pair it with Shadow Runner, Tailwind, or similar augments.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -9618,7 +9618,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R clone becomes huge. Easy to tell apart from the real one.",
+   "whyItWorks": "Shaco's R clone becomes huge, so it is easy to tell apart from the real Shaco.",
    "sourceRating": "B",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -9659,7 +9659,7 @@
     "Dusk and Dawn",
     "Wit's End"
    ],
-   "whyItWorks": "Core hex is Double Tap crit triggering on-hit. First item Wit's End, then Dusk and Dawn.",
+   "whyItWorks": "The core hex is Double Tap, which lets critical strikes trigger on-hit effects. Build Wit's End first, then Dusk and Dawn.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -9685,7 +9685,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use Ethereal Weapon — in dragon form, open W then Q for multi-hit damage. Stack HP, main Q for splash damage; clustered enemies = max damage.",
+   "whyItWorks": "Use Ethereal Weapon. In dragon form, open with W and then Q for multi-hit damage. Stack health and prioritize Q for the splash. Clustered enemies take the most damage.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -9729,7 +9729,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ultimate Awakening gives small abilities 300 haste — Shyvana spams E at extreme frequency.",
+   "whyItWorks": "Ultimate Awakening gives basic abilities 300 ability haste, so Shyvana can cast E extremely often.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -9767,7 +9767,7 @@
     "Liandry's Torment",
     "Endless Hunger"
    ],
-   "whyItWorks": "Get Ethereal Weapon before Tap Dancer — Tap Dancer first isn't great.",
+   "whyItWorks": "Take Ethereal Weapon before Tap Dancer. Taking Tap Dancer first is a weaker order.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -9807,7 +9807,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q stacks multiple layers of Infernal Conduit.",
+   "whyItWorks": "Singed's Q stacks multiple layers of Infernal Conduit.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -9841,7 +9841,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Shrink Engine or Infinite Recursion + any Stack Dragon bond + Colossus's Courage.",
+   "whyItWorks": "Take Shrink Engine or Infinite Recursion, any Stack Dragon bond, and Courage of the Colossus.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -9885,7 +9885,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Core: Goliath + Slap Around + Soul Eater + Infinite Recursion. Cheese a couple waves.",
+   "whyItWorks": "The core augments are Goliath, Slap Around, Soul Eater, and Infinite Recursion. Use the early waves to set the build up.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -9929,7 +9929,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Sion 's fully-charged Q hits like a truck; pair with damage hexes for absurd burst. Only try this when the enemy lacks reliable CC.",
+   "whyItWorks": "A fully charged Sion Q hits extremely hard. Pair it with damage hexes for a large burst. Try this only when the enemy team lacks reliable crowd control.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -9955,7 +9955,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Sion 's R code conflicts with Ultimate Revolution: after casting R, he's CC-immune for the rest of that life — even his zombie state stays immune. Pair with crit items and dive freely. Cast R early to lock in the permanent CC-immunity buff, then go ham.",
+   "whyItWorks": "Sion's R interacts badly with Ultimate Revolution. After he casts R, he stays immune to crowd control for the rest of that life, including zombie form. Pair the build with critical strike items and dive freely. Cast R early to lock in the crowd-control immunity.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -9987,7 +9987,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use QW to clear waves, E to block CC for teammates, R for team MS.",
+   "whyItWorks": "Use Q and W to clear waves, E to block crowd control for teammates, and R for team movement speed.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -10013,7 +10013,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W bounces trigger Skilled Sniper.",
+   "whyItWorks": "Sivir's W bounces trigger Skilled Sniper.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -10041,7 +10041,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Casting R while Blade Waltz is active drags the target with you.",
+   "whyItWorks": "Casting R while Blade Waltz is active drags the target along.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -10084,7 +10084,7 @@
     "Infinity Edge",
     "Essence Reaver"
    ],
-   "whyItWorks": "Based on S16 crit changes — Smolder 's Q gains crit chance and crit damage. Build around Essence Reaver + Infinity Edge for huge % damage late. Currently weak early, so farm to 225 stacks safely; pick up defense if needed; with Jeweled Gauntlet etc., quality jumps massively.",
+   "whyItWorks": "After the Season 16 critical strike changes, Smolder's Q gains critical strike chance and critical strike damage. Build around Essence Reaver and Infinity Edge for high percent damage late. The build is weak early, so farm safely to 225 stacks and take defensive items if needed. With Jeweled Gauntlet and similar augments, the damage jumps sharply.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -10110,7 +10110,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q itself doesn't crit, but crit chance gives a percent damage bonus. With Jeweled Gauntlet, damage goes through the roof.",
+   "whyItWorks": "Smolder's Q does not critically strike on its own, but critical strike chance grants a percent damage bonus. With Jeweled Gauntlet, that damage becomes very high.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -10156,7 +10156,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q is AoE — each enemy hit reduces CD, so once Mystic Punch lands you have infinite Q.",
+   "whyItWorks": "Smolder's Q hits an area. Each enemy hit reduces the cooldown, so once Mystic Punch is taken he can cast Q repeatedly.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -10182,7 +10182,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Increases Q range.",
+   "whyItWorks": "Scoped Weapons increases Smolder's Q range.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -10210,7 +10210,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Increases Q range.",
+   "whyItWorks": "Scopier Weapons increases Smolder's Q range.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -10238,7 +10238,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Increases Q range.",
+   "whyItWorks": "Scopiest Weapons increases Smolder's Q range.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -10272,7 +10272,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Just stack damage — with enough stats, even Sona QA deletes targets.",
+   "whyItWorks": "Stack damage. With enough stats, even Sona's Q and auto attack delete targets.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -10304,7 +10304,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Heal then poison-shockwave for the win. Stack heal first; with Protein Shake, swap to tanky.",
+   "whyItWorks": "Heal first, then use the poison shockwave. Stack healing early. Once Protein Shake is taken, switch to tank items.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Heal & Shield",
@@ -10345,7 +10345,7 @@
     "Jak'Sho, The Protean",
     "Moonstone Renewer"
    ],
-   "whyItWorks": "Support uses Moonstone + Protein Shake multiplicatively for 3.5x healing. Even a squishy enchanter outputs absurd heals when stacked with double-resist items like Jaksho.",
+   "whyItWorks": "Moonstone Renewer and Protein Shake multiply together for 3.5 times healing. Even a squishy enchanter heals for a very large amount when that is stacked with dual-resist items such as Jak'Sho, The Protean.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Heal & Shield",
@@ -10371,7 +10371,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Same idea — triggers Cruelty twice.",
+   "whyItWorks": "Swain triggers Cruelty twice with the same grouping pattern.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -10399,7 +10399,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "E root stacks one layer, then the pull stacks another.",
+   "whyItWorks": "Swain's E root stacks one layer of Slap Around, and the pull stacks another.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -10427,7 +10427,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W and E proc the bonus. If you steal a dash ultimate, R also procs it afterwards.",
+   "whyItWorks": "Sylas' W and E proc the Dashing bonus. If he steals a dash ultimate, R procs it afterward as well.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -10455,7 +10455,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Same idea as Marksmage.",
+   "whyItWorks": "Final Form works on Sylas the same way Marksmage does.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -10483,7 +10483,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Sylas 's auto is AoE — multi-target procs Juiced multiple times.",
+   "whyItWorks": "Sylas' auto attack hits an area, so hitting several targets procs Juiced multiple times.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -10509,7 +10509,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "More units in passive range means more bonus damage on the main target.",
+   "whyItWorks": "More units in Sylas' passive range means more bonus damage on the main target.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -10537,7 +10537,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Sylas 's post-cast empowered auto carries 125% AS, converted by Purist + Caster to 81 haste. Pace your auto chain to keep passive stacks up and you maintain 200+ haste permanently. Don't burn through all passive stacks at once — keep haste high.",
+   "whyItWorks": "Sylas' empowered auto attack after a cast carries 125% attack speed, which Purist Caster converts into 81 ability haste. Pace the auto attack chain so passive stacks stay up, and he holds more than 200 ability haste. Do not spend every passive stack at once.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -10563,7 +10563,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R steal triggers it, then casting the stolen R triggers it again.",
+   "whyItWorks": "Stealing an ultimate triggers Ultimate Awakening, and casting the stolen ultimate triggers it again.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -10591,7 +10591,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pairs with E for massive AoE CC into double Cruelty proc. Truly disgusting.",
+   "whyItWorks": "Pair Cruelty with Syndra's E. The area crowd control lands a double Cruelty proc.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -10637,7 +10637,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Forge: max crit damage to cap.",
+   "whyItWorks": "In the forge, take critical strike damage until it is capped.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -10693,7 +10693,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Syndra 's QE triggers Slap Around twice; hitting multiple enemies stacks it extra fast.",
+   "whyItWorks": "Syndra's Q and E trigger Slap Around twice. Hitting several enemies stacks it even faster.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -10721,7 +10721,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "With Dusk and Dawn, a single Q stacks all 3 passive layers.",
+   "whyItWorks": "With Dusk and Dawn, a single Q stacks all 3 layers of Tahm Kench's passive.",
    "sourceRating": "C",
    "sourceTags": [
     "Tech",
@@ -10770,7 +10770,7 @@
    "items": [
     "Heartsteel"
    ],
-   "whyItWorks": "For Mejai's stack lineups — Heartsteel + Goliath/ Tank Engine makes tongue reach across the screen, Q chunks stack-snipers half HP. Since stacks are plentiful, don't aggressively stack HP — Heartsteel is just for size.",
+   "whyItWorks": "This build is for games where Mejai's Soulstealer stacks are available. Heartsteel with Goliath or Tank Engine makes Tahm Kench's tongue reach across the screen, and Q takes a large chunk of health from champions who are stacking. Stacks are plentiful, so do not force extra health. Heartsteel is mainly for the size increase.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -10805,7 +10805,7 @@
     "Overlord's Bloodmail",
     "Riftmaker"
    ],
-   "whyItWorks": "Use Mayhem's infinite HP stacking with Rift Maker to convert HP into AP; with Adapt enabled, Overlord's Bloodmail works too.",
+   "whyItWorks": "Use ARAM Mayhem's health stacking with Riftmaker to convert health into ability power. With Adapt enabled, Overlord's Bloodmail works as well.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -10831,7 +10831,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto-procs the passive, but ult hitting someone breaks stealth. Double-edged.",
+   "whyItWorks": "Ethereal Weapon automatically procs Talon's passive, but the ultimate hitting someone breaks stealth. The interaction cuts both ways.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -10871,7 +10871,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "With Transmute Chaos compensation mechanic — system gives 70 Dark Harvest stacks, W deletes half-HP enemies. Without it, stack Dice bond and forge armor pen. Learn the WQRA full combo; otherwise W brushes for 2-stage QA. Shadow Assault QER all get MS.",
+   "whyItWorks": "Transmute: Chaos has a compensation mechanic that grants 70 Dark Harvest stacks, and W then deletes enemies who are at half health. Without that compensation, stack the Dice bond and take armor penetration in the forge. Learn the full W, Q, R, auto combo. Otherwise, W from brush for a two-stage Q and auto. Shadow Assault, Q, E, and R all grant movement speed.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -10921,7 +10921,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stack CDR and plant shrooms everywhere.",
+   "whyItWorks": "Stack cooldown reduction and plant mushrooms across the map.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -10947,7 +10947,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Marksmage is a reliable power spike for AP Teemo, strengthening both autos and poke patterns.",
+   "whyItWorks": "Marksmage is a reliable power spike for ability power Teemo. It strengthens both auto attacks and poke.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -10989,7 +10989,7 @@
    "items": [
     "Runaan's Hurricane"
    ],
-   "whyItWorks": "Runaan's + Mystic Punch — one auto reduces all CDs by 3.75s — basically infinite blind via Q.",
+   "whyItWorks": "With Runaan's Hurricane and Mystic Punch, one auto attack reduces every cooldown by 3.75 seconds, so Teemo can keep Q's blind available.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -11027,7 +11027,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Triple-Stack Dragon perma-stacks Thresh passive — great vs melee comps; easy 500 armor.",
+   "whyItWorks": "The Triple-Stack Dragon bond keeps stacking Thresh's passive. It is strong against melee teams, and 500 armor is realistic.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -11053,7 +11053,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive bonus attack range still works even with Draw Your Sword.",
+   "whyItWorks": "Tristana's passive bonus attack range still works with Draw Your Sword.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -11125,7 +11125,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stack CDR to the limit and spam pillars with main-E for max meme value.",
+   "whyItWorks": "Stack cooldown reduction as high as it goes and keep casting pillars with E. This build is for fun.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -11169,7 +11169,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "I'm a marksman. Save W for kill secures, fast item stacking.",
+   "whyItWorks": "Play Trundle as a marksman. Save W to secure kills, and stack items quickly.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11213,7 +11213,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Save W for kill secures, fast item stacking. I'm a marksman — chomp from range.",
+   "whyItWorks": "Save W to secure kills and stack items quickly. Play as a marksman and bite from range.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11239,7 +11239,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pillar displacement counts for the cooldown reduction.",
+   "whyItWorks": "Moving an enemy with the pillar counts for Skilled Sniper's cooldown reduction.",
    "sourceRating": "C",
    "sourceTags": [
     "Fun"
@@ -11285,7 +11285,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult build. R build.",
+   "whyItWorks": "This Slap Around build is built around Trundle's ultimate.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11353,7 +11353,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R deals % magic damage — level 3 base is 30%, +16% at 800 AP, and 3500 AP hits 100% max HP.",
+   "whyItWorks": "Trundle's R deals percent magic damage. At rank 3 the base is 30%. At 800 ability power it adds 16%, and at 3500 ability power it reaches 100% of max health.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11397,7 +11397,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Cut R CD. Just go.",
+   "whyItWorks": "Cut the cooldown on Tryndamere's R and commit to fights.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11426,7 +11426,7 @@
     "Nashor's Tooth",
     "Guinsoo's Rageblade"
    ],
-   "whyItWorks": "Q heals scale with AP. Build Guinsoo's + Nashor's then full tank. One Q heals to full — disgusting.",
+   "whyItWorks": "Tryndamere's Q heal scales with ability power. Build Guinsoo's Rageblade and Nashor's Tooth, then full tank. One Q can heal him to full.",
    "sourceRating": "A",
    "sourceTags": [
     "Tech"
@@ -11484,7 +11484,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Short range gets him kited — Scoped Weapons is mandatory.",
+   "whyItWorks": "Tryndamere's short range lets enemies kite him. Scopier Weapons, or the Scoped Weapons line, is required.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Range",
@@ -11528,7 +11528,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Best Scope ADC.",
+   "whyItWorks": "Ultimate Revolution is the core of this Tryndamere build. The source calls it the best Scoped Weapons marksman setup.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11554,7 +11554,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Basic attacks during Twitch 's ult (R) also polymorph enemies, and a polymorphed enemy can't attack back.",
+   "whyItWorks": "Basic attacks during Twitch's R also polymorph enemies, and a polymorphed enemy cannot attack back.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -11597,7 +11597,7 @@
     "Liandry's Torment",
     "Rylai's Crystal Scepter"
    ],
-   "whyItWorks": "AP build amps Twitch 's passive true damage and E burst; W's huge slow locks enemies down. Slows don't stack — no Rylai's. Twitch 's passive can't proc Liandry's or Ethereal Weapon — don't pick those.",
+   "whyItWorks": "An ability power build increases Twitch's passive true damage and E burst, and W's large slow holds enemies in place. Slows do not stack, so skip Rylai's Crystal Scepter. Twitch's passive cannot proc Liandry's Torment or Ethereal Weapon, so do not take those.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -11623,7 +11623,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Marksmage is a reliable pick on AP Twitch: your basic attacks gain bonus damage from AP, so you deal more damage over a long fight and finish off low-health enemies more easily.",
+   "whyItWorks": "Marksmage is a reliable pick on ability power Twitch. Basic attacks gain bonus damage from ability power, so he deals more damage over a long fight and finishes low-health enemies more easily.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -11671,7 +11671,7 @@
    "items": [
     "Black Cleaver"
    ],
-   "whyItWorks": "For backline picks — Black Cleaver opener.",
+   "whyItWorks": "This build is for picking off the backline. Open with Black Cleaver.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11717,7 +11717,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Vs tanks, always take Transmute Chaos — snowball in for first-attack one-shot, gold for forge upgrade. Dusk and Dawn lets one auto play two.",
+   "whyItWorks": "Against tanks, always take Transmute: Chaos. Snowball in for a first-attack kill, and spend gold on a forge upgrade. Dusk and Dawn lets one auto attack count as two.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -11785,7 +11785,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Udyr 's awakened R deals max-HP magic damage — stack AP and melt enemies with % damage. Drop awakened R right in the pile.",
+   "whyItWorks": "Udyr's awakened R deals magic damage based on max health. Stack ability power and drop awakened R in the middle of the enemy group.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11811,7 +11811,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Auto-triggers R's bonus damage on the next two autos.",
+   "whyItWorks": "Ethereal Weapon triggers the bonus damage from Udyr's R on the next two auto attacks.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -11839,7 +11839,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q and R proc it.",
+   "whyItWorks": "Udyr's Q and R proc Jeweled Gauntlet.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -11879,7 +11879,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Stack HP and convert to damage via items — both tanky and % damage. Classic tank matchup: you're a tank, I'm a tank, but I have % damage.",
+   "whyItWorks": "Stack health and convert it into damage with items. The build is tanky and still deals percent health damage, which matters in tank matchups.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -11905,7 +11905,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "AD Q build. Just claw away.",
+   "whyItWorks": "This is an attack damage Q build. Keep attacking with awakened Q.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -11933,7 +11933,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "One press pops all 4 passive legs. Massive damage.",
+   "whyItWorks": "One Blade Waltz pops all 4 of Urgot's passive legs and deals heavy damage.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -11973,7 +11973,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Damage maxed — one leg one kid.",
+   "whyItWorks": "Draw Your Sword pushes Urgot's damage to the point where one leg shot can kill a squishy target.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -12017,7 +12017,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Just roam. No tricks, just go.",
+   "whyItWorks": "Roam and fight. The build does not depend on a special trick.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -12063,7 +12063,7 @@
    "items": [
     "Runaan's Hurricane"
    ],
-   "whyItWorks": "Master of Duality + Adapt — W's AP scaling enables tank deletes; high AS pairs perfectly with Marksmage stacks, with double-pen Lethal Tempo bonus. Autos benefit from Marksmage 's AP scaling; build Runaan's for fast MoD stacks. W passive's AP-scaling on-hit also scales with this build's AS.",
+   "whyItWorks": "Master of Duality and Adapt let Varus' W ability power scaling delete tanks. High attack speed pairs with Marksmage stacks, and Lethal Tempo adds penetration. Auto attacks benefit from Marksmage's ability power scaling. Build Runaan's Hurricane to stack Master of Duality quickly. The W passive's ability power on-hit also scales with this attack speed.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -12109,7 +12109,7 @@
    "items": [
     "Nashor's Tooth"
    ],
-   "whyItWorks": "Varus W stacks up to 3 layers of passive on enemies for max-HP magic damage — at ~600 AP, 3 stacks = 100% HP magic damage. Need magic pen. Max W, level E and Q evenly with priority on E. Forge: magic pen > AD (w/ Adapt) > AP > MS. Ethereal Weapon + Nashor's lets ability damage proc passive twice. Weave autos: aq, aw, ar, wq. W detonation damage scales with Q charge time (up to +50%). W active adds bonus damage — max damage = R, W, max-charge Q to detonate 3 stacks.",
+   "whyItWorks": "Varus' W stacks up to 3 layers on enemies and deals magic damage based on max health. At about 600 ability power, 3 stacks deal 100% of max health. Magic penetration is required. Max W, level E and Q evenly, and prioritize E. In the forge, take magic penetration first, then attack damage if Adapt is active, then ability power, then movement speed. Ethereal Weapon and Nashor's Tooth let ability damage proc the passive twice. Weave auto attacks as auto-Q, auto-W, auto-R, then W-Q. W detonation damage scales with Q charge time, up to 50% more. W's active adds bonus damage. The highest damage order is R, then W, then a fully charged Q to detonate 3 stacks.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -12141,7 +12141,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Take The Boom and the Bass to kite with Vayne: Tumble, land the next attack, then use the speed burst to reposition. Bread And Butter gives Q Ability Haste so you can repeat it more often.",
+   "whyItWorks": "Take The Boom and the Bass to kite with Vayne: Tumble, land the next attack, then use the speed burst to reposition. Bread And Butter gives Q ability haste so the pattern can repeat more often.",
    "sourceRating": "B",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -12167,7 +12167,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Cruise control. Jeweled Gauntlet lets Double Tap work like Ethereal Weapon. Silver: Typhoon, Escape Plan. Gold: Conditioning, Lightning Strike, Vampirism. Prismatic: Dual Wield, Tap Dancer, Master of Duality.",
+   "whyItWorks": "This is a steady Double Tap Vayne build. Jeweled Gauntlet lets Double Tap work like Ethereal Weapon. Silver picks: Typhoon and Escape Plan. Gold picks: Conditioning, Lightning Strike, and Vampirism. Prismatic picks: Dual Wield, Tap Dancer, and Master of Duality.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Crit Spells",
@@ -12193,7 +12193,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Rapid three-ring procs.",
+   "whyItWorks": "Dual Wield procs Vayne's three-hit silver bolts quickly.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -12223,7 +12223,7 @@
    "items": [
     "Dusk and Dawn"
    ],
-   "whyItWorks": "Q+E stacks W passive. With Dusk and Dawn, a single Q procs the third hit.",
+   "whyItWorks": "Q and E stack Vayne's W passive. With Dusk and Dawn, a single Q procs the third hit.",
    "sourceRating": "B",
    "sourceTags": [
     "Tech"
@@ -12263,7 +12263,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Burst build for long-range enemy comps — focus instant high physical damage. Best for poke-vs-poke matchups; pick crit-related hexes.",
+   "whyItWorks": "This is a burst build for enemy teams that fight from long range. Focus on instant physical damage. It is best in poke matchups. Pick hexes related to critical strike.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -12289,7 +12289,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pairs with passive for massive AP and ability haste.",
+   "whyItWorks": "Eureka pairs with Veigar's passive for a large amount of ability power and ability haste.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -12335,7 +12335,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Once CDR is high, infinite E permanently jails enemies.",
+   "whyItWorks": "Once cooldown reduction is high, Veigar can cast E repeatedly and keep enemies trapped.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -12379,7 +12379,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Weave autos between abilities — no more downtime.",
+   "whyItWorks": "Weave auto attacks between abilities so Veigar is not waiting on cooldowns.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -12423,7 +12423,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Phenomenal Evil + Veigar passive + Shrink Engine — rapid AP stacking and damage.",
+   "whyItWorks": "Phenomenal Evil, Veigar's passive, and Shrink Engine stack ability power and damage quickly.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -12449,7 +12449,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult + Blade Waltz sends everyone flying.",
+   "whyItWorks": "Vi's ultimate with Blade Waltz knocks the whole group into the air.",
    "sourceRating": "S",
    "sourceTags": [
     "Tech"
@@ -12477,7 +12477,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q and R can't crit normally, but crit chance gives percent bonus damage. With Jeweled Gauntlet, damage is absurd.",
+   "whyItWorks": "Viego's Q and R cannot critically strike on their own, but critical strike chance grants a percent damage bonus. With Jeweled Gauntlet, that damage becomes very high.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -12528,7 +12528,7 @@
     "Heartsteel",
     "Riftmaker"
    ],
-   "whyItWorks": "Stack Heartsteel for infinite HP growth, then convert via Overlord's Bloodmail, Riftmaker, and Vlad's passive into AD and AP, paired with Adapt and Tank Engine for explosive stats — late, AP easily hits 10000. Requires Adapt + Heartsteel — don't play without them. Once online, with Bloodmail and Rabadon's, two empowered Q's delete a 10k-HP Mundo.",
+   "whyItWorks": "Stack Heartsteel for health, then convert that health through Overlord's Bloodmail, Riftmaker, and Vladimir's passive into attack damage and ability power. Adapt and Tank Engine push the stats further. Late in the game, ability power can reach 10000. Adapt and Heartsteel are required. Once the build is online, with Bloodmail and Rabadon's Deathcap, two empowered Q casts delete a Mundo with 10,000 health.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -12554,7 +12554,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pair with Infernal Conduit. Get W to 160 ability haste and you can W infinitely.",
+   "whyItWorks": "Pair Bread And Jam with Infernal Conduit. At 160 ability haste on W, Vladimir can cast W repeatedly.",
    "sourceRating": "A",
    "sourceTags": [
     "Fun"
@@ -12590,7 +12590,7 @@
    "items": [
     "Riftmaker"
    ],
-   "whyItWorks": "Vlad's Q and R heals each proc 5x Circle of Death damage — late-game team-wipe nukes. Do NOT build Rift Maker — its omnivamp interaction overrides Q's heal, killing the trigger.",
+   "whyItWorks": "Vladimir's Q and R heals each proc Circle of Death at 5 times damage, which can wipe a team late in the game. Do not build Riftmaker. Its omnivamp overrides the Q heal and stops the trigger.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Healing Damage",
@@ -12622,7 +12622,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ethereal Weapon keyboard-mash to proc Mystic Punch — autopilot. Take it if offered.",
+   "whyItWorks": "Ethereal Weapon procs often enough that Mystic Punch keeps refreshing. Take the pair if it is offered.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -12669,7 +12669,7 @@
     "Heartsteel",
     "Riftmaker"
    ],
-   "whyItWorks": "Convert HP to AP via Adapt + Riftmaker for a closed loop — more HP = more AP. Goliath, Dropkick, Eureka all work — Adapt is core; Heartsteel and Tank Engine are bonuses.",
+   "whyItWorks": "Convert health into ability power with Adapt and Riftmaker, so more health means more ability power. Goliath, Dropkick, and Eureka all work. Adapt is the core. Heartsteel and Tank Engine are bonuses.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -12716,7 +12716,7 @@
     "Blasting Wand",
     "Lost Chapter"
    ],
-   "whyItWorks": "Use Infernal Conduit 's CDR refund — stack 160+ haste with runes/items, and W on 2+ enemies refreshes seamlessly = infinite W. W must hit at least 2 enemies for the loop; early on, stack basic haste via Lost Chapter and Blasting Wand.",
+   "whyItWorks": "Use Infernal Conduit's cooldown refund. Stack 160 or more ability haste from runes and items. If W hits 2 or more enemies, it refreshes and can be cast again. Early on, build basic ability haste with Lost Chapter and Blasting Wand.",
    "sourceRating": "S+",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -12742,7 +12742,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "A must-have for Vladimir when you fight by diving through enemies in your W pool again and again.",
+   "whyItWorks": "Infernal Conduit is a must-have when Vladimir fights by diving through enemies in his W pool again and again.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -12770,7 +12770,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Convert attack speed to CDR.",
+   "whyItWorks": "Purist Caster converts Vladimir's attack speed into cooldown reduction.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -12796,7 +12796,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pair with Infernal Conduit. Get W to 160 ability haste and you can W infinitely.",
+   "whyItWorks": "Pair Recursion with Infernal Conduit. At 160 ability haste on W, Vladimir can cast W repeatedly.",
    "sourceRating": "A",
    "sourceTags": [
     "Fun"
@@ -12842,7 +12842,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Snowball in, delete.",
+   "whyItWorks": "Snowball into the enemy team and delete a target.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -12874,7 +12874,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q and W both register as on-attack effects, so Master of Duality stacks fast — passive converts AP into attack speed, snowballing harder the longer the fight runs. Forge: lethality > MS > resists > HP.",
+   "whyItWorks": "Volibear's Q and W both count as on-attack effects, so Master of Duality stacks quickly. The passive converts ability power into attack speed, and the build grows stronger the longer the fight lasts. In the forge, take lethality first, then movement speed, then resists, then health.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -12914,7 +12914,7 @@
    "items": [
     "Navori Flickerblade"
    ],
-   "whyItWorks": "Mystic Punch slashes ability cooldowns hard — pair with Navori Quickblades for effective infinite cast.",
+   "whyItWorks": "Mystic Punch cuts Volibear's cooldowns sharply. Pair it with Navori Flickerblade so he can keep casting.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -12958,7 +12958,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Warwick 's auto and Q heals both proc 5x Circle of Death; Q has 100% AP scaling + % damage. Cast Q at half HP for max heal = max CoD damage.",
+   "whyItWorks": "Warwick's auto attack heals and Q heals both proc Circle of Death at 5 times damage. Q has 100% ability power scaling and percent damage. Cast Q at half health so the heal, and therefore the Circle of Death damage, is largest.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Healing Damage",
@@ -13002,7 +13002,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Immortal AP Xin Zhao.",
+   "whyItWorks": "This is an ability power Xin Zhao build that is extremely hard to kill.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -13052,7 +13052,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Xin is a physical bruiser, so Master of Duality 's AD isn't wasted, plus his E, R, and passive heal scale heavily with AP. Stacking MoD gives huge AP, making heals absurd, and with tank items you sustain forever as long as you don't get one-shot. Stay alive and keep stacking via autos and abilities.",
+   "whyItWorks": "Xin Zhao is a physical bruiser, so Master of Duality's attack damage is not wasted. His E, R, and passive heal also scale heavily with ability power. Stacking Master of Duality gives a large amount of ability power, which makes the heals very large. With tank items he can sustain through a fight as long as he is not killed outright. Stay alive and keep stacking with auto attacks and abilities.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -13080,7 +13080,7 @@
    "items": [
     "Guinsoo's Rageblade"
    ],
-   "whyItWorks": "Build Guinsoo's then full tank. Passive scales with AP for healing.",
+   "whyItWorks": "Build Guinsoo's Rageblade, then full tank. Xin Zhao's passive scales with ability power for healing.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -13126,7 +13126,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "AP bounce-back Xin Zhao. Main E, sub Q. Prioritize AS and AP, runes prefer on-hit.",
+   "whyItWorks": "This is an ability power Xin Zhao build that bounces back into fights. Prioritize E, then Q. Prioritize attack speed and ability power, and prefer on-hit runes.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -13152,7 +13152,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use The Boom and the Bass to reward attacks after abilities. The creator recommends weaving basic attacks between Yasuo 's dashes instead of using E repeatedly without a follow-up hit.",
+   "whyItWorks": "Use The Boom and the Bass to reward attacks after abilities. The creator recommends weaving basic attacks between Yasuo's dashes instead of using E repeatedly without a follow-up hit.",
    "sourceRating": "B",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -13186,7 +13186,7 @@
    "items": [
     "Blade of The Ruined King"
    ],
-   "whyItWorks": "Colossus's Courage + Critical Healing. Always Ruined King; with the wind, stack shields and engage.",
+   "whyItWorks": "Take Courage of the Colossus and Critical Healing. Always build Blade of the Ruined King. Stack shields and engage.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -13245,7 +13245,7 @@
     "Blade of The Ruined King",
     "Death's Dance"
    ],
-   "whyItWorks": "Doubles crit chance via passive — Ruined King alone takes you near max crit. Yasuo 's high-frequency Q and E refresh shields constantly, while Death's Dance bleed makes him both tanky and bursty.",
+   "whyItWorks": "Yasuo's passive doubles critical strike chance, so Blade of the Ruined King alone gets him near maximum critical strike chance. His frequent Q and E casts refresh shields, and Death's Dance bleed makes him both tanky and able to burst.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -13271,7 +13271,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "More movement speed means faster E dashes.",
+   "whyItWorks": "More movement speed makes Yasuo's E dashes faster.",
    "sourceRating": "B",
    "sourceTags": [
     "Fun"
@@ -13299,7 +13299,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pair with crit and watch everyone go silent.",
+   "whyItWorks": "Pair Swift and Safe with critical strike. The extra safety lets Yasuo keep fighting.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -13348,7 +13348,7 @@
     "Blade of The Ruined King",
     "Death's Dance"
    ],
-   "whyItWorks": "Doubles crit chance via passive — Ruined King alone takes you near full crit. Yone 's high-frequency Q refreshes his shield while Death's Dance bleed makes him both tanky and bursty.",
+   "whyItWorks": "Yone's passive doubles critical strike chance, so Blade of the Ruined King alone gets him near full critical strike chance. His frequent Q casts refresh his shield, and Death's Dance bleed makes him both tanky and able to burst.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -13374,7 +13374,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Pair with crit. Built-in crit scaling plus frequent ability casts = easy full crit. Every ability gives a shield, which then gets amplified, plus bonus healing.",
+   "whyItWorks": "Pair Critical Healing with critical strike. Yone already scales with critical strike and casts often, so full critical strike chance is easy to reach. Every ability grants a shield, Critical Healing amplifies that shield, and the build adds healing.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -13402,7 +13402,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ghouls each trigger Ethereal Weapon on attack.",
+   "whyItWorks": "Each of Yorick's ghouls triggers Ethereal Weapon when it attacks.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -13450,7 +13450,7 @@
    "items": [
     "Runaan's Hurricane"
    ],
-   "whyItWorks": "Runaan's plus Q stacks Master of Duality quickly; passive deals bonus magic damage with AP scaling on crit, scaling harder every fight.",
+   "whyItWorks": "Runaan's Hurricane and Q stack Master of Duality quickly. Yunara's passive deals bonus magic damage with ability power scaling on critical strikes, and the damage grows through the fight.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Stacking",
@@ -13476,7 +13476,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "With Q active, each auto stacks multiple layers of Master of Duality.",
+   "whyItWorks": "While Q is active, each auto attack stacks multiple layers of Master of Duality.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -13504,7 +13504,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "With Q active, each auto stacks multiple layers of Tap Dancer.",
+   "whyItWorks": "While Q is active, each auto attack stacks multiple layers of Tap Dancer.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -13538,7 +13538,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "1. Best in premades with comms. 2. Need a tank teammate who can hold ground. 3. Grab Tank Engine + Circle of Death. 4. Build magic pen if possible — huge late damage. Theoretically die once, recall, buy Conqueror — then ride teammates forever. Yuumi mechanic: attach to a recalling ally at fountain to follow them and skip refunds for the next hex. Watch tower dives — let teammate take aggro first or CoD draws turret aggro and Conqueror heal breaks.",
+   "whyItWorks": "This build is best in a premade with voice chat. It needs a tank teammate who can hold ground. Take Tank Engine and Circle of Death, and build magic penetration if possible, because the late damage is high. One planned death, a recall, and Conqueror lets Yuumi stay attached afterward. Attach to an ally who is recalling at the fountain to follow them. Watch tower dives. Let the teammate take turret aggro first, because Circle of Death draws turret aggro and the Conqueror heal then breaks.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Raid Boss / Tank",
@@ -13566,7 +13566,7 @@
    "items": [
     "Warmog's Armor"
    ],
-   "whyItWorks": "Attach to an ally and use Warmog's to deal damage. That's it.",
+   "whyItWorks": "Attach to an ally and use Warmog's Armor to deal damage. That is the whole build.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong",
@@ -13595,7 +13595,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Rapidly stacks passive.",
+   "whyItWorks": "Blade Waltz stacks Zaahen's passive quickly.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -13623,7 +13623,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Exploits a bug where revival passives reset Ultimate Revolution. Cast R at the start of a teamfight, die, revive, then fire two more ults — three waves of CC and burst per fight thanks to Zaahen 's natural mobility. Watch the revive timing so you land safely back in.",
+   "whyItWorks": "Revival passives reset Ultimate Revolution. Cast R at the start of a teamfight, die, revive, then cast two more ultimates. That is three waves of crowd control and burst in one fight, helped by Zaahen's mobility. Watch the revive timing so he lands safely.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -13667,7 +13667,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Use Circle of Death to convert massive heals into magic damage — pair with Zac 's huge HP and % HP regen to play laser tower. Higher HP = bigger heal = bigger CoD damage; build HP and healing-boost hexes.",
+   "whyItWorks": "Circle of Death converts Zac's large heals into magic damage. Pair it with his high health and percent health regeneration. Higher health means a bigger heal and more Circle of Death damage. Build health and hexes that increase healing.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Healing Damage",
@@ -13693,7 +13693,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Zac heals so frequently that Circle of Death procs constantly.",
+   "whyItWorks": "Zac heals often enough that Circle of Death procs constantly.",
    "sourceRating": "S",
    "sourceTags": [
     "God Tier"
@@ -13729,7 +13729,7 @@
    "items": [
     "Iceborn Gauntlet"
    ],
-   "whyItWorks": "Use Protein Shake to convert resists into heal amp — at 350 dual resists with Iceborn Gauntlet, heals multiply by 4.6x, ignoring Grievous Wounds.",
+   "whyItWorks": "Protein Shake converts resists into healing amplification. At 350 dual resists with Iceborn Gauntlet, heals multiply by 4.6 times, which ignores Grievous Wounds.",
    "sourceRating": "S",
    "sourceTags": [],
    "playstyleTag": "Heal & Shield",
@@ -13757,7 +13757,7 @@
    "items": [
     "Ravenous Hydra"
    ],
-   "whyItWorks": "Abilities trigger the passive. Pair with Ravenous Hydra for old-school vibes.",
+   "whyItWorks": "Zed's abilities trigger Ethereal Weapon. Pair it with Ravenous Hydra.",
    "sourceRating": "A",
    "sourceTags": [
     "Tech"
@@ -13785,7 +13785,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "After R, Q chain lightning also triggers the polymorph.",
+   "whyItWorks": "After Zeri's R, the Q chain lightning also triggers the Fey Magic polymorph.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong",
@@ -13814,7 +13814,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Crit Q procs bonus damage on every tick. Great value.",
+   "whyItWorks": "A critical strike on Zeri's Q procs bonus damage on every tick.",
    "sourceRating": "A",
    "sourceTags": [
     "Strong"
@@ -13842,7 +13842,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Zilean R on himself: while waiting to revive, Ultimate Revolution treats him as already revived, immediately refreshing R. Cast it in time and you can perma-revive yourself, untouchable. R-on-self is mandatory to keep the loop; extra ability haste goes into Q poke.",
+   "whyItWorks": "Cast Zilean's R on himself. While he is waiting to revive, Ultimate Revolution treats him as already revived and refreshes R immediately. If he casts it in time, he can revive himself repeatedly. Casting R on himself is required to keep the loop. Extra ability haste goes into Q poke.",
    "sourceRating": "A",
    "sourceTags": [],
    "playstyleTag": "Synergy",
@@ -13868,7 +13868,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Zoe 's signature combo. Picked-up snowballs are also giant.",
+   "whyItWorks": "Biggest Snowball Ever is Zoe's signature combo in this mode. Snowballs she picks up are also giant.",
    "sourceRating": "A",
    "sourceTags": [
     "Tech",
@@ -13897,7 +13897,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ethereal Weapon procs off Zyra plants and creates an extremely high-value damage pattern.",
+   "whyItWorks": "Ethereal Weapon procs from Zyra's plants and creates a very high-damage pattern.",
    "sourceRating": "S",
    "sourceTags": [
     "Strong"
@@ -13936,7 +13936,7 @@
     "Black Cleaver",
     "Sterak's Gage"
    ],
-   "whyItWorks": "Draw Your Sword turns Jhin melee, so Hubris gives him the bigger melee takedown bonus, and Draw Your Sword's attack speed turns into more attack damage through his passive. Big Shot adds attack damage and crit damage, and his fourth shot always crits.",
+   "whyItWorks": "Draw Your Sword turns Jhin melee, so Hubris gives him the bigger melee takedown bonus, and Draw Your Sword's attack speed turns into more attack damage through his passive. Big Shot adds attack damage and critical strike damage, and his fourth shot always critically strikes.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Melee Carry",
@@ -13973,7 +13973,7 @@
     "Wit's End",
     "Guinsoo's Rageblade"
    ],
-   "whyItWorks": "Akshan's passive already fires a second on-hit shot; Typhoon hits a second target with on-hit, and Double Tap adds crit chance. Blitz says to go full on-hit because every extra application is another hit of those items' damage.",
+   "whyItWorks": "Akshan's passive already fires a second on-hit shot. Typhoon hits a second target with on-hit effects, and Double Tap adds critical strike chance. The source recommends a full on-hit build because every extra application is another hit of those items' damage.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -13999,7 +13999,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "ADAPt turns bonus attack damage into ability power and adds 15% more. Almost all of Xin Zhao's kit has AP ratios, including his dash, slashes, ultimate and passive heal.",
+   "whyItWorks": "ADAPt turns bonus attack damage into ability power and adds 15% more. Almost all of Xin Zhao's kit has ability power ratios, including his dash, slashes, ultimate, and passive heal.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "AP Conversion",
@@ -14025,7 +14025,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Spell Split splits Rocket Grab into two, so one grab can pull several enemies in ARAM's single lane. Blitz says to build full AP so Static Field hits everyone the grab pulled in.",
+   "whyItWorks": "Spell Split splits Rocket Grab into two, so one grab can pull several enemies in ARAM's single lane. The source recommends building full ability power so Static Field hits everyone the grab pulled in.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "One-Shot",
@@ -14063,7 +14063,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Eureka turns ability power into haste, so Time Bomb and Rewind come back fast enough for Rewind to give a fresh bomb. Archmage refunds cooldowns on casts, and Bread and Cheese gives Time Warp 100 extra haste.",
+   "whyItWorks": "Eureka turns ability power into ability haste, so Time Bomb and Rewind come back fast enough for Rewind to give a fresh bomb. Archmage refunds cooldowns on casts, and Bread and Cheese gives Time Warp 100 extra ability haste.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Infinite Reset",
@@ -14130,7 +14130,7 @@
     "Blade of The Ruined King",
     "Wit's End"
    ],
-   "whyItWorks": "Master Yi's passive strikes twice every few attacks and Highlander speeds him up; Typhoon applies Blade of the Ruined King and Wit's End to a second enemy while a fight is bunched up.",
+   "whyItWorks": "Master Yi's passive strikes twice every few attacks, and Highlander speeds him up. Typhoon applies Blade of the Ruined King and Wit's End to a second enemy while a fight is bunched up.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -14156,7 +14156,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Totentanz swaps a summoner spell for a blink where you can't die for 5 seconds, turning a backline marksman into a diver. Blitz suggests landing Ashe's crowd control first, then dashing in so the takedown comes within those 5 seconds.",
+   "whyItWorks": "Totentanz swaps a summoner spell for a blink, and for 5 seconds Ashe cannot die. That turns a backline marksman into a diver. The source suggests landing Ashe's crowd control first, then dashing in so the takedown happens within those 5 seconds.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Dive",
@@ -14182,7 +14182,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Totentanz swaps a summoner spell for a blink where you can't die for 5 seconds, turning a backline marksman into a diver. Blitz suggests landing Varus's crowd control first, then dashing in so the takedown comes within those 5 seconds.",
+   "whyItWorks": "Totentanz swaps a summoner spell for a blink, and for 5 seconds Varus cannot die. That turns a backline marksman into a diver. The source suggests landing Varus's crowd control first, then dashing in so the takedown happens within those 5 seconds.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Dive",
@@ -14208,7 +14208,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Still Here gives attack speed and life steal for every 1% of health missing, so Briar gets stronger as she drops lower. Blitz warns not to stay low on purpose, since burst can still kill you.",
+   "whyItWorks": "Still Here gives attack speed and life steal for every 1% of missing health, so Briar gets stronger as her health drops. The source warns against staying low on purpose, because burst can still kill her.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Low Health",
@@ -14234,7 +14234,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Every third attack in a row on the same champion deals true damage that grows with permanent stacks. Yi's fast attacks on one target, helped by Highlander and Wuju Style, stack it faster.",
+   "whyItWorks": "Every third attack in a row on the same champion deals true damage that grows with permanent stacks. Master Yi's fast attacks on one target, helped by Highlander and Wuju Style, stack it faster.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "True Damage",
@@ -14263,7 +14263,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Build heat with casts that hit no champion, let the cast that tips Rumble into Overheat throw the hive, then fight inside the swarm. The bees apply on-hit effects, so Overheat's bonus attack damage reaches enemies around the target.",
+   "whyItWorks": "Build heat with casts that hit no champion. Let the cast that tips Rumble into Overheat throw the hive, then fight inside the swarm. The bees apply on-hit effects, so Overheat's bonus attack damage reaches enemies around the target.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "On-Hit",
@@ -14289,7 +14289,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Every Bonesaw that hits a champion can throw a hive, and the bees scale with bonus attack damage, which Mundo gets from his maximum health.",
+   "whyItWorks": "Every Infected Bonesaw that hits a champion can throw a hive. The bees scale with bonus attack damage, which Dr. Mundo gets from his maximum health.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Fun / meme",
@@ -14318,7 +14318,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Circle of Death turns healing and health regeneration into magic damage to the nearest enemy champion, and Mundo heals constantly through his passive, Heart Zapper and Maximum Dosage.",
+   "whyItWorks": "Circle of Death turns healing and health regeneration into magic damage on the nearest enemy champion. Dr. Mundo heals constantly through his passive, Heart Zapper, and Maximum Dosage.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Healing Damage",
@@ -14363,7 +14363,7 @@
     "Sword of Blossoming Dawn",
     "Moonstone Renewer"
    ],
-   "whyItWorks": "A Reddit player shared an ADC build that heals allies with Sword of Blossoming Dawn and Moonstone Renewer, built around Blade of the Ruined King, Runaan's and Guinsoo's. It works without any specific augment, but Tap Dancer, Dual Wield and Master of Duality make it much stronger.",
+   "whyItWorks": "A Reddit player shared an ADC build that heals allies with Sword of Blossoming Dawn and Moonstone Renewer, built around Blade of the Ruined King, Runaan's Hurricane, and Guinsoo's Rageblade. It works without any specific augment, but Tap Dancer, Dual Wield, and Master of Duality make it much stronger.",
    "sourceRating": null,
    "sourceTags": [],
    "playstyleTag": "Fun / meme",
@@ -14465,7 +14465,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Only R benefits from the bonus. Skip.",
+   "whyItWorks": "Only Ambessa's R benefits from the Dashing bonus. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14494,7 +14494,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive attacks no longer refund energy. Never take this.",
+   "whyItWorks": "Ambessa's passive attacks no longer refund energy. Do not take Ethereal Weapon.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14523,7 +14523,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Only increases W size, not damage.",
+   "whyItWorks": "Minionmancer only increases the size of Azir's W soldiers. It does not increase their damage.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14552,7 +14552,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Doesn't increase soldier attack range or control range.",
+   "whyItWorks": "Scopiest Weapons does not increase soldier attack range or control range.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14581,7 +14581,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q doesn't apply the passive.",
+   "whyItWorks": "Bard's Q does not apply the Ethereal Weapon passive.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14610,7 +14610,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Doesn't stack bleed. Skip.",
+   "whyItWorks": "Blade Waltz does not stack Darius's bleed. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14639,7 +14639,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Ult doesn't benefit from Protein Shake. Skip.",
+   "whyItWorks": "Dr. Mundo's ultimate does not benefit from Protein Shake. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14668,7 +14668,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Natural health regen triggers combat state, which prevents fear passive. Bad synergy.",
+   "whyItWorks": "Natural health regeneration triggers combat, and combat prevents Fiddlesticks' fear passive. The synergy is bad.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14697,7 +14697,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "E spin count is unaffected by this augment.",
+   "whyItWorks": "Garen's E spin count is not affected by Deft.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14726,7 +14726,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "E doesn't proc crits. Skip.",
+   "whyItWorks": "Garen's E does not proc critical strikes. Skip Jeweled Gauntlet.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14755,7 +14755,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Toggling R on/off both trigger it, but since it only stores your own damage now, limited value.",
+   "whyItWorks": "Turning Heimerdinger's R on or off both trigger It's Killing Time, but the augment now stores only his own damage, so the value is limited.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14784,7 +14784,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "After picking Draw Your Sword, E also becomes melee range.",
+   "whyItWorks": "After Kayle takes Draw Your Sword, her E also becomes melee range.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14813,7 +14813,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q and E only stack one layer of Infernal Conduit each.",
+   "whyItWorks": "Mel's Q and E each stack only one layer of Infernal Conduit.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14842,7 +14842,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Disguising as a minion or anything else shows the First Strike orb. Gives you away instantly.",
+   "whyItWorks": "Disguising as a minion or anything else still shows the First Strike orb, which reveals Neeko immediately.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14871,7 +14871,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "E drains mana multiple times. Be careful.",
+   "whyItWorks": "Nunu's E drains mana multiple times with Overflow. Be careful with the mana cost.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14900,7 +14900,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R doesn't proc the bonus. Skip.",
+   "whyItWorks": "Pyke's R does not proc the Dashing bonus. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14929,7 +14929,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Abilities don't trigger the passive. Skip.",
+   "whyItWorks": "Riven's abilities do not trigger the Ethereal Weapon passive. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14958,7 +14958,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "R doesn't proc Vulnerability. Skip.",
+   "whyItWorks": "Samira's R does not proc Vulnerability. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -14987,7 +14987,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q can't proc Marksmage. Avoid this one.",
+   "whyItWorks": "Shyvana's Q cannot proc Marksmage. Avoid this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15016,7 +15016,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Only Q triggers it. W bounces don't proc on-hit. Skip.",
+   "whyItWorks": "Only Sivir's Q triggers Ethereal Weapon. W bounces do not proc on-hit effects. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15045,7 +15045,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W doesn't proc Vulnerability.",
+   "whyItWorks": "Sivir's W does not proc Vulnerability.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15074,7 +15074,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q also becomes melee range. Be careful!",
+   "whyItWorks": "Draw Your Sword also turns Smolder's Q into melee range. Be careful.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15103,7 +15103,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Q pulls enemies out of Cruelty 's area. Bad synergy.",
+   "whyItWorks": "Thresh's Q pulls enemies out of Cruelty's area. The synergy is bad.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15132,7 +15132,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "W pick-a-card doesn't get triggered by Q.",
+   "whyItWorks": "Twisted Fate's W pick-a-card is not triggered by Q.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15161,7 +15161,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Passive doesn't trigger Ethereal Weapon and E doesn't stack passive. Never pick this.",
+   "whyItWorks": "Twitch's passive does not trigger Ethereal Weapon, and E does not stack the passive. Do not pick this.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15190,7 +15190,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Only E stacks it. Passive doesn't apply layers. Skip.",
+   "whyItWorks": "Only Twitch's E stacks Infernal Conduit. His passive does not apply layers. Skip this augment.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"
@@ -15219,7 +15219,7 @@
     }
    ],
    "items": [],
-   "whyItWorks": "Abilities can't trigger Q's empowered auto.",
+   "whyItWorks": "Viktor's abilities cannot trigger the empowered auto attack from his Q.",
    "sourceRating": "C",
    "sourceTags": [
     "Trap"

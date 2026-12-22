@@ -41,7 +41,7 @@ test("parses OP.GG Summoner's Rift and ARAM builds from real fixtures", () => {
   assert.equal(sr.runes.subStyleId, 8300);
   assert.deepEqual(sr.runes.selectedPerkIds, [8008, 8009, 9103, 8017, 8321, 8313, 5005, 5008, 5011]);
   assert.deepEqual(sr.spells, [4, 21]);
-  assert.deepEqual(sr.items.starter, [1086, 2003, 1055, 2003]);
+  assert.deepEqual(sr.items.starter, [1086, 2003, 1055]);
   assert.equal(sr.items.boots[0], 3006);
   assert.deepEqual(sr.items.core, [2523, 3085, 3031]);
   assert.ok(sr.items.situational.includes(3036));

@@ -11,7 +11,8 @@ const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const { ROLE_TO_OPGG } = require("../shared/buildParser");
 const { loadExternalBuild, loadLookups, championFromNumeric, championFromId } = require("./externalBuilds");
 const { applyRunes, applySpells, addItemSet, buildItemSet, itemSetTitle } = require("./lcuWriter");
-const { slugify, shortFunBuildName, funBuildItems, asId } = require("../shared/itemBuild");
+const { slugify, shortFunBuildName, funBuildItems, asId, uniqueStarterItems } = require("../shared/itemBuild");
+const { filterLiveBuilds } = require("../shared/liveGuide");
 const { buildsForLiveChampion } = require("../shared/funBuilds");
 const { skillPathFor } = require("../shared/skillLevel");
 
@@ -43,7 +44,25 @@ function createLiveMatch(options = {}) {
 
   function funBuildsFor(championId, championName) {
     const funIndex = typeof options.getFunIndex === "function" ? options.getFunIndex() : options.funIndex;
-    return buildsForLiveChampion(funIndex, championName, championId).filter((build) => funBuildItems(build).length);
+    return buildsForLiveChampion(funIndex, championName, championId);
+  }
+
+  function itemsByName() {
+    return typeof options.getItemsByName === "function" ? options.getItemsByName() : options.itemsByName || {};
+  }
+
+  function decorateNamedItems(names) {
+    const lookup = itemsByName();
+    return (names || []).map((name) => {
+      const known = lookup[String(name || "").toLowerCase()] || {};
+      const id = Number(known.gameItemId) || 0;
+      return {
+        id,
+        name,
+        icon: id ? `https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/${id}.png` : "",
+        gameItemId: String(id || ""),
+      };
+    });
   }
 
   function funBuildChoice(build) {
@@ -57,9 +76,11 @@ function createLiveMatch(options = {}) {
       pickRate: "",
       winRate: "",
       note: build.whyItWorks || "",
+      whyItWorks: build.whyItWorks || "",
       sourceLabel: build.sourceLabel || "",
       sourceUrl: build.sourceUrl || "",
       funBuildId: build.id,
+      augments: build.augments || [],
       items: {
         starter: [],
         boots: [],
@@ -73,6 +94,39 @@ function createLiveMatch(options = {}) {
       skillPath: [],
       skillOrder: "",
       skills: [],
+    };
+  }
+
+  function standardMayhemChoice(page, championId) {
+    const names = (page && page.build && page.build.items) || [];
+    const items = decorateNamedItems(names);
+    const order = (page && page.skills && page.skills.order) || "";
+    return {
+      id: "standard",
+      slug: "standard",
+      name: "Standard",
+      title: "Standard",
+      pickRate: (page && page.build && page.build.pickRate) || "",
+      winRate: (page && page.build && page.build.winRate) || "",
+      note: "",
+      sourceLabel: "arammayhem.com",
+      sourceUrl: (page && page.url) || `https://arammayhem.com/build/${(catalogChamp(championId) || {}).slug || ""}/`,
+      items: {
+        starter: [],
+        boots: [],
+        core: items,
+        fourth: [],
+        fifth: [],
+        sixth: [],
+        final: items.slice(0, 6),
+        situational: items.slice(6),
+      },
+      skillPath: [],
+      skillOrder: order,
+      skills: String(order)
+        .split(/[^QWER]+/i)
+        .map((part) => part.toUpperCase())
+        .filter((letter) => "QWER".includes(letter)),
     };
   }
 
@@ -99,6 +153,8 @@ function createLiveMatch(options = {}) {
       title: chosen.title || chosen.name,
       items: chosen.items || base.items,
       funBuildId: chosen.funBuildId || "",
+      whyItWorks: chosen.whyItWorks || chosen.note || base.whyItWorks || "",
+      augments: chosen.augments || base.augments || [],
       skillPath: skillPathFor({ skillPath, skills: chosen.skills || base.skills, skillOrder }),
       skillOrder,
       skills: chosen.skills || base.skills || [],
@@ -155,63 +211,35 @@ function createLiveMatch(options = {}) {
     const build = builds.find((row) => funBuildItems(row).length) || builds[0] || null;
     const page = typeof options.getChampionPage === "function" ? options.getChampionPage() : null;
     const funChoices = funBuildsFor(championId, championName).map(funBuildChoice);
-    if (build) {
-      const items = funBuildItems(build);
+    const pageReady = Boolean(page && (!page.championId || page.championId === championId));
+    const standard = pageReady && page.build ? standardMayhemChoice(page, championId) : null;
+    const skillOrder = (pageReady && page.skills && page.skills.order) || "";
+    const skillOrders = skillOrder ? [{ id: "skill-1", name: "Standard", path: [], order: skillOrder }] : [];
+    const choices = [...(standard ? [standard] : []), ...funChoices];
+    if (choices.length) {
       return applySelection({
         ok: true,
         mode: "mayhem",
-        championId: build.championId || championId,
-        championName: build.champion || championName,
-        source: ((build.sources || [])[0] && build.sources[0].site) || "arammayhem.com",
-        sourceLabel: build.sourceLabel || "arammayhem.com",
-        sourceUrl: build.sourceUrl || "https://arammayhem.com/",
-        title: build.title || "",
-        whyItWorks: build.whyItWorks || "",
+        championId: (build && build.championId) || championId,
+        championName: (build && build.champion) || championName,
+        source: "arammayhem.com",
+        sourceLabel: (standard && standard.sourceLabel) || (build && build.sourceLabel) || "arammayhem.com",
+        sourceUrl: (standard && standard.sourceUrl) || (build && build.sourceUrl) || "https://arammayhem.com/",
+        title: (standard && standard.title) || (build && build.title) || "",
+        whyItWorks: "",
         runes: null,
         spells: [],
-        items: {
-          starter: [],
-          boots: [],
-          core: items,
-          situational: [],
-          final: items.slice(0, 6),
-        },
-        builds: funChoices.length ? funChoices : [funBuildChoice(build)],
-        funBuildId: build.id,
-        skills: [],
+        items: (standard && standard.items) || (choices[0] && choices[0].items) || { starter: [], boots: [], core: [], situational: [] },
+        builds: choices,
+        funBuildId: "",
+        skills: (standard && standard.skills) || [],
         skillPath: [],
-        skillOrders: page && page.skills && page.skills.order
-          ? [{ id: "skill-1", name: "Standard", path: [], order: page.skills.order }]
-          : [],
-        skillOrder: (page && page.skills && page.skills.order) || "",
+        skillOrders,
+        skillOrder,
         allowRunes: false,
         allowSpells: false,
         message: "",
       });
-    }
-    if (page && page.championId === championId && page.build) {
-      return {
-        ok: true,
-        mode: "mayhem",
-        championId,
-        championName,
-        source: "arammayhem.com",
-        sourceLabel: "arammayhem.com",
-        sourceUrl: page.url || `https://arammayhem.com/build/${(catalogChamp(championId) || {}).slug || ""}/`,
-        runes: null,
-        spells: [],
-        items: {
-          starter: [],
-          boots: [],
-          core: (page.build.items || []).map((name) => ({ id: 0, name, icon: "" })),
-          situational: [],
-        },
-        skills: [],
-        skillOrder: (page.skills && page.skills.order) || "",
-        allowRunes: false,
-        allowSpells: false,
-        message: "",
-      };
     }
     return {
       ok: false,
@@ -269,12 +297,20 @@ function createLiveMatch(options = {}) {
       mode: mode.buildMode,
       role,
     });
-    const funChoices = funBuildsFor(championId, championName).map(funBuildChoice);
-    const externalBuilds = (loaded && loaded.builds) || [];
+    const externalBuilds = filterLiveBuilds(mode.modeKey, (loaded && loaded.builds) || []);
+    const items = loaded && loaded.items
+      ? { ...loaded.items, starter: uniqueStarterItems(loaded.items.starter || []) }
+      : loaded && loaded.items;
     championBuild = applySelection({
       ...loaded,
+      items,
       mode: mode.modeKey,
-      builds: [...externalBuilds, ...funChoices],
+      builds: externalBuilds.map((choice) => ({
+        ...choice,
+        items: choice.items
+          ? { ...choice.items, starter: uniqueStarterItems(choice.items.starter || []) }
+          : choice.items,
+      })),
       allowRunes: Boolean(loaded && loaded.runes),
       allowSpells: Boolean(loaded && loaded.spells && loaded.spells.length === 2),
       locked: Boolean(snapshot && snapshot.locked),

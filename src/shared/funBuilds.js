@@ -86,8 +86,8 @@ function sourceLabel(sources) {
     const site = source.site || "";
     if (site && !sites.includes(site)) sites.push(site);
   }
-  if (!sites.length) return "Source";
-  return `Source: ${sites.join(" + ")}`;
+  if (!sites.length) return "";
+  return sites.join(" + ");
 }
 
 function indexFunBuilds(data, extras = {}) {
