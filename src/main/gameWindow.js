@@ -58,4 +58,14 @@ async function applyClickThrough(nativeHandle) {
   return true;
 }
 
-module.exports = { gameWindow, applyClickThrough, hwndFromHandle };
+function watchCards(frame, onGone) {
+  if (process.platform !== "win32" || !fs.existsSync(helperPath())) return null;
+  const args = [frame.center, frame.pitch, frame.top].map(n => String(Math.round(n * 10000)));
+  const child = execFile(helperPath(), ["watch", ...args], { windowsHide: true, timeout: 75000 },
+    (err, stdout) => {
+      if (!err && stdout.trim() === "gone") onGone();
+    });
+  return child;
+}
+
+module.exports = { watchCards, gameWindow, applyClickThrough, hwndFromHandle };

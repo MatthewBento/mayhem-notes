@@ -39,9 +39,9 @@ function canRank(ability, abilities, level) {
 }
 
 function normalizePath(path) {
-  return (path || [])
+  return (Array.isArray(path) ? path : String(path || "").split(/[^QWER]+/i))
     .map((letter) => String(letter || "").toUpperCase())
-    .filter((letter) => "QWER".includes(letter));
+    .filter((letter) => /^[QWER]$/.test(letter));
 }
 
 function maxOrderFrom(skills, skillOrder) {
@@ -50,7 +50,7 @@ function maxOrderFrom(skills, skillOrder) {
   return String(skillOrder || "")
     .split(/[^QWER]+/i)
     .map((part) => part.toUpperCase())
-    .filter((letter) => "QWER".includes(letter))
+    .filter((letter) => /^[QWER]$/.test(letter))
     .filter((letter, index, list) => list.indexOf(letter) === index);
 }
 
@@ -63,7 +63,7 @@ function expandMaxOrder(maxOrder) {
   const path = [];
   const ranks = { Q: 0, W: 0, E: 0, R: 0 };
   for (let level = 1; level <= 18; level += 1) {
-    let pick = "";
+    let pick = level <= 3 ? basics[level - 1] : "";
     if (R_LEVELS.has(level) && canRank("R", ranks, level)) pick = "R";
     if (!pick) {
       pick = basics.find((letter) => canRank(letter, ranks, level)) || "";
@@ -82,7 +82,8 @@ function skillPathFor(build) {
   const path = normalizePath(build && build.skillPath);
   if (path.length >= 18) return path.slice(0, 18);
   if (path.length > 0 && path.length < 18) {
-    const filled = expandMaxOrder((build && (build.skills || build.skillOrder)) || path);
+    const order = maxOrderFrom(build?.skills, build?.skillOrder);
+    const filled = expandMaxOrder(order.length ? order : path);
     return path.concat(filled.slice(path.length)).slice(0, 18);
   }
   const maxOrder = maxOrderFrom(build && build.skills, build && build.skillOrder);
@@ -96,6 +97,10 @@ function nextSkillToLevel(input = {}) {
   if (["Q", "W", "E", "R"].some(key => abilities[key] == null)) return null;
   const unspent = unspentPoints(level, abilities);
   if (unspent <= 0 || level < 1) return null;
+  const champ = String(input.championId || "").toLowerCase();
+  // Catch up on an available ultimate before repairing skipped basic ranks.
+  if (!["elise","jayce","karma","nidalee","udyr"].includes(champ) &&
+      canRank("R", abilities, level)) return "R";
   const path = skillPathFor(input);
   if (path.length < 1) return null;
   // Consume ranks already learned, including points spent out of order.

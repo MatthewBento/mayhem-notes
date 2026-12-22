@@ -21,7 +21,7 @@ function abilityRanks(abilities) {
   for (const key of ["Q", "W", "E", "R"]) {
     const slot = abilities && abilities[key];
     const level = slot && (slot.abilityLevel ?? slot.level);
-    ranks[key] = Number.isFinite(Number(level)) ? Number(level) : null;
+    ranks[key] = level != null && Number.isInteger(Number(level)) && Number(level) >= 0 ? Number(level) : null;
   }
   return ranks;
 }
