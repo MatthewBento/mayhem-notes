@@ -275,6 +275,28 @@ h1 {
   background: rgba(255, 255, 255, 0.05);
 }
 
+.build-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.build-choice {
+  background: rgba(255, 255, 255, 0.05);
+  color: #c5d0cd;
+}
+
+.build-choice.active {
+  background: rgba(198, 161, 90, 0.22);
+  color: #efe6cc;
+}
+
+#hud-scale {
+  width: 100%;
+  margin-top: 6px;
+}
+
 .build-actions {
   display: flex;
   flex-wrap: wrap;

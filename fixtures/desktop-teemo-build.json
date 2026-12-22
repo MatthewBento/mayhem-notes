@@ -1,0 +1,156 @@
+{
+  "ok": true,
+  "mode": "custom-sr",
+  "championId": "Teemo",
+  "championName": "Teemo",
+  "numericId": 17,
+  "source": "OP.GG",
+  "sourceLabel": "OP.GG",
+  "sourceUrl": "https://op.gg/lol/champions/teemo/build/top",
+  "selectedBuildSlug": "standard",
+  "selectedSkillId": "skill-1",
+  "buildName": "Standard",
+  "runes": {
+    "primaryStyleId": 8200,
+    "subStyleId": 8000,
+    "selectedPerkIds": [8214, 8226, 8210, 8237, 8009, 8014, 5005, 5008, 5001],
+    "perks": [
+      { "id": 8214, "name": "Summon Aery", "icon": "" },
+      { "id": 8226, "name": "Manaflow Band", "icon": "" },
+      { "id": 8210, "name": "Transcendence", "icon": "" },
+      { "id": 8237, "name": "Scorch", "icon": "" },
+      { "id": 8009, "name": "Presence of Mind", "icon": "" },
+      { "id": 8014, "name": "Coup de Grace", "icon": "" }
+    ]
+  },
+  "spells": [
+    { "id": 4, "name": "Flash", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png" },
+    { "id": 12, "name": "Teleport", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerTeleport.png" }
+  ],
+  "items": {
+    "starter": [
+      { "id": 1055, "name": "Doran's Blade", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1055.png" },
+      { "id": 2003, "name": "Health Potion", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2003.png" }
+    ],
+    "boots": [
+      { "id": 3020, "name": "Sorcerer's Shoes", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3020.png" }
+    ],
+    "core": [
+      { "id": 3115, "name": "Nashor's Tooth", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3115.png" },
+      { "id": 6653, "name": "Liandry's Torment", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png" },
+      { "id": 3116, "name": "Rylai's Crystal Scepter", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3116.png" }
+    ],
+    "final": [
+      { "id": 3115, "name": "Nashor's Tooth", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3115.png" },
+      { "id": 6653, "name": "Liandry's Torment", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png" },
+      { "id": 3116, "name": "Rylai's Crystal Scepter", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3116.png" },
+      { "id": 3020, "name": "Sorcerer's Shoes", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3020.png" },
+      { "id": 3157, "name": "Zhonya's Hourglass", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3157.png" },
+      { "id": 3135, "name": "Void Staff", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3135.png" }
+    ],
+    "situational": [
+      { "id": 3089, "name": "Rabadon's Deathcap", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3089.png" }
+    ]
+  },
+  "builds": [
+    {
+      "id": "standard",
+      "slug": "standard",
+      "name": "Standard",
+      "pickRate": "39.79%",
+      "winRate": "55.42%",
+      "items": {
+        "starter": [
+          { "id": 1055, "name": "Doran's Blade", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1055.png" },
+          { "id": 2003, "name": "Health Potion", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2003.png" }
+        ],
+        "boots": [
+          { "id": 3020, "name": "Sorcerer's Shoes", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3020.png" }
+        ],
+        "core": [
+          { "id": 3115, "name": "Nashor's Tooth", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3115.png" },
+          { "id": 6653, "name": "Liandry's Torment", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png" },
+          { "id": 3116, "name": "Rylai's Crystal Scepter", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3116.png" }
+        ],
+        "final": [
+          { "id": 3115, "name": "Nashor's Tooth", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3115.png" },
+          { "id": 6653, "name": "Liandry's Torment", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png" },
+          { "id": 3116, "name": "Rylai's Crystal Scepter", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3116.png" },
+          { "id": 3020, "name": "Sorcerer's Shoes", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3020.png" },
+          { "id": 3157, "name": "Zhonya's Hourglass", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3157.png" },
+          { "id": 3135, "name": "Void Staff", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3135.png" }
+        ],
+        "situational": [
+          { "id": 3089, "name": "Rabadon's Deathcap", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3089.png" }
+        ]
+      }
+    },
+    {
+      "id": "core-2",
+      "slug": "core-2",
+      "name": "Core 2",
+      "pickRate": "9.68%",
+      "winRate": "56.55%",
+      "items": {
+        "starter": [
+          { "id": 1055, "name": "Doran's Blade", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1055.png" }
+        ],
+        "boots": [
+          { "id": 3020, "name": "Sorcerer's Shoes", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3020.png" }
+        ],
+        "core": [
+          { "id": 3115, "name": "Nashor's Tooth", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3115.png" },
+          { "id": 6653, "name": "Liandry's Torment", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png" },
+          { "id": 3157, "name": "Zhonya's Hourglass", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3157.png" }
+        ],
+        "final": [
+          { "id": 3115, "name": "Nashor's Tooth", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3115.png" },
+          { "id": 6653, "name": "Liandry's Torment", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6653.png" },
+          { "id": 3157, "name": "Zhonya's Hourglass", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3157.png" },
+          { "id": 3020, "name": "Sorcerer's Shoes", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3020.png" },
+          { "id": 3135, "name": "Void Staff", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3135.png" },
+          { "id": 3089, "name": "Rabadon's Deathcap", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3089.png" }
+        ],
+        "situational": []
+      }
+    },
+    {
+      "id": "mystic-punch",
+      "slug": "mystic-punch",
+      "name": "Mystic Punch",
+      "title": "Mystic Punch Teemo (3-augment build)",
+      "note": "Runaan's + Mystic Punch — one auto reduces all CDs by 3.75s — basically infinite blind via Q.",
+      "funBuildId": "teemo-mystic-punch-927",
+      "sourceLabel": "Source: arammayhem.com",
+      "sourceUrl": "https://arammayhem.com/combo/teemo-mystic-punch-927/",
+      "items": {
+        "starter": [],
+        "boots": [],
+        "core": [
+          { "id": 3085, "name": "Runaan's Hurricane", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3085.png", "gameItemId": "3085" }
+        ],
+        "final": [
+          { "id": 3085, "name": "Runaan's Hurricane", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3085.png", "gameItemId": "3085" }
+        ],
+        "situational": []
+      }
+    }
+  ],
+  "skills": ["E", "Q", "W"],
+  "skillPath": ["E", "Q", "W", "E", "E", "R", "E", "Q", "E", "Q", "R", "Q", "Q", "W", "W", "R", "W", "W"],
+  "skillOrder": "E > Q > W",
+  "skillOrders": [
+    {
+      "id": "skill-1",
+      "name": "Standard",
+      "path": ["E", "Q", "W", "E", "E", "R", "E", "Q", "E", "Q", "R", "Q", "Q", "W", "W", "R", "W", "W"],
+      "order": "E > Q > W",
+      "pickRate": "47.42%",
+      "winRate": "56.48%"
+    }
+  ],
+  "funBuildId": "",
+  "allowRunes": true,
+  "allowSpells": true,
+  "message": ""
+}

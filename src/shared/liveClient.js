@@ -46,7 +46,7 @@ function interpretLiveData(payload) {
     gameMode: mode,
     isMayhem: mode.toUpperCase() === MAYHEM_MODE,
     championName: (self && self.championName) || "",
-    level: Number((self && self.level) ?? active.level ?? 0) || 0,
+    level: Number(active.level ?? (self && self.level) ?? 0) || 0,
     dead: Boolean(self && (self.isDead || self.dead)),
     gameTime: Number(gameData.gameTime) || 0,
     gameVersion: gameData.gameVersion || "",

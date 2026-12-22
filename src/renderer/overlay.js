@@ -1,10 +1,16 @@
 "use strict";
 
 const stage = document.getElementById("stage");
-const takenEl = document.getElementById("taken");
-const statusEl = document.getElementById("status");
 const notesEl = document.getElementById("notes");
-const guideEl = document.getElementById("guide");
+const skillEl = document.getElementById("skill-highlight");
+const hudMock = document.getElementById("hud-mock");
+
+const HUD_BASE = {
+  qX: 734,
+  y: 1004,
+  size: 48,
+  stride: 54,
+};
 
 function iconNode(card) {
   const source = card.icon || "";
@@ -25,85 +31,6 @@ function placeholder(name) {
   node.className = "ph";
   node.textContent = (name || "?").slice(0, 1);
   return node;
-}
-
-function renderTaken(cards) {
-  takenEl.replaceChildren();
-  if (!cards.length) {
-    takenEl.hidden = true;
-    return;
-  }
-  takenEl.hidden = false;
-  takenEl.className = "panel taken";
-  const heading = document.createElement("div");
-  heading.className = "h";
-  heading.textContent = cards.length > 1 ? "You've taken" : "You've taken";
-  takenEl.appendChild(heading);
-  for (const card of cards) {
-    const row = document.createElement("div");
-    row.className = "row";
-    const copy = document.createElement("div");
-    const name = document.createElement("div");
-    name.className = "n";
-    name.textContent = card.name;
-    const detail = document.createElement("div");
-    detail.className = "r";
-    detail.textContent = card.detail;
-    copy.append(name, detail);
-    row.append(iconNode(card), copy);
-    takenEl.appendChild(row);
-  }
-}
-
-function renderStatus(status) {
-  statusEl.className = "panel status";
-  statusEl.replaceChildren();
-  const first = document.createElement("div");
-  const dot = document.createElement("span");
-  dot.className = `dot ${status.dot || ""}`;
-  first.append(dot, document.createTextNode("Stats updated "));
-  const date = document.createElement("b");
-  date.textContent = (status.line1 || "").replace("Stats updated ", "");
-  first.append(date);
-  const second = document.createElement("div");
-  second.textContent = status.line2 || "";
-  const credit = document.createElement("div");
-  credit.className = "credit";
-  credit.textContent = status.credit || "Data: arammayhem.com";
-  statusEl.append(first, second, credit);
-}
-
-function renderGuide(guide) {
-  guideEl.replaceChildren();
-  if (!guide || !(guide.items || []).length) {
-    guideEl.hidden = true;
-    return;
-  }
-  guideEl.hidden = false;
-  const heading = document.createElement("div");
-  heading.className = "h";
-  heading.textContent = "Usual build";
-  const items = document.createElement("div");
-  items.className = "items";
-  items.textContent = guide.items.join(", ");
-  guideEl.append(heading, items);
-  if (guide.pickRate || guide.winRate) {
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    const bits = [];
-    if (guide.pickRate) bits.push(`Picked in ${guide.pickRate} of games`);
-    if (guide.winRate) bits.push(`wins ${guide.winRate}`);
-    meta.textContent = bits.join(", ");
-    guideEl.appendChild(meta);
-  }
-  if (guide.skills) {
-    const skills = document.createElement("div");
-    skills.className = "skills";
-    skills.textContent = guide.skillPickRate
-      ? `Skills ${guide.skills}, in ${guide.skillPickRate} of games`
-      : `Skills ${guide.skills}`;
-    guideEl.appendChild(skills);
-  }
 }
 
 function renderNotes(notes, visible) {
@@ -208,6 +135,45 @@ function renderScene(scene) {
   }
 }
 
+function hudSlot(ability, hud) {
+  const scale = ((hud && hud.scale) || 100) / 100;
+  const nudgeX = (hud && hud.nudge && hud.nudge.x) || 0;
+  const nudgeY = (hud && hud.nudge && hud.nudge.y) || 0;
+  const index = { Q: 0, W: 1, E: 2, R: 3 }[ability] || 0;
+  const rawX = HUD_BASE.qX + index * HUD_BASE.stride;
+  const rawY = HUD_BASE.y;
+  const cx = 960;
+  const bottom = 1080;
+  return {
+    x: Math.round(cx + (rawX - cx) * scale + nudgeX),
+    y: Math.round(bottom - (bottom - rawY) * scale + nudgeY),
+    size: Math.round(HUD_BASE.size * scale),
+  };
+}
+
+function renderSkillHighlight(highlight, hud, sim) {
+  if (hudMock) hudMock.hidden = !(sim && highlight && highlight.visible);
+  if (!highlight || !highlight.visible || !highlight.ability) {
+    skillEl.hidden = true;
+    return;
+  }
+  const slot = hudSlot(highlight.ability, hud);
+  skillEl.hidden = false;
+  skillEl.style.left = `${slot.x}px`;
+  skillEl.style.top = `${slot.y}px`;
+  skillEl.style.width = `${slot.size}px`;
+  skillEl.style.height = `${slot.size}px`;
+  if (hudMock && !hudMock.hidden) {
+    hudMock.style.left = `${hudSlot("Q", hud).x}px`;
+    hudMock.style.top = `${hudSlot("Q", hud).y}px`;
+    hudMock.style.gap = `${Math.max(2, Math.round(6 * (((hud && hud.scale) || 100) / 100)))}px`;
+    for (const node of hudMock.querySelectorAll(".hud-slot")) {
+      node.style.width = `${slot.size}px`;
+      node.style.height = `${slot.size}px`;
+    }
+  }
+}
+
 function iconsSettled() {
   const images = Array.from(document.images);
   const waits = images.map((image) => {
@@ -237,10 +203,8 @@ window.mayhem.onState(async (state) => {
   document.body.classList.toggle("sim", Boolean(state.sim));
   layout(state.nudge);
   renderScene(state.scene);
-  renderTaken(state.taken || []);
-  renderStatus(state.status || {});
-  renderGuide(state.guide);
   renderNotes(state.notes || [], state.visible);
+  renderSkillHighlight(state.skillHighlight, state.hud, state.sim);
   if (!toldReady) {
     toldReady = true;
     await iconsSettled();
