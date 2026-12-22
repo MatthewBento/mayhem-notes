@@ -1,0 +1,13 @@
+{
+  "phase": "ChampSelect",
+  "gameData": {
+    "isCustomGame": true,
+    "queue": {
+      "id": 3200,
+      "mapId": 12,
+      "gameMode": "ARAM",
+      "isCustom": true
+    }
+  },
+  "map": { "id": 12 }
+}

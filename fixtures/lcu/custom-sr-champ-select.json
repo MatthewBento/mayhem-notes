@@ -1,0 +1,29 @@
+{
+  "localPlayerCellId": 2,
+  "isCustomGame": true,
+  "queueId": 3100,
+  "myTeam": [
+    {
+      "cellId": 2,
+      "championId": 0,
+      "championPickIntent": 222,
+      "assignedPosition": "bottom",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "puuid": "local-jinx",
+      "gameName": "BentoShot",
+      "tagLine": "NA1"
+    }
+  ],
+  "theirTeam": [],
+  "actions": [
+    [
+      {
+        "actorCellId": 2,
+        "championId": 222,
+        "completed": false,
+        "type": "pick"
+      }
+    ]
+  ]
+}

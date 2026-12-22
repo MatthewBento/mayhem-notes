@@ -146,6 +146,77 @@ function interpretRoster(payload, options = {}) {
   };
 }
 
+function champSelectPlayerRow(player, options) {
+  const numericId = Number(player && (player.championId || player.championPickIntent)) || 0;
+  const mapped = (options.champByNumeric && options.champByNumeric[numericId]) || null;
+  const championId = (mapped && mapped.championId) || "";
+  const championName = (mapped && mapped.name) || (numericId ? "Picking" : "Not picked");
+  const hidden = isHiddenPlayer({
+    puuid: player && player.puuid,
+    riotIdGameName: player && (player.gameName || player.riotIdGameName),
+    riotIdTagLine: player && (player.tagLine || player.riotIdTagLine),
+    summonerName: player && player.summonerName,
+    requirePuuid: false,
+  });
+  const ids = splitRiotId(
+    player && player.riotId,
+    player && (player.gameName || player.riotIdGameName),
+    player && (player.tagLine || player.riotIdTagLine),
+  );
+  const puuid = (player && player.puuid) || "";
+  const ranks = (!hidden && puuid && options.ranksByPuuid && options.ranksByPuuid[puuid]) || null;
+  const region = shortRegion(options.region);
+  const links = hidden ? { opgg: "", ugg: "", log: "" } : profileUrls(region, ids.name, ids.tag);
+  return {
+    championName,
+    championId,
+    riotId: hidden ? "" : displayRiotId({
+      riotIdGameName: ids.name,
+      riotIdTagLine: ids.tag,
+      summonerName: player && player.summonerName,
+      puuid,
+    }),
+    gameName: hidden ? "" : ids.name,
+    tagLine: hidden ? "" : ids.tag,
+    hidden,
+    you: Boolean(options.localCellId != null && player && player.cellId === options.localCellId),
+    team: options.side || "blue",
+    solo: hidden ? "Hidden" : ranks ? ranks.solo : "—",
+    flex: hidden ? "Hidden" : ranks ? ranks.flex : "—",
+    soloTier: hidden ? "" : (ranks && ranks.soloTier) || "",
+    flexTier: hidden ? "" : (ranks && ranks.flexTier) || "",
+    links,
+    linksEnabled: Boolean(!hidden && links.opgg),
+    puuid: hidden ? "" : puuid,
+  };
+}
+
+function interpretChampSelectRoster(session, options = {}) {
+  if (!session || !Array.isArray(session.myTeam)) return emptyRoster(options);
+  const region = shortRegion(options.region);
+  const myTeam = session.myTeam.map((player) =>
+    champSelectPlayerRow(player, { ...options, side: "blue", localCellId: session.localPlayerCellId }),
+  );
+  const theirTeam = (session.theirTeam || []).map((player) =>
+    champSelectPlayerRow(player, { ...options, side: "red", localCellId: session.localPlayerCellId }),
+  );
+  return {
+    inGame: true,
+    waiting: false,
+    champSelect: true,
+    gameMode: options.gameModeLabel || "League",
+    gameModeRaw: options.gameModeRaw || "",
+    patch: options.patch || "26.24",
+    gameTime: 0,
+    timer: "",
+    status: "Champ select",
+    region,
+    regionBadge: regionBadge(region),
+    blue: myTeam,
+    red: theirTeam,
+  };
+}
+
 function emptyRoster(options = {}) {
   const region = shortRegion(options.region);
   return {
@@ -173,5 +244,6 @@ module.exports = {
   championPortraitId,
   lcuPlayers,
   interpretRoster,
+  interpretChampSelectRoster,
   emptyRoster,
 };

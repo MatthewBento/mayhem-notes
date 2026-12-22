@@ -102,7 +102,7 @@ test("hides Streamer Mode players and disables profile links", () => {
   assert.equal(roster.red.length, 5);
   const you = roster.blue.find((player) => player.you);
   assert.equal(you.riotId, "BentoShot#NA1");
-  assert.equal(you.championId, "Jinx");
+  assert.equal(you.championId, "Singed");
   const hidden = roster.red.find((player) => player.championName === "Miss Fortune");
   assert.equal(hidden.hidden, true);
   assert.equal(hidden.solo, "Hidden");

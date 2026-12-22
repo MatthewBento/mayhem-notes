@@ -24,4 +24,9 @@ contextBridge.exposeInMainWorld("mayhem", {
   nudge: (dx, dy) => ipcRenderer.invoke("nudge", dx, dy),
   openCredit: () => ipcRenderer.invoke("open-credit"),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
+  saveSettings: (patch) => ipcRenderer.invoke("save-settings", patch),
+  applyRunes: () => ipcRenderer.invoke("apply-runes"),
+  applySpells: () => ipcRenderer.invoke("apply-spells"),
+  addItemSet: (payload) => ipcRenderer.invoke("add-item-set", payload),
+  removeItemSets: () => ipcRenderer.invoke("remove-item-sets"),
 });

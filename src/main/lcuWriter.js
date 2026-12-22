@@ -1,0 +1,202 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const MAYHEM_PAGE_PREFIX = "Mayhem Notes";
+const MAYHEM_SET_PREFIX = "mayhem-notes-";
+const VALID_STYLES = new Set([8000, 8100, 8200, 8300, 8400]);
+
+function isIntId(value) {
+  return Number.isInteger(Number(value)) && Number(value) > 0;
+}
+
+function validateRuneWrite(runes) {
+  if (!runes) return "No rune page to apply.";
+  const ids = (runes.selectedPerkIds || []).map(Number);
+  if (ids.length !== 9 || ids.some((id) => !isIntId(id))) {
+    return "That rune page is incomplete.";
+  }
+  if (!VALID_STYLES.has(Number(runes.primaryStyleId)) || !VALID_STYLES.has(Number(runes.subStyleId))) {
+    return "That rune page has an unknown tree.";
+  }
+  if (Number(runes.primaryStyleId) === Number(runes.subStyleId)) {
+    return "Primary and secondary rune trees must be different.";
+  }
+  return "";
+}
+
+function pageBody(name, runes) {
+  return {
+    name,
+    primaryStyleId: Number(runes.primaryStyleId),
+    subStyleId: Number(runes.subStyleId),
+    selectedPerkIds: runes.selectedPerkIds.map(Number),
+    current: true,
+  };
+}
+
+function findMayhemPage(pages) {
+  return (pages || []).find(
+    (page) => page && page.isEditable === true && String(page.name || "").startsWith(MAYHEM_PAGE_PREFIX),
+  );
+}
+
+async function applyRunes(request, runes, options = {}) {
+  const invalid = validateRuneWrite(runes);
+  if (invalid) return { ok: false, message: invalid };
+  const pages = (await request("GET", "/lol-perks/v1/pages")) || [];
+  const inventory = (await request("GET", "/lol-perks/v1/inventory")) || {};
+  const name = options.name || `${MAYHEM_PAGE_PREFIX}: ${options.championName || "Build"}`;
+  const body = pageBody(name, runes);
+  const existing = findMayhemPage(pages);
+  let pageId = 0;
+  if (existing && existing.id) {
+    await request("PUT", `/lol-perks/v1/pages/${existing.id}`, body);
+    pageId = Number(existing.id);
+  } else if (inventory.canAddCustomPage === true) {
+    const created = await request("POST", "/lol-perks/v1/pages", body);
+    pageId = Number(created && created.id);
+  } else {
+    return { ok: false, message: "Your rune pages are full. Free up a page in League first." };
+  }
+  if (!pageId) return { ok: false, message: "League did not return a rune page id." };
+  await request("PUT", "/lol-perks/v1/currentpage", pageId);
+  return { ok: true, message: "Runes applied.", pageId };
+}
+
+async function applySpells(request, spells, options = {}) {
+  const spell1Id = Number(spells && (spells.spell1Id || spells[0]));
+  const spell2Id = Number(spells && (spells.spell2Id || spells[1]));
+  if (!isIntId(spell1Id) || !isIntId(spell2Id)) {
+    return { ok: false, message: "No summoner spells to apply." };
+  }
+  if (options.locked) {
+    return { ok: false, message: "Spells can only change before lock-in." };
+  }
+  try {
+    await request("PATCH", "/lol-champ-select/v1/session/my-selection", { spell1Id, spell2Id });
+    return { ok: true, message: "Summoner spells applied." };
+  } catch (error) {
+    return { ok: false, message: error.message || "Couldn't change summoner spells." };
+  }
+}
+
+function itemSetUid(champId, modeKey, funBuildId) {
+  if (funBuildId) return `${MAYHEM_SET_PREFIX}fun-${funBuildId}`;
+  return `${MAYHEM_SET_PREFIX}${champId}-${modeKey || "any"}`;
+}
+
+function blockItems(ids) {
+  return (ids || [])
+    .map((id) => Number(id))
+    .filter((id) => id > 0)
+    .map((id) => ({ id: String(id), count: 1 }));
+}
+
+function buildItemSet(options) {
+  const champId = Number(options.champId) || 0;
+  const items = options.items || {};
+  const blocks = [];
+  if ((items.starter || []).length) blocks.push({ type: "Starters", items: blockItems(items.starter) });
+  if ((items.boots || []).length) blocks.push({ type: "Boots", items: blockItems(items.boots) });
+  if ((items.core || []).length) blocks.push({ type: "Core", items: blockItems(items.core) });
+  if ((items.situational || []).length) {
+    blocks.push({ type: "Situational", items: blockItems(items.situational) });
+  }
+  if (!blocks.length && (options.flatItems || []).length) {
+    blocks.push({ type: "Items", items: blockItems(options.flatItems) });
+  }
+  const map = options.map === "HA" || options.map === "SR" ? options.map : "any";
+  return {
+    uid: itemSetUid(champId, options.modeKey, options.funBuildId),
+    title: options.title,
+    type: "custom",
+    map,
+    mode: "any",
+    associatedChampions: champId ? [champId] : [],
+    associatedMaps: [],
+    sortrank: 0,
+    startedFrom: "blank",
+    preferredItemSlots: [],
+    blocks,
+  };
+}
+
+function mergeItemSets(existingSets, nextSet) {
+  const kept = (existingSets || []).filter((set) => !set || set.uid !== nextSet.uid);
+  return [...kept, nextSet];
+}
+
+function stripMayhemItemSets(existingSets) {
+  return (existingSets || []).filter((set) => !String((set && set.uid) || "").startsWith(MAYHEM_SET_PREFIX));
+}
+
+function backupPath(userDataDir) {
+  return path.join(userDataDir, "item-sets-backup.json");
+}
+
+function writeBackupOnce(userDataDir, payload) {
+  if (!userDataDir) return;
+  const file = backupPath(userDataDir);
+  if (fs.existsSync(file)) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(payload, null, 2));
+}
+
+async function readSummonerSets(request) {
+  const summoner = await request("GET", "/lol-summoner/v1/current-summoner");
+  if (!summoner || !summoner.summonerId) {
+    throw new Error("Couldn't read the current summoner.");
+  }
+  const payload = (await request("GET", `/lol-item-sets/v1/item-sets/${summoner.summonerId}/sets`)) || {};
+  return {
+    summonerId: summoner.summonerId,
+    accountId: summoner.accountId,
+    itemSets: Array.isArray(payload.itemSets) ? payload.itemSets : [],
+    raw: payload,
+  };
+}
+
+async function putItemSets(request, current, itemSets) {
+  await request("PUT", `/lol-item-sets/v1/item-sets/${current.summonerId}/sets`, {
+    accountId: current.accountId,
+    timestamp: Date.now(),
+    itemSets,
+  });
+}
+
+async function addItemSet(request, options = {}) {
+  const nextSet = options.itemSet || buildItemSet(options);
+  if (!nextSet.blocks.length) return { ok: false, message: "That build has no items to add." };
+  const current = await readSummonerSets(request);
+  writeBackupOnce(options.userDataDir, current.raw && Object.keys(current.raw).length ? current.raw : { itemSets: current.itemSets });
+  const merged = mergeItemSets(current.itemSets, nextSet);
+  await putItemSets(request, current, merged);
+  return { ok: true, message: "Item set added to the League shop.", uid: nextSet.uid };
+}
+
+async function removeMayhemItemSets(request, options = {}) {
+  const current = await readSummonerSets(request);
+  writeBackupOnce(options.userDataDir, current.raw && Object.keys(current.raw).length ? current.raw : { itemSets: current.itemSets });
+  const next = stripMayhemItemSets(current.itemSets);
+  const removed = current.itemSets.length - next.length;
+  if (!removed) return { ok: true, message: "No Mayhem Notes item sets to remove.", removed: 0 };
+  await putItemSets(request, current, next);
+  return { ok: true, message: `Removed ${removed} Mayhem Notes item set${removed === 1 ? "" : "s"}.`, removed };
+}
+
+module.exports = {
+  MAYHEM_PAGE_PREFIX,
+  MAYHEM_SET_PREFIX,
+  validateRuneWrite,
+  findMayhemPage,
+  applyRunes,
+  applySpells,
+  itemSetUid,
+  buildItemSet,
+  mergeItemSets,
+  stripMayhemItemSets,
+  addItemSet,
+  removeMayhemItemSets,
+};

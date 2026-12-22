@@ -225,6 +225,55 @@ function trapsForChampion(index, championName) {
   return (index.trapsByChampion && index.trapsByChampion[championName]) || [];
 }
 
+function championKey(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function buildsForLiveChampion(index, championName, championId) {
+  if (!index) return [];
+  const names = [championName, championId].filter(Boolean);
+  const keys = new Set(names.map(championKey));
+  const rows = [...(index.champions || []), ...(index.trapOnlyChampions || [])];
+  const match = rows.find(
+    (row) => keys.has(championKey(row.name)) || keys.has(championKey(row.championId)),
+  );
+  if (!match) {
+    const byId = Object.values(index.byId || {}).filter(
+      (build) => keys.has(championKey(build.champion)) || keys.has(championKey(build.championId)),
+    );
+    return byId;
+  }
+  return (match.buildIds || []).map((id) => index.byId[id]).filter(Boolean);
+}
+
+function shortWhy(text) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  if (clean.length <= 110) return clean;
+  const cut = clean.slice(0, 107);
+  const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(" "));
+  return `${(stop > 40 ? cut.slice(0, stop) : cut).trim()}…`;
+}
+
+function funBuildCallout(index, championName, championId, augmentName) {
+  const key = championKey(augmentName);
+  if (!key) return null;
+  const matches = buildsForLiveChampion(index, championName, championId).filter((build) =>
+    (build.augments || []).some((augment) => championKey(augment.name) === key),
+  );
+  if (!matches.length) return null;
+  const first = matches[0];
+  return {
+    badge: "Fun build",
+    titles: matches.map((build) => build.title).filter(Boolean),
+    why: shortWhy(first.whyItWorks),
+    buildIds: matches.map((build) => build.id),
+  };
+}
+
 module.exports = {
   bundledFunBuildsPath,
   readFunBuilds,
@@ -236,5 +285,7 @@ module.exports = {
   buildsForChampion,
   buildsForAugment,
   trapsForChampion,
+  buildsForLiveChampion,
+  funBuildCallout,
   sourceLabel,
 };

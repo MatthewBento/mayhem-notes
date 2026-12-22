@@ -80,7 +80,8 @@ body.sim {
 
 .augment {
   width: 250px;
-  height: 372px;
+  min-height: 372px;
+  height: auto;
   box-sizing: border-box;
   padding: 16px 16px 14px;
   border-radius: 12px;
@@ -131,6 +132,46 @@ body.sim {
   font-size: 13px;
   line-height: 1.4;
   color: #d7cfc2;
+}
+
+.fun-pill {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(198, 161, 90, 0.22);
+  color: #f4ead6;
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+
+.fun-callout {
+  margin-top: 8px;
+  width: 100%;
+}
+
+.fun-titles,
+.fun-why {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #e7d7a8;
+}
+
+.note .fun-callout {
+  margin-top: 10px;
+}
+
+.note .fun-pill {
+  margin-top: 0;
+  background: rgba(216, 182, 92, 0.22);
+  color: #fff3c4;
+}
+
+.note .fun-titles,
+.note .fun-why {
+  color: #ffffff;
+  font-size: 14px;
 }
 
 #stage {
@@ -236,7 +277,7 @@ body.sim {
 #notes {
   position: absolute;
   left: 50%;
-  top: 518px;
+  top: 560px;
   transform: translateX(-50%);
   display: flex;
   gap: 26px;

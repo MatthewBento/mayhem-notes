@@ -138,6 +138,25 @@ function renderNotes(notes, visible) {
       list.appendChild(item);
     }
     card.appendChild(list);
+    if (note.funBuild) {
+      const callout = document.createElement("div");
+      callout.className = "fun-callout";
+      const pill = document.createElement("span");
+      pill.className = "fun-pill";
+      pill.textContent = note.funBuild.badge || "Fun build";
+      callout.appendChild(pill);
+      const titles = document.createElement("div");
+      titles.className = "fun-titles";
+      titles.textContent = (note.funBuild.titles || []).join(" · ");
+      callout.appendChild(titles);
+      if (note.funBuild.why) {
+        const why = document.createElement("div");
+        why.className = "fun-why";
+        why.textContent = note.funBuild.why;
+        callout.appendChild(why);
+      }
+      card.appendChild(callout);
+    }
     notesEl.appendChild(card);
   }
 }
@@ -166,6 +185,25 @@ function renderScene(scene) {
     effect.className = "effect";
     effect.textContent = card.effect || "";
     node.append(iconNode(card), name, rarity, effect);
+    if (card.funBuild) {
+      const callout = document.createElement("div");
+      callout.className = "fun-callout";
+      const pill = document.createElement("span");
+      pill.className = "fun-pill";
+      pill.textContent = card.funBuild.badge || "Fun build";
+      callout.appendChild(pill);
+      const titles = document.createElement("div");
+      titles.className = "fun-titles";
+      titles.textContent = (card.funBuild.titles || []).join(" · ");
+      callout.appendChild(titles);
+      if (card.funBuild.why) {
+        const why = document.createElement("div");
+        why.className = "fun-why";
+        why.textContent = card.funBuild.why;
+        callout.appendChild(why);
+      }
+      node.appendChild(callout);
+    }
     cards.appendChild(node);
   }
 }

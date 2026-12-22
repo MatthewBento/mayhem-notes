@@ -75,23 +75,34 @@ async function findClientAuth() {
   return null;
 }
 
-function lcuGet(auth, requestPath, timeout = 1500) {
+function lcuRequest(auth, method, apiPath, body, timeout = 2500) {
   return new Promise((resolve, reject) => {
     if (!auth || !auth.port || !auth.password) {
       reject(new Error("League client is not running"));
       return;
     }
-    const request = https.get(
+    const verb = String(method || "GET").toUpperCase();
+    const payload =
+      body === undefined || body === null
+        ? null
+        : Buffer.from(typeof body === "string" || typeof body === "number" ? String(body) : JSON.stringify(body), "utf8");
+    const headers = {
+      Accept: "application/json",
+      Authorization: lcuAuthHeader(auth.password),
+    };
+    if (payload) {
+      headers["Content-Type"] = "application/json";
+      headers["Content-Length"] = payload.length;
+    }
+    const request = https.request(
       {
         host: LCU_HOST,
         port: auth.port,
-        path: requestPath,
+        path: apiPath,
+        method: verb,
         rejectUnauthorized: false,
         timeout,
-        headers: {
-          Accept: "application/json",
-          Authorization: lcuAuthHeader(auth.password),
-        },
+        headers,
       },
       (response) => {
         const chunks = [];
@@ -99,7 +110,10 @@ function lcuGet(auth, requestPath, timeout = 1500) {
         response.on("end", () => {
           const raw = Buffer.concat(chunks).toString("utf8");
           if (response.statusCode && response.statusCode >= 400) {
-            reject(new Error(`LCU HTTP ${response.statusCode}`));
+            const error = new Error(`LCU HTTP ${response.statusCode}`);
+            error.statusCode = response.statusCode;
+            error.body = raw;
+            reject(error);
             return;
           }
           if (!raw) {
@@ -108,8 +122,8 @@ function lcuGet(auth, requestPath, timeout = 1500) {
           }
           try {
             resolve(JSON.parse(raw));
-          } catch (error) {
-            reject(error);
+          } catch (_error) {
+            resolve(raw);
           }
         });
       },
@@ -118,7 +132,13 @@ function lcuGet(auth, requestPath, timeout = 1500) {
       request.destroy(new Error("League client timed out"));
     });
     request.on("error", reject);
+    if (payload) request.write(payload);
+    request.end();
   });
+}
+
+function lcuGet(auth, requestPath, timeout = 1500) {
+  return lcuRequest(auth, "GET", requestPath, null, timeout);
 }
 
 async function readRegion(auth) {
@@ -132,6 +152,14 @@ async function readRegion(auth) {
 async function readGameflow(auth) {
   try {
     return await lcuGet(auth, "/lol-gameflow/v1/session");
+  } catch (_error) {
+    return null;
+  }
+}
+
+async function readChampSelect(auth) {
+  try {
+    return await lcuGet(auth, "/lol-champ-select/v1/session");
   } catch (_error) {
     return null;
   }
@@ -151,7 +179,9 @@ module.exports = {
   findLockfileAuth,
   findClientAuth,
   lcuGet,
+  lcuRequest,
   readRegion,
   readGameflow,
+  readChampSelect,
   readRankedStats,
 };
