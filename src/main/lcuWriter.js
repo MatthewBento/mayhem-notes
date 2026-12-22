@@ -82,9 +82,18 @@ async function applySpells(request, spells, options = {}) {
   }
 }
 
-function itemSetUid(champId, modeKey, funBuildId) {
-  if (funBuildId) return `${MAYHEM_SET_PREFIX}fun-${funBuildId}`;
-  return `${MAYHEM_SET_PREFIX}${champId}-${modeKey || "any"}`;
+function itemSetUid(champId, buildSlug) {
+  const slug = String(buildSlug || "standard")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "standard";
+  return `${MAYHEM_SET_PREFIX}${champId}-${slug}`;
+}
+
+function itemSetTitle(buildName) {
+  const name = String(buildName || "Standard").replace(/\s+/g, " ").trim() || "Standard";
+  return `Mayhem Notes: ${name}`;
 }
 
 function blockItems(ids) {
@@ -99,18 +108,23 @@ function buildItemSet(options) {
   const items = options.items || {};
   const blocks = [];
   if ((items.starter || []).length) blocks.push({ type: "Starters", items: blockItems(items.starter) });
-  if ((items.boots || []).length) blocks.push({ type: "Boots", items: blockItems(items.boots) });
-  if ((items.core || []).length) blocks.push({ type: "Core", items: blockItems(items.core) });
-  if ((items.situational || []).length) {
-    blocks.push({ type: "Situational", items: blockItems(items.situational) });
+  const finalIds = (items.final || []).length
+    ? items.final
+    : [...(items.core || []), ...(items.boots || []), ...(items.fourth || []), ...(items.fifth || []), ...(items.sixth || [])];
+  if (finalIds.length) blocks.push({ type: "Final Build", items: blockItems(finalIds.slice(0, 6)) });
+  else if ((options.flatItems || []).length) {
+    blocks.push({ type: "Final Build", items: blockItems((options.flatItems || []).slice(0, 6)) });
   }
-  if (!blocks.length && (options.flatItems || []).length) {
-    blocks.push({ type: "Items", items: blockItems(options.flatItems) });
+  const used = new Set((finalIds.length ? finalIds : options.flatItems || []).map((id) => Number(id)));
+  const situational = (items.situational || []).filter((id) => !used.has(Number(id)));
+  if (situational.length) {
+    blocks.push({ type: "Situational", items: blockItems(situational) });
   }
   const map = options.map === "HA" || options.map === "SR" ? options.map : "any";
+  const buildSlug = options.buildSlug || options.funBuildId || "standard";
   return {
-    uid: itemSetUid(champId, options.modeKey, options.funBuildId),
-    title: options.title,
+    uid: options.uid || itemSetUid(champId, buildSlug),
+    title: options.title || itemSetTitle(options.buildName || "Standard"),
     type: "custom",
     map,
     mode: "any",
@@ -124,8 +138,10 @@ function buildItemSet(options) {
 }
 
 function mergeItemSets(existingSets, nextSet) {
-  const kept = (existingSets || []).filter((set) => !set || set.uid !== nextSet.uid);
-  return [...kept, nextSet];
+  const incoming = Array.isArray(nextSet) ? nextSet : [nextSet];
+  const uids = new Set(incoming.map((set) => set && set.uid).filter(Boolean));
+  const kept = (existingSets || []).filter((set) => !set || !uids.has(set.uid));
+  return [...kept, ...incoming];
 }
 
 function stripMayhemItemSets(existingSets) {
@@ -167,13 +183,22 @@ async function putItemSets(request, current, itemSets) {
 }
 
 async function addItemSet(request, options = {}) {
-  const nextSet = options.itemSet || buildItemSet(options);
-  if (!nextSet.blocks.length) return { ok: false, message: "That build has no items to add." };
+  const nextSets = options.itemSets
+    ? options.itemSets
+    : [options.itemSet || buildItemSet(options)];
+  const usable = nextSets.filter((set) => set && (set.blocks || []).length);
+  if (!usable.length) return { ok: false, message: "That build has no items to add." };
   const current = await readSummonerSets(request);
   writeBackupOnce(options.userDataDir, current.raw && Object.keys(current.raw).length ? current.raw : { itemSets: current.itemSets });
-  const merged = mergeItemSets(current.itemSets, nextSet);
+  const merged = mergeItemSets(current.itemSets, usable);
   await putItemSets(request, current, merged);
-  return { ok: true, message: "Item set added to the League shop.", uid: nextSet.uid };
+  const count = usable.length;
+  return {
+    ok: true,
+    message: count === 1 ? "Item set added to the League shop." : `${count} item sets added to the League shop.`,
+    uid: usable[0].uid,
+    uids: usable.map((set) => set.uid),
+  };
 }
 
 async function removeMayhemItemSets(request, options = {}) {
@@ -194,6 +219,7 @@ module.exports = {
   applyRunes,
   applySpells,
   itemSetUid,
+  itemSetTitle,
   buildItemSet,
   mergeItemSets,
   stripMayhemItemSets,

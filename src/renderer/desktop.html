@@ -105,6 +105,24 @@
               <button type="button" data-nudge="8,0">Right</button>
             </div>
           </section>
+          <section>
+            <h2>HUD Skill Bar Position</h2>
+            <p class="help">Nudge the Q/W/E/R level-up highlight so it sits on League's ability bar.</p>
+            <div class="row">
+              <button type="button" data-hud-nudge="0,-4">Up</button>
+              <button type="button" data-hud-nudge="0,4">Down</button>
+              <button type="button" data-hud-nudge="-4,0">Left</button>
+              <button type="button" data-hud-nudge="4,0">Right</button>
+            </div>
+            <p class="help">HUD Scale</p>
+            <div class="row" id="hud-scale-presets">
+              <button type="button" data-hud-scale="100">100%</button>
+              <button type="button" data-hud-scale="75">75%</button>
+              <button type="button" data-hud-scale="50">50%</button>
+            </div>
+            <label class="help" for="hud-scale">Custom scale</label>
+            <input id="hud-scale" type="range" min="40" max="150" value="100">
+          </section>
         </div>
         <div class="overlay-col">
           <section id="readout"></section>
@@ -140,6 +158,10 @@
         <label class="toggle-row">
           <input type="checkbox" id="auto-items">
           <span>Auto-add item sets to League shop</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="skill-levelup" checked>
+          <span>Show skill level-up highlight in-game</span>
         </label>
         <div class="row">
           <button type="button" id="remove-item-sets">Remove Mayhem Notes item sets</button>

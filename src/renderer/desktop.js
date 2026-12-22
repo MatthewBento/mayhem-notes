@@ -13,6 +13,8 @@ const clientPill = document.getElementById("client-pill");
 const autoRunes = document.getElementById("auto-runes");
 const autoSpells = document.getElementById("auto-spells");
 const autoItems = document.getElementById("auto-items");
+const skillLevelup = document.getElementById("skill-levelup");
+const hudScale = document.getElementById("hud-scale");
 const itemSetStatus = document.getElementById("item-set-status");
 const buildSearch = document.getElementById("build-search");
 const buildList = document.getElementById("build-list");
@@ -222,19 +224,52 @@ function renderChampionBuild(build) {
   }
   if ((build.spells || []).length) champBuild.appendChild(renderIconRow("Spells", build.spells, "spell-icon"));
   const items = build.items || {};
-  if ((items.starter || []).length) champBuild.appendChild(renderIconRow("Start", items.starter));
-  if ((items.boots || []).length) champBuild.appendChild(renderIconRow("Boots", items.boots));
-  if ((items.core || []).length) champBuild.appendChild(renderIconRow("Core", items.core));
-  if ((items.situational || []).length) champBuild.appendChild(renderIconRow("Later", items.situational));
-  if (build.skillOrder) {
+  if ((build.builds || []).length) {
+    const selector = document.createElement("div");
+    selector.className = "build-selector";
+    for (const choice of build.builds) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `build-choice${choice.slug === build.selectedBuildSlug ? " active" : ""}`;
+      const rates = [choice.pickRate, choice.winRate].filter(Boolean).join(" · ");
+      button.textContent = rates ? `${choice.name} · ${rates}` : choice.name;
+      button.title = choice.note || choice.title || choice.name;
+      button.addEventListener("click", async () => {
+        await window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId });
+      });
+      selector.appendChild(button);
+    }
+    champBuild.appendChild(selector);
+  }
+  if ((build.skillOrders || []).length > 1) {
+    const selector = document.createElement("div");
+    selector.className = "build-selector";
+    for (const choice of build.skillOrders) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `build-choice${choice.id === build.selectedSkillId ? " active" : ""}`;
+      const rates = [choice.pickRate, choice.winRate].filter(Boolean).join(" · ");
+      button.textContent = rates ? `${choice.name} · ${rates}` : choice.order || choice.name;
+      button.addEventListener("click", async () => {
+        await window.mayhem.selectBuild({ buildSlug: build.selectedBuildSlug, skillId: choice.id });
+      });
+      selector.appendChild(button);
+    }
+    champBuild.appendChild(selector);
+  }
+  if ((items.starter || []).length) champBuild.appendChild(renderIconRow("Starters", items.starter));
+  const finalItems = (items.final || []).length ? items.final : [...(items.core || []), ...(items.boots || [])].slice(0, 6);
+  if (finalItems.length) champBuild.appendChild(renderIconRow("Final Build", finalItems));
+  if ((items.situational || []).length) champBuild.appendChild(renderIconRow("Situational", items.situational));
+  if (build.skillOrder || (build.skillPath || []).length) {
     const skills = document.createElement("div");
     skills.className = "build-line";
-    skills.innerHTML = "";
     const kicker = document.createElement("span");
     kicker.className = "build-kicker";
     kicker.textContent = "Skills";
     const order = document.createElement("span");
-    order.textContent = build.skillOrder;
+    const path = (build.skillPath || []).length ? build.skillPath.join(" ") : "";
+    order.textContent = path ? `${build.skillOrder || ""} · ${path}`.replace(/^ · /, "") : build.skillOrder;
     skills.append(kicker, order);
     champBuild.appendChild(skills);
   }
@@ -273,9 +308,18 @@ function renderChampionBuild(build) {
     button.type = "button";
     button.textContent = "Add item set";
     button.addEventListener("click", async () => {
-      setInlineStatus(status, await window.mayhem.addItemSet({ from: "live" }));
+      setInlineStatus(status, await window.mayhem.addItemSet({ from: "live", buildSlug: build.selectedBuildSlug }));
     });
     actions.appendChild(button);
+    if ((build.builds || []).length > 1) {
+      const all = document.createElement("button");
+      all.type = "button";
+      all.textContent = "Add all item sets";
+      all.addEventListener("click", async () => {
+        setInlineStatus(status, await window.mayhem.addItemSet({ from: "all" }));
+      });
+      actions.appendChild(all);
+    }
   }
   actions.appendChild(status);
   champBuild.appendChild(actions);
@@ -344,6 +388,8 @@ function renderSettings(settings, connected) {
   if (autoRunes) autoRunes.checked = next.autoImportRunes === true;
   if (autoSpells) autoSpells.checked = next.autoImportSpells === true;
   if (autoItems) autoItems.checked = next.autoAddItemSets === true;
+  if (skillLevelup) skillLevelup.checked = next.showSkillLevelUp !== false;
+  if (hudScale && next.hudScale) hudScale.value = String(next.hudScale);
 }
 
 function currentQuery() {
@@ -745,12 +791,31 @@ async function persistToggle() {
     autoImportRunes: autoRunes.checked,
     autoImportSpells: autoSpells.checked,
     autoAddItemSets: autoItems.checked,
+    showSkillLevelUp: skillLevelup ? skillLevelup.checked : true,
+    hudScale: hudScale ? Number(hudScale.value) : 100,
   });
 }
 
 if (autoRunes) autoRunes.addEventListener("change", persistToggle);
 if (autoSpells) autoSpells.addEventListener("change", persistToggle);
 if (autoItems) autoItems.addEventListener("change", persistToggle);
+if (skillLevelup) skillLevelup.addEventListener("change", persistToggle);
+if (hudScale) hudScale.addEventListener("change", persistToggle);
+
+for (const button of document.querySelectorAll("[data-hud-scale]")) {
+  button.addEventListener("click", async () => {
+    const scale = Number(button.getAttribute("data-hud-scale"));
+    if (hudScale) hudScale.value = String(scale);
+    await persistToggle();
+  });
+}
+
+for (const button of document.querySelectorAll("[data-hud-nudge]")) {
+  button.addEventListener("click", () => {
+    const [dx, dy] = button.getAttribute("data-hud-nudge").split(",").map(Number);
+    window.mayhem.hudNudge(dx, dy);
+  });
+}
 
 const removeItemSets = document.getElementById("remove-item-sets");
 if (removeItemSets) {

@@ -6,7 +6,7 @@ It does not rank cards. It does not show augment win rates. It does not pick, ba
 
 ## Install on Windows
 
-1. Download `MayhemNotes-Setup-0.3.0.exe` (or `MayhemNotes-Portable-0.3.0.exe` if you don't want an installer).
+1. Download `MayhemNotes-Setup-0.3.1.exe` (or `MayhemNotes-Portable-0.3.1.exe` if you don't want an installer).
 2. Run it. Windows may say the publisher is unknown, because this build is not code-signed. Choose **More info**, then **Run anyway**.
 3. The app opens the desktop window and sits in the tray. Leave it running, then start League.
 4. In the League client, set the game to **Borderless** or **Windowed**. Exclusive fullscreen covers the overlay.
@@ -20,7 +20,7 @@ A friend can install the same file. Each copy talks only to that person's own Le
 The notes appear only in an ARAM: Mayhem game (`KIWI` on the live client), and only when three card titles are read off the screen or you type them.
 
 - **Ctrl+Shift+M** focuses the desktop window and opens the Overlay tab. You can also click the tray icon.
-- **Live Game** lists both teams from the local Live Client and League client, with ranks and OP.GG / U.GG / League of Graphs links. Streamer Mode names stay hidden. It works in champ select and in game for Summoner's Rift, custom Rift, ARAM, custom ARAM, and ARAM Mayhem. Your Champion Build card shows runes, spells, items, and skills from OP.GG, with U.GG as the backup. Mayhem uses Fun Builds and arammayhem.com, and does not import rune pages. When the champion you are playing has researched Fun Builds, those builds sit beside the Champion Build card, with the title, augments, items, short why, source link, and **Add item set**.
+- **Live Game** lists both teams from the local Live Client and League client, with ranks and OP.GG / U.GG / League of Graphs links. Streamer Mode names stay hidden. It works in champ select and in game for Summoner's Rift, custom Rift, ARAM, custom ARAM, and ARAM Mayhem. Your Champion Build card shows runes, spells, a 6-slot Final Build in left-to-right order, and skills from OP.GG, with U.GG as the backup. Click a build or skill path to follow it for the match. Mayhem uses Fun Builds and arammayhem.com, and does not import rune pages. When the champion you are playing has researched Fun Builds, those builds sit beside the Champion Build card, with the title, augments, items, short why, source link, and **Add item set**. **Add all item sets** writes each build as its own shop page named `Mayhem Notes: <Build Name>`.
 - **Fun Builds** browses the bundled Patch 26.24 builds by champion or augment. Each card can add that build's items as a League item set.
 - **Settings** shows whether the League client is connected. Auto-import runes, summoner spells, and item sets all start off. Your own rune pages and item sets are never deleted.
 - Type the three names, or pick them from the list, then **Show these notes**.
@@ -36,7 +36,7 @@ The dot next to the date is green after a successful check, gold when the live p
 
 Each note uses the letter arammayhem.com prints for that augment on that champion, when the champion page lists it. Under the letter is the site's combo write-up when it published one, or where that card sits among the champion's cards, then the overall pick rate. The game's own description is shown only when the page has neither a letter nor a write-up. The app does not invent a letter. When an offered augment is part of a researched Fun Build for the champion you are playing, the overlay card and the Overlay tab readout show a **Fun build** pill, the matching build title, and the short why copied from `bundled/fun-builds.json`.
 
-The left side shows the most common six-item build and the most common skill order from the same page, with the pick rate and win rate printed there. Those are item and skill figures, not augment win rates.
+The in-game overlay stays empty unless the three augment cards are up, or you have an unspent skill point and **Show skill level-up highlight in-game** is on. The highlight is a gold border and LEVEL UP badge on the matching Q, W, E, or R slot. Use Overlay → HUD Skill Bar Position and HUD Scale if it misses your League HUD. Attribution stays in the desktop window.
 
 A champion page is read once, then kept for a day. Playing another game the same day uses the saved copy.
 
@@ -77,12 +77,12 @@ npm test
 npm start
 ```
 
-`npm run sim` opens the Jinx example with the bundled stats. `npm run sim:desktop` opens the sample live match. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.3.0.exe` and `dist/MayhemNotes-Portable-0.3.0.exe`. On Linux that build needs Wine. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
+`npm run sim` opens the Jinx example with the bundled stats. `npm run sim:desktop` opens the sample live match. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.3.1.exe` and `dist/MayhemNotes-Portable-0.3.1.exe`. On Linux that build needs Wine. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
 
 ## Limits
 
 - The champion page lists a letter for the augments it shows, which is a short list per rarity, not every augment. Anything missing from that list has no letter.
-- The build is the six items most often held at the end of the game, not a buy order.
+- The Final Build row is the top core items, boots, and 4th/5th/6th items from OP.GG or U.GG, in left-to-right order.
 - Screen reading has not been tried against the live League client. It looks for the three titles in fixed bands and can miss if the resolution or UI scale differs. Typing the names is the fallback.
 - Effect text drops a sentence when its number cannot be filled, instead of guessing.
 - The installer is unsigned.

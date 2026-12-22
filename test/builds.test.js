@@ -174,22 +174,24 @@ test("safe rune writer updates a Mayhem Notes page and never deletes when full",
 test("item set merge keeps user sets and only swaps Mayhem Notes uids", () => {
   const userSets = [
     { uid: "user-jinx", title: "My Jinx" },
-    { uid: "mayhem-notes-222-aram", title: "Mayhem Notes: Jinx (ARAM) - OP.GG" },
+    { uid: "mayhem-notes-222-standard", title: "Mayhem Notes: Standard" },
     { uid: "preset-sr", title: "Sorcery" },
   ];
   const next = buildItemSet({
     champId: 222,
-    modeKey: "aram",
-    title: "Mayhem Notes: Jinx (ARAM) - OP.GG",
+    buildSlug: "standard",
+    title: "Mayhem Notes: Standard",
     map: "HA",
-    items: { starter: [1038, 2003], boots: [3006], core: [3032, 3085, 3031], situational: [3036] },
+    items: { starter: [1038, 2003], final: [3032, 3085, 3031, 3006, 3036, 3033], situational: [3072] },
   });
-  assert.equal(next.uid, "mayhem-notes-222-aram");
+  assert.equal(next.uid, "mayhem-notes-222-standard");
+  assert.equal(next.title, "Mayhem Notes: Standard");
+  assert.equal(next.blocks.find((block) => block.type === "Final Build").items.length, 6);
   const merged = mergeItemSets(userSets, next);
   assert.equal(merged.length, 3);
   assert.ok(merged.some((set) => set.uid === "user-jinx"));
   assert.ok(merged.some((set) => set.uid === "preset-sr"));
-  assert.equal(merged.filter((set) => set.uid === "mayhem-notes-222-aram").length, 1);
+  assert.equal(merged.filter((set) => set.uid === "mayhem-notes-222-standard").length, 1);
   const cleaned = stripMayhemItemSets(merged);
   assert.deepEqual(cleaned.map((set) => set.uid), ["user-jinx", "preset-sr"]);
 });
@@ -199,6 +201,7 @@ test("settings default all client writes off and persist chosen values", () => {
   assert.equal(fresh.autoImportRunes, false);
   assert.equal(fresh.autoImportSpells, false);
   assert.equal(fresh.autoAddItemSets, false);
+  assert.equal(fresh.showSkillLevelUp, true);
   assert.equal(DEFAULT_SETTINGS.autoImportRunes, false);
   const saved = normalizeSettings({
     autoImportRunes: true,

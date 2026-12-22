@@ -1,0 +1,139 @@
+"use strict";
+
+const BASIC = ["Q", "W", "E"];
+const R_LEVELS = new Set([6, 11, 16]);
+
+function rankOf(abilities, key) {
+  const value = abilities && abilities[key];
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : 0;
+}
+
+function spentPoints(abilities) {
+  return rankOf(abilities, "Q") + rankOf(abilities, "W") + rankOf(abilities, "E") + rankOf(abilities, "R");
+}
+
+function unspentPoints(level, abilities) {
+  const champLevel = Number(level) || 0;
+  return Math.max(0, champLevel - spentPoints(abilities));
+}
+
+function maxBasicRank(level) {
+  return Math.ceil((Number(level) || 0) / 2);
+}
+
+function canRank(ability, abilities, level) {
+  const key = String(ability || "").toUpperCase();
+  const champLevel = Number(level) || 0;
+  if (!["Q", "W", "E", "R"].includes(key) || champLevel < 1) return false;
+  const current = rankOf(abilities, key);
+  if (key === "R") {
+    if (current >= 3) return false;
+    if (champLevel < 6) return false;
+    if (current === 0) return champLevel >= 6;
+    if (current === 1) return champLevel >= 11;
+    return champLevel >= 16;
+  }
+  if (current >= 5) return false;
+  return current + 1 <= maxBasicRank(champLevel);
+}
+
+function normalizePath(path) {
+  return (path || [])
+    .map((letter) => String(letter || "").toUpperCase())
+    .filter((letter) => "QWER".includes(letter));
+}
+
+function maxOrderFrom(skills, skillOrder) {
+  const fromSkills = normalizePath(skills);
+  if (fromSkills.length) return fromSkills.filter((letter, index) => fromSkills.indexOf(letter) === index);
+  return String(skillOrder || "")
+    .split(/[^QWER]+/i)
+    .map((part) => part.toUpperCase())
+    .filter((letter) => "QWER".includes(letter))
+    .filter((letter, index, list) => list.indexOf(letter) === index);
+}
+
+function expandMaxOrder(maxOrder) {
+  const order = maxOrderFrom(maxOrder);
+  const basics = order.filter((letter) => BASIC.includes(letter));
+  for (const letter of BASIC) {
+    if (!basics.includes(letter)) basics.push(letter);
+  }
+  const path = [];
+  const ranks = { Q: 0, W: 0, E: 0, R: 0 };
+  for (let level = 1; level <= 18; level += 1) {
+    let pick = "";
+    if (R_LEVELS.has(level) && canRank("R", ranks, level)) pick = "R";
+    if (!pick) {
+      pick = basics.find((letter) => canRank(letter, ranks, level)) || "";
+    }
+    if (!pick) {
+      pick = ["Q", "W", "E", "R"].find((letter) => canRank(letter, ranks, level)) || "";
+    }
+    if (!pick) break;
+    ranks[pick] += 1;
+    path.push(pick);
+  }
+  return path;
+}
+
+function skillPathFor(build) {
+  const path = normalizePath(build && build.skillPath);
+  if (path.length >= 18) return path.slice(0, 18);
+  if (path.length > 0 && path.length < 18) {
+    const filled = expandMaxOrder((build && (build.skills || build.skillOrder)) || path);
+    return path.concat(filled.slice(path.length)).slice(0, 18);
+  }
+  const maxOrder = maxOrderFrom(build && build.skills, build && build.skillOrder);
+  if (!maxOrder.length) return [];
+  return expandMaxOrder(maxOrder);
+}
+
+function nextSkillToLevel(input = {}) {
+  const level = Number(input.level) || 0;
+  const abilities = input.abilities || {};
+  const unspent = unspentPoints(level, abilities);
+  if (unspent <= 0 || level < 1) return null;
+  const path = skillPathFor(input);
+  if (path.length < 1) return null;
+  const spent = spentPoints(abilities);
+  const targetIndex = spent;
+  const preferred = path[targetIndex] || "";
+  if (preferred && canRank(preferred, abilities, level)) return preferred;
+  for (let index = targetIndex; index < path.length; index += 1) {
+    if (canRank(path[index], abilities, level)) return path[index];
+  }
+  for (const letter of ["R", "Q", "W", "E"]) {
+    if (canRank(letter, abilities, level) && (letter !== "R" || R_LEVELS.has(level) || rankOf(abilities, "R") > 0)) {
+      if (canRank(letter, abilities, level)) return letter;
+    }
+  }
+  return ["Q", "W", "E", "R"].find((letter) => canRank(letter, abilities, level)) || null;
+}
+
+function skillHighlightState(input = {}) {
+  const ability = nextSkillToLevel(input);
+  const unspent = unspentPoints(input.level, input.abilities);
+  if (!ability || unspent <= 0) {
+    return { visible: false, ability: null, unspentPoints: unspent, spentPoints: spentPoints(input.abilities) };
+  }
+  return {
+    visible: true,
+    ability,
+    unspentPoints: unspent,
+    spentPoints: spentPoints(input.abilities),
+    nextLevel: spentPoints(input.abilities) + 1,
+  };
+}
+
+module.exports = {
+  spentPoints,
+  unspentPoints,
+  canRank,
+  expandMaxOrder,
+  skillPathFor,
+  nextSkillToLevel,
+  skillHighlightState,
+  maxOrderFrom,
+};

@@ -29,4 +29,6 @@ contextBridge.exposeInMainWorld("mayhem", {
   applySpells: () => ipcRenderer.invoke("apply-spells"),
   addItemSet: (payload) => ipcRenderer.invoke("add-item-set", payload),
   removeItemSets: () => ipcRenderer.invoke("remove-item-sets"),
+  selectBuild: (payload) => ipcRenderer.invoke("select-build", payload),
+  hudNudge: (dx, dy) => ipcRenderer.invoke("hud-nudge", dx, dy),
 });

@@ -35,8 +35,11 @@ const {
 const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
 const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shared/settings");
 const { findClientAuth, lcuRequest } = require("./lcu");
-const { applyRunes, applySpells, addItemSet, removeMayhemItemSets, buildItemSet } = require("./lcuWriter");
+const { applyRunes, applySpells, addItemSet, removeMayhemItemSets, buildItemSet, itemSetTitle } = require("./lcuWriter");
 const { championFromId, loadLookups } = require("./externalBuilds");
+const { slugify, shortFunBuildName, funBuildItems, asId, withFinalBuild } = require("../shared/itemBuild");
+const { skillHighlightState } = require("../shared/skillLevel");
+const { overlayShouldShow } = require("../shared/overlayView");
 
 const CREDIT_URL = "https://arammayhem.com/data/";
 const POLL_MS = 1000;
@@ -44,9 +47,10 @@ const OCR_MS = 2500;
 
 const simName = argValue("--sim");
 const simDesktop = argValue("--sim-desktop");
+const simLevelup = process.argv.includes("--sim-levelup");
 const screenshotPath = argValue("--screenshot");
 const ocrFile = argValue("--ocr-file");
-const headless = Boolean((simName && !simDesktop) || ocrFile);
+const headless = Boolean(((simName || simLevelup) && !simDesktop) || ocrFile);
 
 if (process.env.MAYHEM_USER_DATA) {
   app.setPath("userData", process.env.MAYHEM_USER_DATA);
@@ -209,6 +213,27 @@ function offerVisible() {
   return Boolean(live.isMayhem);
 }
 
+function currentSkillHighlight() {
+  if (!settings.showSkillLevelUp) return { visible: false, ability: null };
+  if (simLevelup) {
+    return skillHighlightState({
+      level: live.level || 4,
+      abilities: live.abilities || { Q: 1, W: 1, E: 1, R: 0 },
+      skillPath: (championBuild && championBuild.skillPath) || ["E", "Q", "W", "E", "E", "R", "E", "Q", "E", "Q", "R", "Q", "Q", "W", "W", "R", "W", "W"],
+      skills: (championBuild && championBuild.skills) || ["E", "Q", "W"],
+      skillOrder: (championBuild && championBuild.skillOrder) || "E > Q > W",
+    });
+  }
+  if (!live.inGame) return { visible: false, ability: null };
+  return skillHighlightState({
+    level: live.level,
+    abilities: live.abilities || {},
+    skillPath: championBuild && championBuild.skillPath,
+    skills: championBuild && championBuild.skills,
+    skillOrder: championBuild && championBuild.skillOrder,
+  });
+}
+
 function banner() {
   if (simName || simDesktop) return "";
   if (!live.inGame) return "Waiting for a game. You can still type the three card names.";
@@ -233,7 +258,14 @@ function guideBlock() {
 }
 
 function sceneBlock(notes) {
-  if (!simName) return null;
+  if (!simName && !simLevelup) return null;
+  if (simLevelup) {
+    return {
+      title: "",
+      subtitle: "",
+      cards: [],
+    };
+  }
   const level = live.level || 7;
   const pick = level >= 15 ? "Fourth pick" : level >= 11 ? "Third pick" : level >= 7 ? "Second pick" : "First pick";
   const rarities = notes.map((note) => note.rarity).filter(Boolean);
@@ -254,11 +286,14 @@ function sceneBlock(notes) {
 function viewState() {
   const championId = currentChampionId();
   const notes = notesForOffer();
+  const skillHighlight = currentSkillHighlight();
+  const visible = offerVisible();
   return {
-    sim: Boolean(simName),
-    visible: offerVisible(),
+    sim: Boolean(simName || simLevelup),
+    visible,
+    overlayActive: overlayShouldShow({ sim: Boolean(simName || simLevelup), visible, skillHighlight }),
     championName: championNameOf({ rows: stats.champions }, championId) || championId,
-    level: simName ? live.level || 7 : live.level || 0,
+    level: simName || simLevelup ? live.level || 7 : live.level || 0,
     notes,
     scene: sceneBlock(notes),
     guide: guideBlock(),
@@ -267,6 +302,8 @@ function viewState() {
     names: stats.catalog.list.map((entry) => entry.name),
     holding: live.items || [],
     abilities: live.abilities || {},
+    skillHighlight,
+    hud: { scale: settings.hudScale, nudge: settings.hudNudge },
     nudge: settings.nudge,
     banner: banner(),
     screenReading: ocrNote,
@@ -344,7 +381,13 @@ function desktopPayload(kind) {
 
 function sendState(options) {
   const state = viewState();
-  if (overlay && !overlay.isDestroyed()) overlay.webContents.send("state", state);
+  if (overlay && !overlay.isDestroyed()) {
+    overlay.webContents.send("state", state);
+    if (!simName && !simLevelup) {
+      if (state.overlayActive) overlay.showInactive();
+      else overlay.hide();
+    }
+  }
   if (desktop && !desktop.isDestroyed()) {
     desktop.webContents.send("state", state);
     const desktopKind = (options && options.desktop) || (desktopReady ? "live" : "boot");
@@ -354,16 +397,17 @@ function sendState(options) {
 
 function createOverlay() {
   const display = screen.getPrimaryDisplay();
-  const width = simName ? 1920 : display.bounds.width;
-  const height = simName ? 1080 : display.bounds.height;
+  const simOverlay = Boolean(simName || simLevelup);
+  const width = simOverlay ? 1920 : display.bounds.width;
+  const height = simOverlay ? 1080 : display.bounds.height;
   overlay = new BrowserWindow({
     x: display.bounds.x,
     y: display.bounds.y,
     width,
     height,
     frame: false,
-    transparent: !simName,
-    backgroundColor: simName ? "#0b1218" : "#00000000",
+    transparent: !simOverlay,
+    backgroundColor: simOverlay ? "#0b1218" : "#00000000",
     alwaysOnTop: true,
     skipTaskbar: true,
     focusable: false,
@@ -560,13 +604,33 @@ async function applyCurrentSpells() {
 
 function itemIdsFromBuild(build) {
   const items = (build && build.items) || {};
-  const ids = (rows) => (rows || []).map((item) => Number(item.id || item.gameItemId)).filter((id) => id > 0);
-  return {
+  const ids = (rows) => (rows || []).map((item) => asId(item)).filter((id) => id > 0);
+  const decorated = withFinalBuild({
     starter: ids(items.starter),
     boots: ids(items.boots),
     core: ids(items.core),
+    fourth: ids(items.fourth),
+    fifth: ids(items.fifth),
+    sixth: ids(items.sixth),
     situational: ids(items.situational),
+  });
+  return {
+    starter: ids(decorated.starter),
+    final: ids(items.final).length ? ids(items.final).slice(0, 6) : ids(decorated.final),
+    situational: ids(items.situational).length ? ids(items.situational) : ids(decorated.situational),
   };
+}
+
+function itemSetFromChoice(choice, champId, map) {
+  const items = itemIdsFromBuild(choice);
+  return buildItemSet({
+    champId,
+    buildSlug: choice.slug || slugify(choice.name || "Standard"),
+    buildName: choice.name || "Standard",
+    title: itemSetTitle(choice.name || "Standard"),
+    map,
+    items,
+  });
 }
 
 async function addCurrentItemSet(payload) {
@@ -578,31 +642,37 @@ async function addCurrentItemSet(payload) {
       const build = funIndex && funIndex.byId && funIndex.byId[payload.buildId];
       if (!build) return { ok: false, message: "That fun build isn't in the catalog." };
       const mapped = championFromId(build.championId);
-      const flatItems = (build.items || []).map((item) => Number(item.gameItemId)).filter((id) => id > 0);
+      const items = funBuildItems(build);
+      if (!items.length) return { ok: false, message: "That fun build has no listed items." };
+      const name = shortFunBuildName(build.title, build.champion);
       return addItemSet(client.request, {
         userDataDir: app.getPath("userData"),
         itemSet: buildItemSet({
           champId: mapped && mapped.numericId,
-          funBuildId: build.id,
-          title: `Mayhem Notes: ${build.champion} (Mayhem) - ${((build.sources || [])[0] && build.sources[0].site) || "arammayhem.com"}`,
+          buildSlug: slugify(name),
+          title: itemSetTitle(name),
           map: "HA",
-          flatItems,
+          items: { final: items.map((item) => item.id), situational: [] },
         }),
       });
     }
     if (!championBuild || !championBuild.ok) return { ok: false, message: "No item build to add." };
     const mapped = championFromId(championBuild.championId);
-    const modeLabel = (roster && roster.gameMode) || "League";
+    const champId = (mapped && mapped.numericId) || championBuild.numericId;
+    const map = championBuild.mode === "sr" || championBuild.mode === "custom-sr" ? "SR" : "HA";
+    const choices = championBuild.builds || [];
+    if (payload.from === "all" || payload.all) {
+      const itemSets = (choices.length ? choices : [{ slug: championBuild.selectedBuildSlug || "standard", name: championBuild.buildName || "Standard", items: championBuild.items }])
+        .map((choice) => itemSetFromChoice(choice, champId, map))
+        .filter((set) => set.blocks.length);
+      return addItemSet(client.request, { userDataDir: app.getPath("userData"), itemSets });
+    }
+    const selected =
+      choices.find((choice) => choice.slug === (payload.buildSlug || championBuild.selectedBuildSlug)) ||
+      { slug: championBuild.selectedBuildSlug || "standard", name: championBuild.buildName || "Standard", items: championBuild.items };
     return addItemSet(client.request, {
       userDataDir: app.getPath("userData"),
-      itemSet: buildItemSet({
-        champId: (mapped && mapped.numericId) || championBuild.numericId,
-        modeKey: championBuild.mode,
-        funBuildId: championBuild.funBuildId,
-        title: `Mayhem Notes: ${championBuild.championName} (${modeLabel}) - ${championBuild.sourceLabel || championBuild.source}`,
-        map: championBuild.mode === "sr" || championBuild.mode === "custom-sr" ? "SR" : "HA",
-        items: itemIdsFromBuild(championBuild),
-      }),
+      itemSet: itemSetFromChoice(selected, champId, map),
     });
   } catch (error) {
     return { ok: false, message: error.message || "Couldn't add the item set." };
@@ -680,10 +750,38 @@ function applySimDesktop() {
     desktopTab = "settings";
     loadDesktopLiveFixture();
     clientConnected = false;
+  } else if (mode === "teemo" || mode === "live-teemo") {
+    desktopTab = "live";
+    loadTeemoLiveFixture();
   } else {
     desktopTab = "live";
     loadDesktopLiveFixture();
   }
+}
+
+function loadTeemoLiveFixture() {
+  const file = path.join(__dirname, "..", "..", "fixtures", "desktop-teemo-live.json");
+  const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
+  roster = interpretRoster(fixture, {
+    region: fixture.region,
+    patch: fixture.patch || "26.24",
+    ranksByPuuid: fixture.ranks || {},
+    catalog: { champions: stats.champions || [] },
+    lcuReady: true,
+  });
+  roster.gameMode = "Custom Summoner's Rift";
+  roster.custom = true;
+  live = {
+    inGame: true,
+    isMayhem: false,
+    championName: "Teemo",
+    level: 4,
+    gameTime: fixture.gameData.gameTime,
+    items: [],
+    abilities: { Q: 1, W: 1, E: 1, R: 0 },
+  };
+  championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-teemo-build.json"), "utf8"));
+  clientConnected = true;
 }
 
 function loadFixture(name) {
@@ -712,6 +810,28 @@ function loadFixture(name) {
   };
 }
 
+function loadLevelupFixture() {
+  session.championName = "Teemo";
+  session.manual = false;
+  session.offerIds = ["", "", ""];
+  live = {
+    inGame: true,
+    isMayhem: false,
+    championName: "Teemo",
+    level: 4,
+    items: [],
+    abilities: { Q: 1, W: 1, E: 1, R: 0 },
+    sim: true,
+  };
+  championBuild = {
+    ok: true,
+    championName: "Teemo",
+    skillPath: ["E", "Q", "W", "E", "E", "R", "E", "Q", "E", "Q", "R", "Q", "Q", "W", "W", "R", "W", "W"],
+    skills: ["E", "Q", "W"],
+    skillOrder: "E > Q > W",
+  };
+}
+
 function registerIpc() {
   ipcMain.on("overlay-ready", () => {
     overlayReady = true;
@@ -734,7 +854,9 @@ function registerIpc() {
     if (tab === "live" || tab === "builds" || tab === "overlay" || tab === "settings") desktopTab = tab;
   });
   ipcMain.handle("save-settings", (_event, patch) => {
-    settings = normalizeSettings({ ...settings, ...(patch || {}), nudge: settings.nudge });
+    const next = { ...settings, ...(patch || {}), nudge: settings.nudge };
+    if (patch && patch.hudNudge) next.hudNudge = { ...settings.hudNudge, ...patch.hudNudge };
+    settings = normalizeSettings(next);
     saveSettings();
     sendState();
     return publicSettings(settings);
@@ -742,6 +864,37 @@ function registerIpc() {
   ipcMain.handle("apply-runes", async () => applyCurrentRunes());
   ipcMain.handle("apply-spells", async () => applyCurrentSpells());
   ipcMain.handle("add-item-set", async (_event, payload) => addCurrentItemSet(payload || {}));
+  ipcMain.handle("select-build", async (_event, payload) => {
+    const selected = liveMatch && typeof liveMatch.selectBuild === "function"
+      ? liveMatch.selectBuild(payload && payload.buildSlug, payload && payload.skillId)
+      : null;
+    if (selected) {
+      championBuild = selected;
+    } else if (championBuild) {
+      if (payload && payload.buildSlug) championBuild.selectedBuildSlug = payload.buildSlug;
+      if (payload && payload.skillId) championBuild.selectedSkillId = payload.skillId;
+      const chosen = (championBuild.builds || []).find((build) => build.slug === championBuild.selectedBuildSlug);
+      if (chosen) {
+        championBuild.items = chosen.items;
+        championBuild.buildName = chosen.name;
+        championBuild.funBuildId = chosen.funBuildId || "";
+      }
+      const skill = (championBuild.skillOrders || []).find((row) => row.id === championBuild.selectedSkillId);
+      if (skill) {
+        championBuild.skillPath = skill.path || championBuild.skillPath;
+        championBuild.skillOrder = skill.order || championBuild.skillOrder;
+      }
+    }
+    sendState();
+    return championBuild;
+  });
+  ipcMain.handle("hud-nudge", (_event, dx, dy) => {
+    settings.hudNudge.x = Math.round((settings.hudNudge.x || 0) + Number(dx || 0));
+    settings.hudNudge.y = Math.round((settings.hudNudge.y || 0) + Number(dy || 0));
+    saveSettings();
+    sendState();
+    return settings.hudNudge;
+  });
   ipcMain.handle("remove-item-sets", async () => removeCurrentItemSets());
   ipcMain.handle("open-external", async (_event, url) => {
     if (!allowedExternalUrl(url)) return false;
@@ -815,6 +968,7 @@ async function boot() {
     return;
   }
   if (simName) loadFixture(simName);
+  if (simLevelup) loadLevelupFixture();
   loadFunIndex();
   liveMatch = createLiveMatch({
     patch: (stats && stats.statsPatch) || "26.24",
@@ -853,7 +1007,7 @@ async function boot() {
 const FALLBACK_ICON =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFUlEQVR42mP8z8BQz0BFwDhqgGE0DAwMAA0PAQEsC0lRAAAAAElFTkSuQmCC";
 
-if (!headless && !simDesktop && !app.requestSingleInstanceLock()) {
+if (!headless && !simDesktop && !simLevelup && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(boot).catch((error) => {

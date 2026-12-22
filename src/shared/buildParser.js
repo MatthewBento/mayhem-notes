@@ -135,6 +135,47 @@ function uniqueIds(ids) {
   return out;
 }
 
+function flightChunk(text, id) {
+  const marker = `\n${id}:`;
+  const start = text.indexOf(marker);
+  if (start < 0) return "";
+  const from = start + marker.length;
+  const next = text.slice(from).search(/\n[0-9a-z]+:/);
+  return next >= 0 ? text.slice(from, from + next) : text.slice(from, from + 5000);
+}
+
+function collectItemIds(text, segment, seenRefs = new Set()) {
+  const ids = [];
+  const pattern = /"metaType":"item","metaId":(\d+)/g;
+  let match;
+  while ((match = pattern.exec(segment))) ids.push(Number(match[1]));
+  const refs = [];
+  const refPattern = /"\$L([0-9a-z]+)"/g;
+  while ((match = refPattern.exec(segment))) refs.push(match[1]);
+  for (const id of refs) {
+    if (seenRefs.has(id)) continue;
+    seenRefs.add(id);
+    ids.push(...collectItemIds(text, flightChunk(text, id), seenRefs));
+  }
+  return ids;
+}
+
+function rowSegment(text, key, nextKeys) {
+  const start = text.indexOf(`"${key}"`);
+  if (start < 0) return "";
+  let end = text.length;
+  for (const next of nextKeys || []) {
+    const index = text.indexOf(next, start + key.length + 2);
+    if (index > start && index < end) end = index;
+  }
+  return text.slice(start, Math.min(end, start + 8000));
+}
+
+function ratesAfter(segment) {
+  const rates = [...String(segment || "").matchAll(/"children":"([\d.]+%)"/g)].map((match) => match[1]);
+  return { pickRate: rates[0] || "", winRate: rates[1] || "" };
+}
+
 function parseOpggRunes(text) {
   const pages = parseJsonAt(text, '"rune_pages":[');
   if (!Array.isArray(pages) || !pages[0] || !Array.isArray(pages[0].builds) || !pages[0].builds[0]) {
@@ -212,24 +253,107 @@ function parseOpggSkills(text) {
   return order;
 }
 
+function parseOpggSkillPath(text) {
+  const start = text.indexOf("SkillOrder");
+  const region = start >= 0 ? text.slice(start, start + 24000) : text;
+  const letters = [...region.matchAll(/"children":"([QWER])"/g)].map((match) => match[1]);
+  if (letters.length >= 18) return letters.slice(0, 18);
+  const fallback = [...text.matchAll(/"children":"([QWER])"/g)].map((match) => match[1]);
+  return fallback.length >= 18 ? fallback.slice(0, 18) : letters;
+}
+
+function parseOpggSkillOrders(text) {
+  const path = parseOpggSkillPath(text);
+  const skills = parseOpggSkills(text);
+  const orders = [];
+  if (path.length) {
+    orders.push({
+      id: "skill-1",
+      name: "Standard",
+      path,
+      order: skills.join(" > ") || path.filter((letter, index) => path.indexOf(letter) === index).join(" > "),
+    });
+  } else if (skills.length) {
+    orders.push({ id: "skill-1", name: "Standard", path: [], order: skills.join(" > ") });
+  }
+  return { skills, skillPath: path, skillOrders: orders };
+}
+
+function parseDepthItems(text, depth) {
+  const key = `depth_${depth}`;
+  const start = text.indexOf(key);
+  if (start < 0) return [];
+  let end = Math.min(text.length, start + 12000);
+  for (const marker of [`depth_${depth + 1}`, '"core_items_', "Weak against"]) {
+    const index = text.indexOf(marker, start + key.length);
+    if (index > start && index < end) end = index;
+  }
+  const region = text.slice(start, end);
+  const ids = [];
+  const rowPattern = /"metaType":"item","metaId":(\d+)/g;
+  let match;
+  const seen = new Set();
+  while ((match = rowPattern.exec(region))) {
+    const id = Number(match[1]);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  if (ids.length) return ids;
+  return uniqueIds(collectItemIds(text, region));
+}
+
+function parseOpggCoreBuilds(text) {
+  const builds = [];
+  const depthAt = text.indexOf("depth_4");
+  for (let index = 0; index < 8; index += 1) {
+    const key = `core_items_${index}`;
+    const start = text.indexOf(`"${key}"`);
+    if (start < 0) break;
+    if (depthAt >= 0 && start > depthAt) break;
+    const nextCore = text.indexOf(`"core_items_${index + 1}"`, start + key.length);
+    const endCandidates = [nextCore, depthAt].filter((value) => value > start);
+    const end = endCandidates.length ? Math.min(...endCandidates) : start + 4000;
+    const segment = text.slice(start, end);
+    const ids = uniqueIds(collectItemIds(text, segment)).filter((id) => id > 0);
+    if (ids.length < 2) continue;
+    const rates = ratesAfter(segment);
+    builds.push({
+      index,
+      items: ids.slice(0, 3),
+      pickRate: rates.pickRate,
+      winRate: rates.winRate,
+    });
+  }
+  return builds;
+}
+
 function parseOpggItems(text) {
-  const starter = itemIdsBetween(text, "starter_items_0", "boots_0");
-  const boots = itemIdsBetween(text, "boots_0", "core_items_0");
-  const core = itemIdsBetween(text, "core_items_0", "core_items_1");
+  const starter = itemIdsBetween(text, "starter_items_0", "boots_0").filter((id) => id > 0);
+  const boots = uniqueIds(itemIdsBetween(text, "boots_0", "core_items_0"));
+  const cores = parseOpggCoreBuilds(text);
+  const core = cores[0] ? cores[0].items : uniqueIds(collectItemIds(text, rowSegment(text, "core_items_0", ['"core_items_1"', "depth_4"])));
+  const fourth = parseDepthItems(text, 4);
+  const fifth = parseDepthItems(text, 5);
+  const sixth = parseDepthItems(text, 6);
   const situational = [];
-  for (let index = 1; index < 8; index += 1) {
-    const next = text.indexOf(`"core_items_${index}"`);
-    if (next < 0) break;
-    const ids = itemIdsBetween(text, `core_items_${index}`, `core_items_${index + 1}`);
-    for (const id of ids) {
+  for (const extra of cores.slice(1)) {
+    for (const id of extra.items) {
       if (!core.includes(id) && !situational.includes(id)) situational.push(id);
     }
+  }
+  for (const id of [...fourth, ...fifth, ...sixth]) {
+    if (!core.includes(id) && !boots.includes(id) && !situational.includes(id)) situational.push(id);
   }
   return {
     starter: starter.filter((id) => id > 0),
     boots: uniqueIds(boots),
     core: uniqueIds(core.length ? core : itemIdsBetween(text, "core_items_0", "")),
+    fourth,
+    fifth,
+    sixth,
     situational,
+    cores,
   };
 }
 
@@ -238,15 +362,18 @@ function parseOpggBuild(html) {
   const runes = parseOpggRunes(text);
   const items = parseOpggItems(text);
   const spells = parseOpggSpells(text);
-  const skills = parseOpggSkills(text);
+  const skillInfo = parseOpggSkillOrders(text);
   if (!runes && !items.core.length && !items.starter.length) return null;
   return {
     source: "OP.GG",
     runes,
     spells,
     items,
-    skills,
-    skillOrder: skills.join(" > "),
+    skills: skillInfo.skills,
+    skillPath: skillInfo.skillPath,
+    skillOrders: skillInfo.skillOrders,
+    skillOrder: skillInfo.skills.join(" > "),
+    cores: items.cores || [],
   };
 }
 
@@ -345,10 +472,18 @@ function parseUggBuild(payload, options = {}) {
   const spells = Array.isArray(spellRow && spellRow[2]) ? spellRow[2].map(Number).filter((id) => id > 0) : [];
   const starter = Array.isArray(starterRow && starterRow[2]) ? starterRow[2].map(Number).filter((id) => id > 0) : [];
   const coreItems = Array.isArray(coreRow && coreRow[2]) ? coreRow[2].map(Number).filter((id) => id > 0) : [];
+  const skillPath = Array.isArray(skillRow && skillRow[2])
+    ? skillRow[2].map((letter) => String(letter || "").toUpperCase()).filter((letter) => "QWER".includes(letter))
+    : [];
   const skillOrder = (skillRow && skillRow[3]) || "";
   const skills = String(skillOrder)
     .split("")
     .filter((letter) => "QWER".includes(letter));
+  const slotNode = Array.isArray(overview[5]) ? overview[5] : [];
+  const slotIds = (index) =>
+    uniqueIds(
+      (Array.isArray(slotNode[index]) ? slotNode[index] : []).map((row) => (Array.isArray(row) ? row[0] : row)),
+    );
 
   const boots = [];
   const core = [];
@@ -374,10 +509,20 @@ function parseUggBuild(payload, options = {}) {
       starter,
       boots,
       core,
-      situational: [],
+      fourth: slotIds(0),
+      fifth: slotIds(1),
+      sixth: slotIds(2),
+      situational: uniqueIds([...slotIds(0), ...slotIds(1), ...slotIds(2)]),
     },
     skills,
+    skillPath,
+    skillOrders: skillPath.length
+      ? [{ id: "skill-1", name: "Standard", path: skillPath, order: skills.join(" > ") || skillPath.join("") }]
+      : skills.length
+        ? [{ id: "skill-1", name: "Standard", path: [], order: skills.join(" > ") }]
+        : [],
     skillOrder: skills.length ? skills.join(" > ") : String(skillOrder || ""),
+    cores: core.length ? [{ index: 0, items: core.slice(0, 3), pickRate: "", winRate: "" }] : [],
   };
 }
 
@@ -418,6 +563,8 @@ module.exports = {
   extractNextFlight,
   parseOpggBuild,
   parseUggBuild,
+  parseOpggSkillPath,
+  parseOpggCoreBuilds,
   orderPerkSlots,
   championSlug,
   opggBuildUrl,

@@ -10,6 +10,7 @@ const {
   uggBuildUrl,
   patchUnderscore,
 } = require("../shared/buildParser");
+const { withFinalBuild, slugify } = require("../shared/itemBuild");
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -192,7 +193,47 @@ function decorateRunes(runes, lookups) {
 }
 
 function cacheKey(patch, slug, mode, role) {
-  return `${patch || "unknown"}-${slug}-${mode}-${role || "any"}`;
+  return `v031-${patch || "unknown"}-${slug}-${mode}-${role || "any"}`;
+}
+
+function decorateBuildItems(items, lookups) {
+  return withFinalBuild(
+    {
+      starter: items.starter || [],
+      boots: items.boots || [],
+      core: items.core || [],
+      fourth: items.fourth || [],
+      fifth: items.fifth || [],
+      sixth: items.sixth || [],
+      situational: items.situational || [],
+    },
+    lookups.itemsById,
+  );
+}
+
+function namedBuildsFrom(parsed, lookups) {
+  const cores = (parsed.cores && parsed.cores.length ? parsed.cores : [{ items: parsed.items.core || [] }]).slice(0, 3);
+  return cores.map((core, index) => {
+    const items = decorateBuildItems(
+      {
+        ...parsed.items,
+        core: core.items || parsed.items.core || [],
+      },
+      lookups,
+    );
+    const name = index === 0 ? "Standard" : `Core ${index + 1}`;
+    return {
+      id: slugify(name),
+      slug: slugify(name),
+      name,
+      pickRate: core.pickRate || "",
+      winRate: core.winRate || "",
+      items,
+      skillPath: parsed.skillPath || [],
+      skillOrder: parsed.skillOrder || "",
+      skills: parsed.skills || [],
+    };
+  });
 }
 
 async function fetchOpgg(slug, mode, role) {
@@ -270,13 +311,11 @@ async function loadExternalBuild(userDataDir, query) {
     sourceUrl: parsed.sourceUrl,
     runes: decorateRunes(parsed.runes, lookups),
     spells: decorateSpells(parsed.spells, lookups),
-    items: {
-      starter: decorateItems(parsed.items.starter, lookups),
-      boots: decorateItems(parsed.items.boots, lookups),
-      core: decorateItems(parsed.items.core, lookups),
-      situational: decorateItems(parsed.items.situational, lookups),
-    },
+    items: decorateBuildItems(parsed.items, lookups),
+    builds: namedBuildsFrom(parsed, lookups),
     skills: parsed.skills || [],
+    skillPath: parsed.skillPath || [],
+    skillOrders: parsed.skillOrders || [],
     skillOrder: parsed.skillOrder || "",
     fetchedAt: new Date().toISOString(),
     fallbackNote: error,

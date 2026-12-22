@@ -2,6 +2,9 @@
 
 const DEFAULT_SETTINGS = {
   nudge: { x: 0, y: 0 },
+  hudNudge: { x: 0, y: 0 },
+  hudScale: 100,
+  showSkillLevelUp: true,
   autoImportRunes: false,
   autoImportSpells: false,
   autoAddItemSets: false,
@@ -14,11 +17,19 @@ function asBool(value) {
 function normalizeSettings(saved) {
   const source = saved && typeof saved === "object" ? saved : {};
   const nudge = source.nudge && typeof source.nudge === "object" ? source.nudge : {};
+  const hudNudge = source.hudNudge && typeof source.hudNudge === "object" ? source.hudNudge : {};
+  const scale = Number(source.hudScale);
   return {
     nudge: {
       x: Math.round(Number(nudge.x) || 0),
       y: Math.round(Number(nudge.y) || 0),
     },
+    hudNudge: {
+      x: Math.round(Number(hudNudge.x) || 0),
+      y: Math.round(Number(hudNudge.y) || 0),
+    },
+    hudScale: Number.isFinite(scale) ? Math.min(150, Math.max(40, Math.round(scale))) : 100,
+    showSkillLevelUp: source.showSkillLevelUp !== false,
     autoImportRunes: asBool(source.autoImportRunes),
     autoImportSpells: asBool(source.autoImportSpells),
     autoAddItemSets: asBool(source.autoAddItemSets),
@@ -31,6 +42,9 @@ function publicSettings(settings) {
     autoImportRunes: next.autoImportRunes,
     autoImportSpells: next.autoImportSpells,
     autoAddItemSets: next.autoAddItemSets,
+    showSkillLevelUp: next.showSkillLevelUp,
+    hudScale: next.hudScale,
+    hudNudge: next.hudNudge,
   };
 }
 
