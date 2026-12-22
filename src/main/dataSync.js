@@ -18,11 +18,18 @@ function readJson(file) {
 
 function writeJson(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(value));
+  const temp = file + "." + process.pid + ".tmp";
+  try {
+    fs.writeFileSync(temp, JSON.stringify(value));
+    fs.renameSync(temp, file);
+  } finally {
+    if (fs.existsSync(temp)) fs.unlinkSync(temp);
+  }
 }
 
 async function fetchJson(url) {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(8000),
     headers: { Accept: "application/json", "User-Agent": "mayhem-notes" },
   });
   if (!response.ok) {
@@ -31,12 +38,29 @@ async function fetchJson(url) {
   return response.json();
 }
 
+const required = { augments: "augmentId", champions: "championId", combos: "championId", items: "itemId" };
+
+function validate(files, release = files?.augments?.meta?.releaseId) {
+  for (const [name, key] of Object.entries(required)) {
+    const data = files?.[name];
+    if (!release || data?.meta?.releaseId !== release || !Array.isArray(data.rows) ||
+        !data.rows.length || data.rows.some(row => !row?.[key] ||
+          (name === "combos" ? !Array.isArray(row.augmentIds) : typeof row.name?.en !== "string"))) {
+      throw new Error("Incomplete or inconsistent stats: " + name);
+    }
+  }
+  return files;
+}
+
 function loadDirectory(dir) {
-  return {
-    augments: readJson(path.join(dir, "augments.json")),
-    champions: readJson(path.join(dir, "champions.json")),
-    combos: readJson(path.join(dir, "combos.json")),
-  };
+  return validate(Object.fromEntries(Object.keys(required).map(name =>
+    [name, readJson(path.join(dir, name + ".json"))])));
+}
+
+function readSnapshot(file, legacy) {
+  try { return validate(readJson(file)); } catch {
+    try { return loadDirectory(legacy); } catch { return null; }
+  }
 }
 
 function assemble(files, descriptions, extra) {
@@ -45,6 +69,7 @@ function assemble(files, descriptions, extra) {
   const gameVersion = extra.gameVersion || "";
   return {
     catalog,
+    itemsFile: files.items,
     champions: files.champions.rows || [],
     combos: (files.combos.rows || []).map((row) => ({
       championId: row.championId,
@@ -67,13 +92,13 @@ function assemble(files, descriptions, extra) {
 }
 
 async function loadStats(userDataDir) {
-  const cacheDir = path.join(userDataDir, "cache");
-  fs.mkdirSync(cacheDir, { recursive: true });
-  const bundledStats = path.join(bundledDir(), "arammayhem");
+  // Keep app data out of Chromium's Cache folder. Publish one complete release at a time.
+  const cacheDir = path.join(userDataDir, "mayhem-data");
+  const snapshot = path.join(cacheDir, "stats.json");
   const descriptions = readJson(path.join(bundledDir(), "descriptions.json"));
-  const cacheReady = fs.existsSync(path.join(cacheDir, "augments.json"));
-  let files = loadDirectory(cacheReady ? cacheDir : bundledStats);
-  let source = cacheReady ? "cache" : "bundled";
+  const cached = readSnapshot(snapshot, path.join(userDataDir, "cache"));
+  let files = cached || loadDirectory(path.join(bundledDir(), "arammayhem"));
+  let source = cached ? "cache" : "bundled";
   let offline = false;
   let checkError = "";
   let checkedAt = null;
@@ -90,14 +115,10 @@ async function loadStats(userDataDir) {
         const url = latest && latest[name] && latest[name].json;
         if (!url) throw new Error(`Index is missing ${name}`);
         next[name] = await fetchJson(url);
-        writeJson(path.join(cacheDir, `${name}.json`), next[name]);
       }
-      writeJson(path.join(cacheDir, "index.json"), index);
-      files = {
-        augments: next.augments,
-        champions: next.champions,
-        combos: next.combos,
-      };
+      validate(next, index.releaseId);
+      writeJson(snapshot, next);
+      files = next;
       source = "download";
     }
     const versions = await fetchJson(VERSIONS_URL);

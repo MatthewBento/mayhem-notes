@@ -4,6 +4,9 @@ const MAYHEM_MODE = "KIWI";
 
 function samePlayer(active, player) {
   if (!active || !player) return false;
+  if (active.riotId && player.riotId) {
+    return active.riotId.toLowerCase() === player.riotId.toLowerCase();
+  }
   const activeNames = [active.summonerName, active.riotId, active.riotIdGameName]
     .filter(Boolean)
     .map((value) => String(value).toLowerCase());
@@ -30,6 +33,9 @@ function interpretLiveData(payload) {
   const gameData = payload.gameData || {};
   const active = payload.activePlayer || {};
   const players = Array.isArray(payload.allPlayers) ? payload.allPlayers : [];
+  if (!gameData.gameMode && !players.some(player => player?.championName)) {
+    return { inGame: false, isMayhem: false, items: [], abilities: {} };
+  }
   const self = players.find((player) => samePlayer(active, player)) || null;
   const mode = String(gameData.gameMode || "");
   const items = Array.isArray(self && self.items)

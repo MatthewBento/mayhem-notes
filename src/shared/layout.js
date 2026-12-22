@@ -18,13 +18,12 @@ function titleRegions(nudge = { x: 0, y: 0 }) {
 }
 
 function scaleRegion(region, pixelWidth, pixelHeight) {
-  const sx = pixelWidth / DESIGN_WIDTH;
-  const sy = pixelHeight / DESIGN_HEIGHT;
+  const { scale, x, y } = require("./hud").stageLayout(pixelWidth, pixelHeight);
   return {
-    x: Math.max(0, Math.round(region.x * sx)),
-    y: Math.max(0, Math.round(region.y * sy)),
-    width: Math.max(1, Math.round(region.width * sx)),
-    height: Math.max(1, Math.round(region.height * sy)),
+    x: Math.max(0, Math.round(x + region.x * scale)),
+    y: Math.max(0, Math.round(y / 2 + region.y * scale)),
+    width: Math.max(1, Math.round(region.width * scale)),
+    height: Math.max(1, Math.round(region.height * scale)),
   };
 }
 

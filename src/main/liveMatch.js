@@ -10,8 +10,8 @@ const { isHiddenPlayer } = require("../shared/profiles");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const { ROLE_TO_OPGG } = require("../shared/buildParser");
 const { loadExternalBuild, loadLookups, championFromNumeric, championFromId } = require("./externalBuilds");
-const { applyRunes, applySpells, addItemSet, buildItemSet, itemSetTitle } = require("./lcuWriter");
-const { slugify, shortFunBuildName, funBuildItems, asId, uniqueStarterItems } = require("../shared/itemBuild");
+const { applyRunes, applySpells } = require("./lcuWriter");
+const { slugify, shortFunBuildName, funBuildItems, uniqueStarterItems } = require("../shared/itemBuild");
 const { filterLiveBuilds } = require("../shared/liveGuide");
 const { buildsForLiveChampion } = require("../shared/funBuilds");
 const { skillPathFor } = require("../shared/skillLevel");
@@ -21,6 +21,7 @@ function createLiveMatch(options = {}) {
   let matchKey = "";
   let region = "";
   let catalog = options.catalog || { champions: [] };
+  const syncShop = require("./shopSync").createShopSync();
   let lastAutoKey = "";
   let championBuild = null;
   let selectedBuildSlug = "";
@@ -36,6 +37,8 @@ function createLiveMatch(options = {}) {
   function resetMatch(nextKey) {
     if (nextKey === matchKey) return;
     matchKey = nextKey;
+    syncShop(null, null);
+    championBuild = null;
     lastAutoKey = "";
     selectedBuildSlug = "";
     selectedSkillId = "";
@@ -263,7 +266,7 @@ function createLiveMatch(options = {}) {
     let championId = "";
     let championName = "";
     let numericId = 0;
-    if (snapshot && snapshot.championNumericId) {
+    if (!live?.championName && snapshot && snapshot.championNumericId) {
       numericId = snapshot.championNumericId;
       const mapped = championFromNumeric(numericId) || (lookups.champsByNumeric && lookups.champsByNumeric[numericId]);
       championId = (mapped && mapped.championId) || "";
@@ -282,6 +285,7 @@ function createLiveMatch(options = {}) {
     }
     if (mode.buildMode === "mayhem") {
       championBuild = mayhemBuildFor(championId, championName);
+      if (championBuild) championBuild.numericId = numericId;
       return championBuild;
     }
     if (mode.buildMode !== "sr" && mode.buildMode !== "aram") {
@@ -322,13 +326,15 @@ function createLiveMatch(options = {}) {
   async function maybeAutoApply(auth, snapshot, settings) {
     if (!auth || !championBuild || !championBuild.ok) return;
     const key = `${championBuild.championId}-${championBuild.mode}-${(championBuild.runes && championBuild.runes.selectedPerkIds.join(".")) || ""}`;
-    if (key === lastAutoKey) return;
     const request = requestFor(auth);
-    let wrote = false;
+    const champId = championFromId(championBuild.championId)?.numericId || championBuild.numericId;
+    const map = modeInfo.isSr ? "SR" : modeInfo.buildMode === "aram" || modeInfo.isMayhem ? "HA" : "any";
+    championBuild.shopStatus = await syncShop(request, settings?.autoAddItemSets ? championBuild : null,
+      champId, map, options.userDataDir);
+    if (key === lastAutoKey) return;
     if (settings && settings.autoImportRunes && championBuild.allowRunes && championBuild.runes) {
       try {
         await applyRunes(request, championBuild.runes, { championName: championBuild.championName });
-        wrote = true;
       } catch (_error) {
         /* leave the page as-is */
       }
@@ -347,45 +353,11 @@ function createLiveMatch(options = {}) {
           { spell1Id: championBuild.spells[0].id, spell2Id: championBuild.spells[1].id },
           { locked: snapshot.locked },
         );
-        wrote = true;
       } catch (_error) {
         /* non-fatal */
       }
     }
-    if (settings && settings.autoAddItemSets && (championBuild.builds || championBuild.items)) {
-      try {
-        const mapped = championFromId(championBuild.championId);
-        const champId = (mapped && mapped.numericId) || championBuild.numericId;
-        const map = modeInfo.isSr ? "SR" : modeInfo.buildMode === "aram" || modeInfo.isMayhem ? "HA" : "any";
-        const choices = (championBuild.builds && championBuild.builds.length)
-          ? championBuild.builds
-          : [{ slug: "standard", name: "Standard", items: championBuild.items }];
-        const itemSets = choices
-          .map((choice) => {
-            const items = choice.items || {};
-            return buildItemSet({
-              champId,
-              buildSlug: choice.slug || slugify(choice.name),
-              buildName: choice.name || "Standard",
-              title: itemSetTitle(choice.name || "Standard"),
-              map,
-              items: {
-                starter: (items.starter || []).map((item) => asId(item)).filter(Boolean),
-                final: (items.final || items.core || []).map((item) => asId(item)).filter(Boolean),
-                situational: (items.situational || []).map((item) => asId(item)).filter(Boolean),
-              },
-            });
-          })
-          .filter((set) => set.blocks.length);
-        if (itemSets.length) {
-          await addItemSet(request, { userDataDir: options.userDataDir, itemSets });
-          wrote = true;
-        }
-      } catch (_error) {
-        /* shop write failed */
-      }
-    }
-    if (wrote || key) lastAutoKey = key;
+    lastAutoKey = key;
   }
 
   async function poll() {
@@ -421,8 +393,8 @@ function createLiveMatch(options = {}) {
     modeInfo = detectGameMode({ gameflow: session, champSelect: selectSession, live });
     const settings = typeof options.getSettings === "function" ? options.getSettings() : {};
 
-    if (payload) {
-      const gameId = (session && session.gameData && session.gameData.gameId) || live.gameTime || "live";
+    if (live.inGame) {
+      const gameId = (session && session.gameData && session.gameData.gameId) || "live-" + live.championName;
       resetMatch(String(gameId));
       if (auth && session) {
         try {
@@ -445,7 +417,7 @@ function createLiveMatch(options = {}) {
         await resolveChampionBuild(live, champSelect, modeInfo);
         await maybeAutoApply(auth, champSelect, settings);
       } catch (_error) {
-        championBuild = championBuild || { ok: false, message: "Couldn't load a build from OP.GG" };
+        championBuild = { ok: false, message: "Couldn't load a build from OP.GG" };
       }
       return {
         live,

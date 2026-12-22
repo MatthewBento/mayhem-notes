@@ -17,7 +17,9 @@ const { loadStats } = require("./dataSync");
 const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
 const { createLiveMatch } = require("./liveMatch");
-const { readOfferFromScreen, readOfferFromPng } = require("./ocr");
+const { gameWindow } = require("./gameWindow");
+const { measureHud } = require("../shared/hudMeasure");
+const { captureGame, readOfferFromScreen, readOfferFromPng } = require("./ocr");
 const { matchAugmentName } = require("../shared/matchName");
 const { buildOfferNotes, rarityLabel } = require("../shared/facts");
 const { championNameOf, indexData } = require("../shared/catalog");
@@ -37,12 +39,14 @@ const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shar
 const { findClientAuth, lcuRequest } = require("./lcu");
 const { applyRunes, applySpells, addItemSet, removeMayhemItemSets, buildItemSet, itemSetTitle } = require("./lcuWriter");
 const { championFromId, loadLookups } = require("./externalBuilds");
-const { slugify, shortFunBuildName, funBuildItems, asId, withFinalBuild, uniqueStarterItems } = require("../shared/itemBuild");
+const { slugify, shortFunBuildName, funBuildItems } = require("../shared/itemBuild");
 const { allowsMayhemLiveData } = require("../shared/liveGuide");
 const { skillHighlightState } = require("../shared/skillLevel");
 const { overlayShouldShow } = require("../shared/overlayView");
 
 const CREDIT_URL = "https://arammayhem.com/data/";
+const { itemSetFromChoice } = require("./shopSync");
+const { markSelectedBuild } = require("../shared/matchAdvice");
 const POLL_MS = 1000;
 const OCR_MS = 2500;
 
@@ -60,7 +64,25 @@ if (process.env.MAYHEM_USER_DATA) {
 
 let stats = null;
 let championPage = null;
+const { gradeOffer } = require("../shared/augmentGrades");
+const { loadGrades } = require("./grades");
+const { normalizeName: nameKey } = require("../shared/matchName");
+let gradePage = null;
+let pageRequest = 0;
+let pageRefresh = 0;
 let pageChampion = "";
+
+function extendCatalog(catalog, entries) {
+  const known = new Set(catalog.list.map(row => row.nameKey));
+  for (const { name } of entries) {
+    const key = nameKey(name);
+    if (!key || known.has(key)) continue;
+    const entry = { name, nameKey: key, augmentId: "extra_" + key };
+    catalog.byId[entry.augmentId] = entry;
+    catalog.list.push(entry);
+    known.add(key);
+  }
+}
 let tray = null;
 let overlay = null;
 let desktop = null;
@@ -81,6 +103,7 @@ let selectedAugment = "Mystic Punch";
 let buildMode = "champion";
 let ocrBusy = false;
 let ocrNote = "Waiting to read the cards";
+let cardFrame = null;
 let lastOcrSlots = [];
 let pollTimer = null;
 let ocrTimer = null;
@@ -133,6 +156,7 @@ function log(message) {
 function resetOffer() {
   session.manual = false;
   session.offerIds = ["", "", ""];
+  cardFrame = null;
   lastOcrSlots = [];
 }
 
@@ -178,7 +202,7 @@ function takenCards() {
 
 function currentChampionId() {
   if (simName) return session.championName;
-  return live.championName || (championBuild && championBuild.championId) || "";
+  return stats.champions.find(row => row.name?.en === live.championName)?.championId || live.championName || championBuild?.championId || "";
 }
 
 function notesForOffer() {
@@ -189,7 +213,7 @@ function notesForOffer() {
     augmentId,
     query: (lastOcrSlots[index] && lastOcrSlots[index].text) || "",
   }));
-  return buildOfferNotes({
+  const notes = buildOfferNotes({
     names,
     catalogById: stats.catalog.byId,
     championName,
@@ -207,8 +231,11 @@ function notesForOffer() {
           lines: ["Type this card's name."],
         };
     const callout = next.name ? funBuildCallout(funIndex, championName, championId, next.name) : null;
-    return callout ? { ...next, funBuild: callout } : next;
+    return callout ? { ...next, funBuild: markSelectedBuild(callout, championBuild) } : next;
   });
+  const grades = gradePage?.championId === championId ? gradePage.grades : null;
+  const current = !stats.stale && page?.patch === stats.statsPatch;
+  return gradeOffer(current ? notes : notes.map(n => ({ ...n, tier: "" })), championName, stats.stale ? null : grades);
 }
 
 function offerVisible() {
@@ -307,7 +334,8 @@ function viewState() {
     holding: live.items || [],
     abilities: live.abilities || {},
     skillHighlight,
-    hud: { scale: settings.hudScale, nudge: settings.hudNudge },
+    cardFrame: session.manual ? null : cardFrame,
+    hud: hudState(),
     nudge: settings.nudge,
     banner: banner(),
     screenReading: ocrNote,
@@ -336,6 +364,7 @@ function liveChampionIdentity() {
 
 function liveGuidePayload() {
   return {
+    items: live?.items || [],
     inGame: Boolean(live && live.inGame),
     level: Number(live && live.level) || 0,
     abilities: (live && live.abilities) || {},
@@ -401,7 +430,7 @@ function sendState(options) {
   if (overlay && !overlay.isDestroyed()) {
     overlay.webContents.send("state", state);
     if (!simName && !simLevelup) {
-      if (state.overlayActive) overlay.showInactive();
+      if (state.overlayActive && gameView?.active !== false) overlay.showInactive();
       else overlay.hide();
     }
   }
@@ -502,18 +531,89 @@ function createTray() {
 }
 
 async function ensureChampionPage(championId) {
-  if (!championId || championId === pageChampion) return;
+  if (!championId || (championId === pageChampion && Date.now() < pageRefresh)) return;
+  const request = ++pageRequest;
+  if (championId !== pageChampion) {
+    gradePage = null;
+    championPage = null;
+  }
   pageChampion = championId;
-  const row = (stats.champions || []).find((item) => item.championId === championId);
-  const slug = (row && row.slug) || String(championId).toLowerCase();
-  championPage = await loadChampionPage(app.getPath("userData"), {
-    championId,
-    slug,
-  });
-  sendState();
+  pageRefresh = Date.now() + 60000;
+  const row = stats.champions.find(item => item.championId === championId || item.name?.en === championId);
+  const resolvedId = row?.championId || championId;
+  const slug = row?.slug || String(championId).toLowerCase();
+  const dir = app.getPath("userData");
+  await Promise.all([
+    loadChampionPage(dir, { championId: resolvedId, slug }).then(page => {
+      if (request !== pageRequest) return;
+      championPage = page;
+      sendState();
+    }),
+    loadGrades(dir, row?.name?.en || championId, stats.statsPatch).then(grades => {
+      if (request !== pageRequest) return;
+      gradePage = { championId: resolvedId, grades };
+      if (grades) extendCatalog(stats.catalog, Object.values(grades));
+      sendState();
+    }),
+  ]);
+  if (request === pageRequest) pageRefresh = Date.now() + (gradePage?.grades && championPage ? 86400000 : 900000);
 }
 
+let gameView = null;
+let measuredScale = null;
+let lastSample = 0;
+
+function hudState() {
+  const configured = gameView?.scale;
+  const automatic = settings.autoHud && gameView?.detected;
+  const measured = automatic && measuredScale != null;
+  // Estimate from the slider only when a visual measurement isn't available.
+  const scale = measured ? measuredScale : automatic && configured != null
+    ? 75 + configured * 50 : settings.hudScale;
+  const label = measured ? "Measured in game" : automatic && configured != null
+    ? "Estimated from League settings" : settings.autoHud ? "Manual fallback" : "Manual";
+  return { scale, nudge: settings.hudNudge, source: label + " · " + Math.round(scale) + "%" };
+}
+
+async function updateWindow() {
+  if (!live.inGame) {
+    gameView = null;
+    measuredScale = null;
+    return;
+  }
+  const previous = gameView;
+  try {
+    gameView = await gameWindow();
+    if (!gameView.active) return;
+    const bounds = gameView.bounds;
+    if (previous?.scale !== gameView.scale || JSON.stringify(previous?.bounds) !== JSON.stringify(bounds)) {
+      measuredScale = null;
+      lastSample = 0;
+    }
+    if (overlay && !overlay.isDestroyed() && JSON.stringify(overlay.getBounds()) !== JSON.stringify(bounds)) {
+      overlay.setBounds(bounds);
+    }
+    if (settings.autoHud && gameView.detected && currentSkillHighlight().visible &&
+        Date.now() - lastSample > 2500) {
+      lastSample = Date.now();
+      const image = await captureGame(bounds);
+      const { width, height } = image.getSize();
+      measuredScale = measureHud(image.toBitmap(), width, height) ?? measuredScale;
+    }
+  } catch (error) {
+    if (gameView === previous) gameView = { active: false };
+    log("HUD detection: " + error.message);
+  }
+}
+
+let refreshing = false;
 async function refreshLive() {
+  if (refreshing) return;
+  refreshing = true;
+  try { await pollLive(); } finally { refreshing = false; }
+}
+
+async function pollLive() {
   if (simName && !simDesktop) return;
   if (simDesktop) return;
   try {
@@ -529,7 +629,7 @@ async function refreshLive() {
       champSelect = next.champSelect || null;
       if (newGame || newChampion) resetGame(liveNext.championName);
       if (!liveNext.isMayhem) resetOffer();
-      const mayhemChamp = liveNext.championName || (championBuild && championBuild.championName) || "";
+      const mayhemChamp = currentChampionId();
       if ((liveNext.isMayhem || (next.mode && next.mode.isMayhem)) && mayhemChamp) ensureChampionPage(mayhemChamp);
     } else {
       const next = await fetchLiveClientData();
@@ -546,26 +646,28 @@ async function refreshLive() {
     championBuild = null;
     champSelect = null;
   }
+  await updateWindow();
   sendState();
 }
 
 async function refreshOcr() {
-  if (simName || !stats) return;
+  if (simName || !stats || !gameView?.active) return;
   if (!live.isMayhem || live.level < 3 || session.manual || ocrBusy) return;
   ocrBusy = true;
   try {
-    const result = await readOfferFromScreen(stats.catalog.list, settings.nudge);
+    const result = await readOfferFromScreen(stats.catalog.list, settings.nudge, gameView.bounds);
+    if (!gameView?.active || !live.isMayhem || session.manual) return;
+    cardFrame = result.frame || null;
     lastOcrSlots = result.slots;
     const found = result.slots.map((slot) => slot.augmentId).filter(Boolean);
     if (result.confident) {
       session.offerIds = result.slots.map((slot) => slot.augmentId || "");
       ocrNote = `Read ${found.length} of 3 card titles`;
     } else if (found.length === 0) {
+      session.offerIds = ["", "", ""];
       ocrNote = "No card titles on screen";
-      if (!session.manual) {
-        session.offerIds = ["", "", ""];
-      }
     } else {
+      session.offerIds = ["", "", ""];
       ocrNote = `Read ${found.length} of 3 card titles`;
     }
   } catch (error) {
@@ -619,37 +721,6 @@ async function applyCurrentSpells() {
   );
 }
 
-function itemIdsFromBuild(build) {
-  const items = (build && build.items) || {};
-  const ids = (rows) => (rows || []).map((item) => asId(item)).filter((id) => id > 0);
-  const decorated = withFinalBuild({
-    starter: ids(items.starter),
-    boots: ids(items.boots),
-    core: ids(items.core),
-    fourth: ids(items.fourth),
-    fifth: ids(items.fifth),
-    sixth: ids(items.sixth),
-    situational: ids(items.situational),
-  });
-  return {
-    starter: uniqueStarterItems(decorated.starter).map((item) => asId(item)).filter((id) => id > 0),
-    final: ids(items.final).length ? ids(items.final).slice(0, 6) : ids(decorated.final),
-    situational: ids(items.situational).length ? ids(items.situational) : ids(decorated.situational),
-  };
-}
-
-function itemSetFromChoice(choice, champId, map) {
-  const items = itemIdsFromBuild(choice);
-  return buildItemSet({
-    champId,
-    buildSlug: choice.slug || slugify(choice.name || "Standard"),
-    buildName: choice.name || "Standard",
-    title: itemSetTitle(choice.name || "Standard"),
-    map,
-    items,
-  });
-}
-
 async function addCurrentItemSet(payload) {
   const client = await withClientRequest();
   if (!client.ok) return client;
@@ -662,7 +733,7 @@ async function addCurrentItemSet(payload) {
       const items = funBuildItems(build);
       if (!items.length) return { ok: false, message: "That fun build has no listed items." };
       const name = shortFunBuildName(build.title, build.champion);
-      return addItemSet(client.request, {
+      return await addItemSet(client.request, {
         userDataDir: app.getPath("userData"),
         itemSet: buildItemSet({
           champId: mapped && mapped.numericId,
@@ -674,6 +745,9 @@ async function addCurrentItemSet(payload) {
       });
     }
     if (!championBuild || !championBuild.ok) return { ok: false, message: "No item build to add." };
+    if (payload.championId && payload.championId !== championBuild.championId) {
+      return { ok: false, message: "Champion changed. Check the new build and try again." };
+    }
     const mapped = championFromId(championBuild.championId);
     const champId = (mapped && mapped.numericId) || championBuild.numericId;
     const map = championBuild.mode === "sr" || championBuild.mode === "custom-sr" ? "SR" : "HA";
@@ -682,12 +756,12 @@ async function addCurrentItemSet(payload) {
       const itemSets = (choices.length ? choices : [{ slug: championBuild.selectedBuildSlug || "standard", name: championBuild.buildName || "Standard", items: championBuild.items }])
         .map((choice) => itemSetFromChoice(choice, champId, map))
         .filter((set) => set.blocks.length);
-      return addItemSet(client.request, { userDataDir: app.getPath("userData"), itemSets });
+      return await addItemSet(client.request, { userDataDir: app.getPath("userData"), itemSets });
     }
     const selected =
       choices.find((choice) => choice.slug === (payload.buildSlug || championBuild.selectedBuildSlug)) ||
       { slug: championBuild.selectedBuildSlug || "standard", name: championBuild.buildName || "Standard", items: championBuild.items };
-    return addItemSet(client.request, {
+    return await addItemSet(client.request, {
       userDataDir: app.getPath("userData"),
       itemSet: itemSetFromChoice(selected, champId, map),
     });
@@ -706,15 +780,9 @@ async function removeCurrentItemSets() {
   }
 }
 
-function cachedStatsFile(name) {
-  const cacheFile = path.join(app.getPath("userData"), "cache", `${name}.json`);
-  if (fs.existsSync(cacheFile)) return cacheFile;
-  return path.join(__dirname, "..", "..", "bundled", "arammayhem", `${name}.json`);
-}
-
 function loadFunIndex() {
   const data = readFunBuilds();
-  const itemsFile = JSON.parse(fs.readFileSync(cachedStatsFile("items"), "utf8"));
+  const itemsFile = stats.itemsFile;
   const championsFile = { rows: stats.champions || [] };
   const descriptions = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "bundled", "descriptions.json"), "utf8"));
   const catalog = stats.catalog || indexData({ rows: [] }, descriptions);
@@ -1018,6 +1086,7 @@ async function boot() {
   loadSettings();
   stats = await loadStats(app.getPath("userData"));
   log(`Stats ${stats.statsPatch} from ${stats.source} release ${stats.releaseId} stale=${stats.stale} offline=${stats.offline}`);
+  extendCatalog(stats.catalog, [{ name: "Bolstered" }]);
   if (ocrFile) {
     const result = await readOfferFromPng(ocrFile, stats.catalog.list, { x: 0, y: 0 });
     process.stdout.write(`${JSON.stringify(result)}\n`);
@@ -1052,6 +1121,10 @@ async function boot() {
       loadStats(app.getPath("userData"))
         .then((next) => {
           stats = next;
+          extendCatalog(stats.catalog, [{ name: "Bolstered" }]);
+          gradePage = null;
+          pageRefresh = 0;
+          pageRequest++;
           loadFunIndex();
           sendState({ desktop: "catalog" });
         })

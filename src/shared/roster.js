@@ -119,7 +119,8 @@ function interpretRoster(payload, options = {}) {
     return emptyRoster(options);
   }
   const gameData = payload.gameData || {};
-  const players = Array.isArray(payload.allPlayers) ? payload.allPlayers : [];
+  const players = Array.isArray(payload.allPlayers)
+    ? payload.allPlayers.filter(player => player && typeof player === "object" && !Array.isArray(player)) : [];
   if (!players.length && !gameData.gameMode) return emptyRoster(options);
   const lcuRows = lcuPlayers(options.session);
   const rows = players.map((player) =>

@@ -9,13 +9,14 @@ function versionParts(value) {
 /**
  * arammayhem.com labels the current patch 26.24.
  * Data Dragon and the live client label that same patch 16.24.
- * Compare the second number, which is the patch within the season.
+ * Normalize the ten-year offset before comparing season and patch.
  */
 function statsAreBehindGame(statsPatch, gameVersion) {
   const stats = versionParts(statsPatch);
   const game = versionParts(gameVersion);
   if (!stats || !game) return false;
-  return game.minor > stats.minor;
+  const season = game.major < 20 && stats.major >= 20 ? game.major + 10 : game.major;
+  return season === stats.major ? game.minor > stats.minor : season > stats.major;
 }
 
 function formatStatsDate(isoDate) {

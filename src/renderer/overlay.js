@@ -5,12 +5,7 @@ const notesEl = document.getElementById("notes");
 const skillEl = document.getElementById("skill-highlight");
 const hudMock = document.getElementById("hud-mock");
 
-const HUD_BASE = {
-  qX: 734,
-  y: 1004,
-  size: 48,
-  stride: 54,
-};
+let lastNudge = {};
 
 function iconNode(card) {
   const source = card.icon || "";
@@ -40,6 +35,25 @@ function renderNotes(notes, visible) {
   for (const note of notes) {
     const card = document.createElement("div");
     card.className = "note panel";
+    card.style.width = "calc(var(--pitch) - 26px)";
+    card.style.marginInline = "13px";
+    if (note.found && note.gradeSource) {
+      const heading = document.createElement("div");
+      heading.className = "grade-head";
+      const grade = document.createElement("strong");
+      grade.className = "grade";
+      grade.dataset.grade = note.grade || "";
+      grade.textContent = note.grade || "—";
+      const info = document.createElement("div");
+      const title = document.createElement("b");
+      title.textContent = note.name;
+      const source = document.createElement("small");
+      source.textContent = (note.best ? "Top pick · " : "") + note.gradeSource;
+      info.append(title, source);
+      heading.append(grade, info);
+      card.appendChild(heading);
+      if (note.best) card.classList.add("top-pick");
+    }
     if (note.label || note.badge) {
       const top = document.createElement("div");
       top.className = "top";
@@ -58,7 +72,7 @@ function renderNotes(notes, visible) {
       card.appendChild(top);
     }
     const list = document.createElement("ul");
-    for (const line of note.lines || []) {
+    for (const line of (note.lines || []).slice(0, 1)) {
       if (!line) continue;
       const item = document.createElement("li");
       item.textContent = line;
@@ -71,12 +85,13 @@ function renderNotes(notes, visible) {
       const pill = document.createElement("span");
       pill.className = "fun-pill";
       pill.textContent = note.funBuild.badge || "Fun build";
+      if (pill.textContent === "Selected build") pill.classList.add("selected-fit");
       callout.appendChild(pill);
       const titles = document.createElement("div");
       titles.className = "fun-titles";
       titles.textContent = (note.funBuild.titles || []).join(" · ");
       callout.appendChild(titles);
-      if (note.funBuild.why) {
+      if (note.funBuild.why && !note.lines?.length) {
         const why = document.createElement("div");
         why.className = "fun-why";
         why.textContent = note.funBuild.why;
@@ -118,6 +133,7 @@ function renderScene(scene) {
       const pill = document.createElement("span");
       pill.className = "fun-pill";
       pill.textContent = card.funBuild.badge || "Fun build";
+      if (pill.textContent === "Selected build") pill.classList.add("selected-fit");
       callout.appendChild(pill);
       const titles = document.createElement("div");
       titles.className = "fun-titles";
@@ -135,22 +151,6 @@ function renderScene(scene) {
   }
 }
 
-function hudSlot(ability, hud) {
-  const scale = ((hud && hud.scale) || 100) / 100;
-  const nudgeX = (hud && hud.nudge && hud.nudge.x) || 0;
-  const nudgeY = (hud && hud.nudge && hud.nudge.y) || 0;
-  const index = { Q: 0, W: 1, E: 2, R: 3 }[ability] || 0;
-  const rawX = HUD_BASE.qX + index * HUD_BASE.stride;
-  const rawY = HUD_BASE.y;
-  const cx = 960;
-  const bottom = 1080;
-  return {
-    x: Math.round(cx + (rawX - cx) * scale + nudgeX),
-    y: Math.round(bottom - (bottom - rawY) * scale + nudgeY),
-    size: Math.round(HUD_BASE.size * scale),
-  };
-}
-
 function renderSkillHighlight(highlight, hud, sim) {
   if (hudMock) hudMock.hidden = !(sim && highlight && highlight.visible);
   if (!highlight || !highlight.visible || !highlight.ability) {
@@ -158,6 +158,8 @@ function renderSkillHighlight(highlight, hud, sim) {
     return;
   }
   const slot = hudSlot(highlight.ability, hud);
+  if (!slot) { skillEl.hidden = true; return; }
+  skillEl.querySelector(".skill-badge").textContent = "▲  " + highlight.ability;
   skillEl.hidden = false;
   skillEl.style.left = `${slot.x}px`;
   skillEl.style.top = `${slot.y}px`;
@@ -166,7 +168,7 @@ function renderSkillHighlight(highlight, hud, sim) {
   if (hudMock && !hudMock.hidden) {
     hudMock.style.left = `${hudSlot("Q", hud).x}px`;
     hudMock.style.top = `${hudSlot("Q", hud).y}px`;
-    hudMock.style.gap = `${Math.max(2, Math.round(6 * (((hud && hud.scale) || 100) / 100)))}px`;
+    hudMock.style.gap = Math.round(slot.stride - slot.size) + "px";
     for (const node of hudMock.querySelectorAll(".hud-slot")) {
       node.style.width = `${slot.size}px`;
       node.style.height = `${slot.size}px`;
@@ -190,11 +192,11 @@ function iconsSettled() {
 }
 
 function layout(nudge) {
-  const sx = window.innerWidth / 1920;
-  const sy = window.innerHeight / 1080;
-  const x = (nudge && nudge.x) || 0;
-  const y = (nudge && nudge.y) || 0;
-  stage.style.transform = `translate(${x}px, ${y}px) scale(${sx}, ${sy})`;
+  lastNudge = nudge;
+  const { x, y, scale } = stageLayout(window.innerWidth, window.innerHeight);
+  stage.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
+  notesEl.style.marginLeft = (nudge?.x || 0) + "px";
+  notesEl.style.marginTop = ((nudge?.y || 0) - y / (2 * scale)) + "px";
 }
 
 let toldReady = false;
@@ -203,6 +205,12 @@ window.mayhem.onState(async (state) => {
   document.body.classList.toggle("sim", Boolean(state.sim));
   layout(state.nudge);
   renderScene(state.scene);
+  const frame = state.cardFrame;
+  const { scale, x, y } = stageLayout(window.innerWidth, window.innerHeight);
+  notesEl.style.left = frame ? ((frame.center * window.innerWidth - x) / scale) + "px" : "";
+  notesEl.style.top = frame ? ((frame.bottom * window.innerHeight - y / 2) / scale) + "px" : "";
+  notesEl.style.gap = "0px";
+  notesEl.style.setProperty("--pitch", frame ? frame.pitch * window.innerWidth / scale + "px" : "276px");
   renderNotes(state.notes || [], state.visible);
   renderSkillHighlight(state.skillHighlight, state.hud, state.sim);
   if (!toldReady) {
@@ -212,4 +220,4 @@ window.mayhem.onState(async (state) => {
   }
 });
 
-window.addEventListener("resize", () => layout({ x: 0, y: 0 }));
+window.addEventListener("resize", () => layout(lastNudge));

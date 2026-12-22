@@ -1,0 +1,42 @@
+"use strict";
+
+const { app, screen } = require("electron");
+const fs = require("fs");
+const path = require("path");
+const { execFile } = require("child_process");
+const run = require("util").promisify(execFile);
+const { lockfileCandidates } = require("../shared/lockfile");
+const { readHudScale } = require("../shared/hud");
+
+function configScale() {
+  const dir = require("./lcu").clientDirectory();
+  const files = dir ? [path.join(dir, "lockfile")] : lockfileCandidates().filter(file => fs.existsSync(file));
+  for (const file of files) {
+    try {
+      const cfg = path.join(path.dirname(file), "Config", "game.cfg");
+      const value = readHudScale(fs.readFileSync(cfg, "utf8"));
+      if (value != null) return value;
+    } catch { /* Try the next active installation. */ }
+  }
+  return null;
+}
+
+async function gameWindow() {
+  const helper = app.isPackaged ? path.join(process.resourcesPath, "GameWindow.exe")
+    : path.join(__dirname, "../../build/GameWindow.exe");
+  let bounds = screen.getPrimaryDisplay().bounds;
+  let active = true;
+  let detected = false;
+  if (process.platform === "win32" && fs.existsSync(helper)) {
+    const { stdout } = await run(helper, [], { windowsHide: true, timeout: 1500 });
+    const [x, y, width, height, visible] = stdout.trim().split(/\s+/).map(Number);
+    if (width > 0 && height > 0) {
+      active = visible === 1;
+      detected = true;
+      if (active) bounds = screen.screenToDipRect(null, { x, y, width, height });
+    } else active = false;
+  }
+  return { active, detected, bounds, scale: configScale() };
+}
+
+module.exports = { gameWindow };
