@@ -332,7 +332,7 @@ body.sim {
 .skill-badge {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 10px);
+  bottom: calc(150% + 16px);
   transform: translateX(-50%);
   white-space: nowrap;
   padding: 3px 8px 4px;

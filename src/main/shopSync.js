@@ -22,9 +22,11 @@ function itemIdsFromBuild(build) {
   };
 }
 
-function itemSetFromChoice(choice, champId, map) {
+const { shopBlocks } = require("./mayhemShop");
+
+function itemSetFromChoice(choice, champId, map, mode) {
   const items = itemIdsFromBuild(choice);
-  return buildItemSet({
+  const set = buildItemSet({
     champId,
     buildSlug: choice.slug || slugify(choice.name || "Standard"),
     buildName: choice.name || "Standard",
@@ -32,6 +34,10 @@ function itemSetFromChoice(choice, champId, map) {
     map,
     items,
   });
+  if (mode === "mayhem" && map === "HA" && !choice.funBuildId) {
+    set.blocks = shopBlocks(items, champId) || set.blocks;
+  }
+  return set;
 }
 
 function createShopSync() {
@@ -47,7 +53,7 @@ function createShopSync() {
     }
     if (!champId) return "Waiting for League’s champion ID.";
     const choices = build.builds?.length ? build.builds : [build];
-    const itemSets = choices.map(choice => itemSetFromChoice(choice, champId, map))
+    const itemSets = choices.map(choice => itemSetFromChoice(choice, champId, map, build.mode))
       .filter(set => set.blocks.length);
     if (!itemSets.length) return "Waiting for item data.";
     const key = JSON.stringify(itemSets);

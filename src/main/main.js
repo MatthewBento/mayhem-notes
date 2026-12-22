@@ -17,7 +17,8 @@ const { loadStats } = require("./dataSync");
 const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
 const { createLiveMatch } = require("./liveMatch");
-const { gameWindow, applyClickThrough } = require("./gameWindow");
+const { watchCards, gameWindow, applyClickThrough } = require("./gameWindow");
+const { findSkillAnchor } = require("../shared/skillAnchor");
 const { measureHud } = require("../shared/hudMeasure");
 const { captureGame, readOfferFromScreen, readOfferFromPng, warmWorker, resetOfferCache } = require("./ocr");
 const {
@@ -165,7 +166,12 @@ function log(message) {
   console.log(message);
 }
 
+let rimWatch = null;
+let offerRevision = 0;
 function resetOffer() {
+  offerRevision++;
+  rimWatch?.kill();
+  rimWatch = null;
   session.manual = false;
   session.offerIds = ["", "", ""];
   cardFrame = null;
@@ -272,8 +278,9 @@ function currentSkillHighlight() {
       skillOrder: (championBuild && championBuild.skillOrder) || "E > Q > W",
     });
   }
-  if (!live.inGame) return { visible: false, ability: null };
+  if (!live.inGame || offerVisible()) return { visible: false, ability: null };
   return skillHighlightState({
+    championId: championBuild?.championId || live.championName,
     level: live.level,
     abilities: live.abilities || {},
     skillPath: championBuild && championBuild.skillPath,
@@ -603,6 +610,7 @@ async function ensureChampionPage(championId) {
 }
 
 let gameView = null;
+let skillAnchor = null;
 let measuredScale = null;
 let lastSample = 0;
 
@@ -615,13 +623,14 @@ function hudState() {
     ? 75 + configured * 50 : settings.hudScale;
   const label = measured ? "Measured in game" : automatic && configured != null
     ? "Estimated from League settings" : settings.autoHud ? "Manual fallback" : "Manual";
-  return { scale, nudge: settings.hudNudge, source: label + " · " + Math.round(scale) + "%" };
+  return { scale, anchor: automatic ? skillAnchor : null, nudge: settings.hudNudge, source: label + " · " + Math.round(scale) + "%" };
 }
 
 async function updateWindow() {
   if (!live.inGame) {
     gameView = null;
     measuredScale = null;
+    skillAnchor = null;
     return;
   }
   const previous = gameView;
@@ -631,16 +640,19 @@ async function updateWindow() {
     const bounds = gameView.bounds;
     if (previous?.scale !== gameView.scale || JSON.stringify(previous?.bounds) !== JSON.stringify(bounds)) {
       measuredScale = null;
+      skillAnchor = null;
       lastSample = 0;
     }
     if (overlay && !overlay.isDestroyed() && shouldApplyBounds(overlay.getBounds(), bounds)) {
       overlay.setBounds(bounds);
     }
-    if (settings.autoHud && gameView.detected && currentSkillHighlight().visible && measuredScale == null) {
+    if (settings.autoHud && gameView.detected && currentSkillHighlight().visible && measuredScale == null && Date.now() - lastSample > 1500) {
       lastSample = Date.now();
       const image = await captureGame(bounds);
       const { width, height } = image.getSize();
-      measuredScale = measureHud(image.toBitmap(), width, height) ?? measuredScale;
+      const pixels = image.toBitmap();
+      skillAnchor = findSkillAnchor(pixels, width, height);
+      measuredScale = skillAnchor ? skillAnchor.stride / 49 * 100 : measureHud(pixels, width, height);
     }
   } catch (error) {
     if (gameView === previous) gameView = { active: false };
@@ -708,9 +720,13 @@ async function refreshOcr() {
   }) || ocrBusy) return;
   ocrBusy = true;
   try {
+    const revision = offerRevision;
     const result = await readOfferFromScreen(stats.catalog.list, settings.nudge, gameView.bounds);
+    if (revision !== offerRevision) { resetOfferCache(); return; }
     if (!gameView?.active || !live.isMayhem || session.manual) return;
     if (result.unchanged) return;
+    rimWatch?.kill();
+    rimWatch = null;
     cardFrame = result.frame || null;
     lastOcrSlots = result.slots;
     const found = result.slots.map((slot) => slot.augmentId).filter(Boolean);
@@ -721,6 +737,14 @@ async function refreshOcr() {
     } else if (result.confident) {
       session.offerIds = result.slots.map((slot) => slot.augmentId || "");
       ocrNote = `Read ${found.length} of 3 card titles`;
+      if (cardFrame) {
+        const watcher = watchCards(cardFrame, () => {
+          if (rimWatch !== watcher || session.manual) return;
+          resetOffer();
+          sendState();
+        });
+        rimWatch = watcher;
+      }
     } else {
       session.offerIds = ["", "", ""];
       ocrNote = `Read ${found.length} of 3 card titles`;
@@ -823,7 +847,7 @@ async function addCurrentItemSet(payload) {
     const choices = championBuild.builds || [];
     if (payload.from === "all" || payload.all) {
       const itemSets = (choices.length ? choices : [{ slug: championBuild.selectedBuildSlug || "standard", name: championBuild.buildName || "Standard", items: championBuild.items }])
-        .map((choice) => itemSetFromChoice(choice, champId, map))
+        .map((choice) => itemSetFromChoice(choice, champId, map, championBuild.mode))
         .filter((set) => set.blocks.length);
       return await addItemSet(client.request, { userDataDir: app.getPath("userData"), itemSets });
     }
@@ -832,7 +856,7 @@ async function addCurrentItemSet(payload) {
       { slug: championBuild.selectedBuildSlug || "standard", name: championBuild.buildName || "Standard", items: championBuild.items };
     return await addItemSet(client.request, {
       userDataDir: app.getPath("userData"),
-      itemSet: itemSetFromChoice(selected, champId, map),
+      itemSet: itemSetFromChoice(selected, champId, map, championBuild.mode),
     });
   } catch (error) {
     return { ok: false, message: error.message || "Couldn't add the item set." };
@@ -1292,6 +1316,7 @@ app.on("window-all-closed", () => {
   if (headless) app.quit();
 });
 app.on("will-quit", () => {
+  rimWatch?.kill();
   globalShortcut.unregisterAll();
   if (pollTimer) clearInterval(pollTimer);
   if (ocrTimer) clearTimeout(ocrTimer);

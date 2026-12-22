@@ -14,11 +14,11 @@ function readHudScale(text) {
 function hudSlot(ability, hud = {}) {
   const index = "QWER".indexOf(ability);
   if (index < 0) return null;
-  const stride = 49 * (hud.scale || 100) / 100;
+  const stride = hud.anchor?.stride || 49 * (hud.scale || 100) / 100;
   const size = Math.round(stride * 0.85);
   return {
-    x: Math.round(960 + (index - 2.65) * stride - size / 2 + (hud.nudge?.x || 0)),
-    y: Math.round(1080 - 1.39 * stride - size / 2 + (hud.nudge?.y || 0)),
+    x: Math.round(960 + (hud.anchor?.q ?? -2.65 * stride) + index * stride - size / 2 + (hud.nudge?.x || 0)),
+    y: Math.round(1080 - (hud.anchor?.bottom ?? 1.39 * stride) - size / 2 + (hud.nudge?.y || 0)),
     size, stride,
   };
 }
