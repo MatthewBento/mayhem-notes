@@ -16,20 +16,30 @@ const {
 const { loadStats } = require("./dataSync");
 const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
+const { createLiveMatch } = require("./liveMatch");
 const { readOfferFromScreen, readOfferFromPng } = require("./ocr");
 const { matchAugmentName } = require("../shared/matchName");
 const { buildOfferNotes, rarityLabel } = require("../shared/facts");
-const { championNameOf } = require("../shared/catalog");
+const { championNameOf, indexData } = require("../shared/catalog");
 const { formatStatsDate } = require("../shared/patch");
+const { interpretRoster } = require("../shared/roster");
+const { allowedExternalUrl } = require("../shared/profiles");
+const {
+  readFunBuilds,
+  indexFunBuilds,
+  indexItems,
+  championMeta,
+} = require("../shared/funBuilds");
 
 const CREDIT_URL = "https://arammayhem.com/data/";
 const POLL_MS = 1000;
 const OCR_MS = 2500;
 
 const simName = argValue("--sim");
+const simDesktop = argValue("--sim-desktop");
 const screenshotPath = argValue("--screenshot");
 const ocrFile = argValue("--ocr-file");
-const headless = Boolean(simName || ocrFile);
+const headless = Boolean((simName && !simDesktop) || ocrFile);
 
 if (process.env.MAYHEM_USER_DATA) {
   app.setPath("userData", process.env.MAYHEM_USER_DATA);
@@ -40,9 +50,17 @@ let championPage = null;
 let pageChampion = "";
 let tray = null;
 let overlay = null;
-let picker = null;
+let desktop = null;
 let overlayReady = false;
+let desktopReady = false;
 let live = { inGame: false, isMayhem: false };
+let roster = null;
+let funIndex = null;
+let liveMatch = null;
+let desktopTab = "live";
+let selectedChampion = "Singed";
+let selectedAugment = "Mystic Punch";
+let buildMode = "champion";
 let ocrBusy = false;
 let ocrNote = "Waiting to read the cards";
 let lastOcrSlots = [];
@@ -245,10 +263,38 @@ function viewState() {
   };
 }
 
+function desktopPayload() {
+  return {
+    tab: desktopTab,
+    patch: (funIndex && funIndex.patch) || (stats && stats.statsPatch) || "26.24",
+    roster: roster || {
+      waiting: true,
+      inGame: false,
+      message: "Waiting for a League game — start a match or custom game and players will appear here",
+    },
+    funBuilds: funIndex
+      ? {
+          patch: funIndex.patch,
+          champions: funIndex.champions,
+          trapOnlyChampions: funIndex.trapOnlyChampions,
+          augments: funIndex.augments,
+          byId: funIndex.byId,
+          trapsByChampion: funIndex.trapsByChampion,
+        }
+      : null,
+    selectedChampion,
+    selectedAugment,
+    buildMode,
+  };
+}
+
 function sendState() {
   const state = viewState();
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send("state", state);
-  if (picker && !picker.isDestroyed()) picker.webContents.send("state", state);
+  if (desktop && !desktop.isDestroyed()) {
+    desktop.webContents.send("state", state);
+    desktop.webContents.send("desktop-state", desktopPayload());
+  }
 }
 
 function createOverlay() {
@@ -288,33 +334,37 @@ function createOverlay() {
   });
 }
 
-function createPicker(show) {
-  if (picker && !picker.isDestroyed()) {
+function createDesktop(show, tab) {
+  if (tab) desktopTab = tab;
+  if (desktop && !desktop.isDestroyed()) {
     if (show) {
-      picker.show();
-      picker.focus();
+      desktop.show();
+      desktop.focus();
     }
+    sendState();
     return;
   }
-  picker = new BrowserWindow({
-    width: 420,
-    height: 720,
+  desktop = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 1040,
+    minHeight: 680,
     title: "Mayhem Notes",
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: "#10181c",
+    backgroundColor: "#0b1014",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
-  picker.loadFile(path.join(__dirname, "..", "renderer", "picker.html"));
-  picker.once("ready-to-show", () => {
-    if (show) picker.show();
+  desktop.loadFile(path.join(__dirname, "..", "renderer", "desktop.html"));
+  desktop.once("ready-to-show", () => {
+    if (show) desktop.show();
   });
-  picker.on("closed", () => {
-    picker = null;
+  desktop.on("closed", () => {
+    desktop = null;
   });
 }
 
@@ -324,13 +374,13 @@ function createTray() {
   tray = new Tray(image.isEmpty() ? nativeImage.createFromDataURL(FALLBACK_ICON) : image);
   tray.setToolTip("Mayhem Notes");
   const menu = Menu.buildFromTemplate([
-    { label: "Enter card names", click: () => createPicker(true) },
+    { label: "Open Mayhem Notes", click: () => createDesktop(true) },
     { label: "Hide notes", click: () => { resetOffer(); sendState(); } },
     { type: "separator" },
     { label: "Quit", click: () => app.quit() },
   ]);
   tray.setContextMenu(menu);
-  tray.on("click", () => createPicker(true));
+  tray.on("click", () => createDesktop(true));
 }
 
 async function ensureChampionPage(championId) {
@@ -346,18 +396,31 @@ async function ensureChampionPage(championId) {
 }
 
 async function refreshLive() {
-  if (simName) return;
+  if (simName && !simDesktop) return;
+  if (simDesktop) return;
   try {
-    const next = await fetchLiveClientData();
-    const newGame = live.inGame && next.gameTime + 8 < (live.gameTime || 0);
-    const newChampion = live.championName && next.championName && live.championName !== next.championName;
-    live = next;
-    if (newGame || newChampion) resetGame(next.championName);
-    if (!next.isMayhem) resetOffer();
-    if (next.isMayhem && next.championName) ensureChampionPage(next.championName);
+    if (liveMatch) {
+      const next = await liveMatch.poll();
+      const liveNext = next.live;
+      const newGame = live.inGame && liveNext.gameTime + 8 < (live.gameTime || 0);
+      const newChampion = live.championName && liveNext.championName && live.championName !== liveNext.championName;
+      live = liveNext;
+      roster = next.roster;
+      if (newGame || newChampion) resetGame(liveNext.championName);
+      if (!liveNext.isMayhem) resetOffer();
+      if (liveNext.isMayhem && liveNext.championName) ensureChampionPage(liveNext.championName);
+    } else {
+      const next = await fetchLiveClientData();
+      live = next;
+    }
   } catch (_error) {
     if (live.inGame) resetGame("");
     live = { inGame: false, isMayhem: false, items: [], abilities: {} };
+    roster = {
+      waiting: true,
+      inGame: false,
+      message: "Waiting for a League game — start a match or custom game and players will appear here",
+    };
   }
   sendState();
 }
@@ -394,6 +457,60 @@ function resolveTyped(name) {
   return matchAugmentName(name, stats.catalog.list);
 }
 
+function loadFunIndex() {
+  const data = readFunBuilds();
+  const itemsFile = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "bundled", "arammayhem", "items.json"), "utf8"));
+  const championsFile = { rows: stats.champions || [] };
+  const descriptions = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "bundled", "descriptions.json"), "utf8"));
+  const catalog = stats.catalog || indexData({ rows: [] }, descriptions);
+  funIndex = indexFunBuilds(data, {
+    catalogById: catalog.byId,
+    catalogList: catalog.list,
+    itemsByName: indexItems(itemsFile),
+    champions: championMeta(championsFile),
+  });
+}
+
+function loadDesktopLiveFixture() {
+  const file = path.join(__dirname, "..", "..", "fixtures", "desktop-live.json");
+  const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
+  roster = interpretRoster(fixture, {
+    region: fixture.region,
+    patch: fixture.patch || "26.24",
+    ranksByPuuid: fixture.ranks || {},
+    catalog: { champions: stats.champions || [] },
+    lcuReady: true,
+  });
+  live = {
+    inGame: true,
+    isMayhem: true,
+    championName: "Jinx",
+    level: 7,
+    gameTime: fixture.gameData.gameTime,
+    items: [],
+    abilities: {},
+  };
+}
+
+function applySimDesktop() {
+  const mode = String(simDesktop || "").toLowerCase();
+  if (mode === "champ" || mode === "champion") {
+    desktopTab = "builds";
+    buildMode = "champion";
+    selectedChampion = "Singed";
+  } else if (mode === "augment") {
+    desktopTab = "builds";
+    buildMode = "augment";
+    selectedAugment = "Mystic Punch";
+  } else if (mode === "overlay") {
+    desktopTab = "overlay";
+    loadFixture("jinx");
+  } else {
+    desktopTab = "live";
+    loadDesktopLiveFixture();
+  }
+}
+
 function loadFixture(name) {
   const file = path.join(__dirname, "..", "..", "fixtures", `${name}.json`);
   const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -424,9 +541,24 @@ function registerIpc() {
   ipcMain.on("overlay-ready", () => {
     overlayReady = true;
     sendState();
-    if (screenshotPath) {
+    if (screenshotPath && !simDesktop) {
       setTimeout(captureAndQuit, 600);
     }
+  });
+  ipcMain.on("desktop-boot", () => {
+    sendState();
+  });
+  ipcMain.on("desktop-ready", () => {
+    desktopReady = true;
+    sendState();
+    if (screenshotPath && simDesktop) {
+      setTimeout(captureAndQuit, 800);
+    }
+  });
+  ipcMain.handle("open-external", async (_event, url) => {
+    if (!allowedExternalUrl(url)) return false;
+    await shell.openExternal(url);
+    return true;
   });
   ipcMain.handle("set-offer", (_event, names) => {
     const list = Array.isArray(names) ? names.slice(0, 3) : [];
@@ -471,11 +603,12 @@ function registerIpc() {
 }
 
 async function captureAndQuit() {
-  if (!overlay || overlay.isDestroyed()) {
+  const target = simDesktop ? desktop : overlay;
+  if (!target || target.isDestroyed()) {
     app.quit();
     return;
   }
-  const image = await overlay.capturePage();
+  const image = await target.capturePage();
   fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
   fs.writeFileSync(screenshotPath, image.toPNG());
   log(`Wrote ${screenshotPath}`);
@@ -494,13 +627,19 @@ async function boot() {
     return;
   }
   if (simName) loadFixture(simName);
+  loadFunIndex();
+  liveMatch = createLiveMatch({
+    patch: (stats && stats.statsPatch) || "26.24",
+    catalog: { champions: stats.champions || [] },
+  });
+  if (simDesktop) applySimDesktop();
   await ensureChampionPage(currentChampionId());
   registerIpc();
   createOverlay();
   if (!headless) {
     createTray();
-    createPicker(true);
-    globalShortcut.register("CommandOrControl+Shift+M", () => createPicker(true));
+    createDesktop(true, desktopTab);
+    globalShortcut.register("CommandOrControl+Shift+M", () => createDesktop(true, "overlay"));
     await refreshLive();
     pollTimer = setInterval(refreshLive, POLL_MS);
     ocrTimer = setInterval(refreshOcr, OCR_MS);
@@ -520,7 +659,7 @@ async function boot() {
 const FALLBACK_ICON =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFUlEQVR42mP8z8BQz0BFwDhqgGE0DAwMAA0PAQEsC0lRAAAAAElFTkSuQmCC";
 
-if (!headless && !app.requestSingleInstanceLock()) {
+if (!headless && !simDesktop && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(boot).catch((error) => {
@@ -529,7 +668,7 @@ if (!headless && !app.requestSingleInstanceLock()) {
   });
 }
 
-app.on("second-instance", () => createPicker(true));
+app.on("second-instance", () => createDesktop(true));
 app.on("window-all-closed", () => {
   if (headless) app.quit();
 });

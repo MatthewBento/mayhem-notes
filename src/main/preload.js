@@ -8,11 +8,19 @@ contextBridge.exposeInMainWorld("mayhem", {
     ipcRenderer.on("state", listener);
     return () => ipcRenderer.removeListener("state", listener);
   },
+  onDesktop: (callback) => {
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on("desktop-state", listener);
+    return () => ipcRenderer.removeListener("desktop-state", listener);
+  },
   ready: () => ipcRenderer.send("overlay-ready"),
+  desktopReady: () => ipcRenderer.send("desktop-ready"),
+  desktopBoot: () => ipcRenderer.send("desktop-boot"),
   setOffer: (names) => ipcRenderer.invoke("set-offer", names),
   markTaken: (name) => ipcRenderer.invoke("mark-taken", name),
   removeTaken: (augmentId) => ipcRenderer.invoke("remove-taken", augmentId),
   clearOffer: () => ipcRenderer.invoke("clear-offer"),
   nudge: (dx, dy) => ipcRenderer.invoke("nudge", dx, dy),
   openCredit: () => ipcRenderer.invoke("open-credit"),
+  openExternal: (url) => ipcRenderer.invoke("open-external", url),
 });

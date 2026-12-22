@@ -1,13 +1,14 @@
 {
   "name": "mayhem-notes",
   "productName": "Mayhem Notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Personal ARAM Mayhem overlay. Notes under the three augment cards, from published data.",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
     "sim": "electron . --sim jinx",
+    "sim:desktop": "electron . --sim-desktop live",
     "descriptions": "python3 scripts/build-descriptions.py",
     "tessdata": "node scripts/fetch-tessdata.js",
     "test": "node --test ./test/*.test.js",
