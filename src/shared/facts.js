@@ -117,6 +117,8 @@ function buildNote({ augment, championName, page, comparedPatch }) {
     label: listed ? `${listed.tier} on ${who}` : "",
     labelKind: listed ? tierKind(listed.tier) : "none",
     badge: listed && listed.rank ? ordinal(listed.rank) : "",
+    pickRate: augment.pickRate,
+    appearance: listed && listed.appearance ? listed.appearance : "",
     lines: lines.filter(Boolean).slice(0, 3),
   };
 }

@@ -9,7 +9,7 @@ Zero ads. No account. No telemetry. Open source.
 ## Features
 
 - **Mode-Scoped Live Game Guide** — Automatically detects champ select and live matches across Summoner's Rift, ARAM, and ARAM: Mayhem. Shows a clean 6-slot Final Build, starter items, runes, summoner spells, and 1–18 skill order tailored strictly to the mode you're playing.
-- **ARAM: Mayhem Augment Overlay** — Displays champion-specific **S–D** augment grades, pick rates, combo write-ups, and highlighted top picks right underneath the in-game augment cards. Also flags matching **Fun Builds** and guides **Weapon of Destiny** item upgrades.
+- **ARAM: Mayhem Augment Overlay** — Displays compact champion-specific **S–D** grade pills above the in-game augment cards, with pick rates and a gold top-pick highlight. Also flags matching **Fun Builds** and guides **Weapon of Destiny** item upgrades. The overlay stays click-through and never takes the mouse.
 - **Curated Fun Builds** — Browse source-backed Patch 26.24 Fun Builds by champion or augment and push any build straight to your in-game shop as a `Mayhem Notes: <Build Name>` item set.
 - **In-Game Skill Level-Up Hints** — Lightweight HUD indicator highlighting the next skill in your chosen path, with automatic League HUD scale detection and manual nudge controls.
 - **Opt-In Client Imports** — Auto-importing runes, summoner spells, and item sets all start **off**. Your existing rune pages and item sets are never deleted.

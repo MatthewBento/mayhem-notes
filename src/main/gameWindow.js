@@ -8,6 +8,11 @@ const run = require("util").promisify(execFile);
 const { lockfileCandidates } = require("../shared/lockfile");
 const { readHudScale } = require("../shared/hud");
 
+function helperPath() {
+  return app.isPackaged ? path.join(process.resourcesPath, "GameWindow.exe")
+    : path.join(__dirname, "../../build/GameWindow.exe");
+}
+
 function configScale() {
   const dir = require("./lcu").clientDirectory();
   const files = dir ? [path.join(dir, "lockfile")] : lockfileCandidates().filter(file => fs.existsSync(file));
@@ -21,9 +26,14 @@ function configScale() {
   return null;
 }
 
+function hwndFromHandle(nativeHandle) {
+  if (!nativeHandle || !nativeHandle.length) return "";
+  if (nativeHandle.length >= 8) return nativeHandle.readBigUInt64LE(0).toString();
+  return String(nativeHandle.readUInt32LE(0));
+}
+
 async function gameWindow() {
-  const helper = app.isPackaged ? path.join(process.resourcesPath, "GameWindow.exe")
-    : path.join(__dirname, "../../build/GameWindow.exe");
+  const helper = helperPath();
   let bounds = screen.getPrimaryDisplay().bounds;
   let active = true;
   let detected = false;
@@ -39,4 +49,13 @@ async function gameWindow() {
   return { active, detected, bounds, scale: configScale() };
 }
 
-module.exports = { gameWindow };
+async function applyClickThrough(nativeHandle) {
+  if (process.platform !== "win32") return false;
+  const helper = helperPath();
+  const hwnd = hwndFromHandle(nativeHandle);
+  if (!hwnd || !fs.existsSync(helper)) return false;
+  await run(helper, ["clickthrough", hwnd], { windowsHide: true, timeout: 1500 });
+  return true;
+}
+
+module.exports = { gameWindow, applyClickThrough, hwndFromHandle };

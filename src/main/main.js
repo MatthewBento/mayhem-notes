@@ -17,9 +17,16 @@ const { loadStats } = require("./dataSync");
 const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
 const { createLiveMatch } = require("./liveMatch");
-const { gameWindow } = require("./gameWindow");
+const { gameWindow, applyClickThrough } = require("./gameWindow");
 const { measureHud } = require("../shared/hudMeasure");
-const { captureGame, readOfferFromScreen, readOfferFromPng } = require("./ocr");
+const { captureGame, readOfferFromScreen, readOfferFromPng, warmWorker, resetOfferCache } = require("./ocr");
+const {
+  overlayWindowOptions,
+  overlayIgnoreMouseEvents,
+  shouldApplyBounds,
+  overlayAlwaysOnTopLevel,
+} = require("../shared/overlayWindow");
+const { ocrDelayMs, shouldPrefetchChampion, shouldScanOffer } = require("../shared/offerDetect");
 const { matchAugmentName } = require("../shared/matchName");
 const { buildOfferNotes, rarityLabel } = require("../shared/facts");
 const { championNameOf, indexData } = require("../shared/catalog");
@@ -48,7 +55,6 @@ const CREDIT_URL = "https://arammayhem.com/data/";
 const { itemSetFromChoice } = require("./shopSync");
 const { markSelectedBuild } = require("../shared/matchAdvice");
 const POLL_MS = 1000;
-const OCR_MS = 2500;
 
 const simName = argValue("--sim");
 const simDesktop = argValue("--sim-desktop");
@@ -109,6 +115,8 @@ let cardFrame = null;
 let lastOcrSlots = [];
 let pollTimer = null;
 let ocrTimer = null;
+let overlayShown = false;
+let lastOverlayStateKey = "";
 
 const session = {
   manual: false,
@@ -160,6 +168,7 @@ function resetOffer() {
   session.offerIds = ["", "", ""];
   cardFrame = null;
   lastOcrSlots = [];
+  resetOfferCache();
 }
 
 function resetGame(championName) {
@@ -431,14 +440,39 @@ function desktopPayload(kind) {
   });
 }
 
+function overlayStateKey(state) {
+  return JSON.stringify({
+    visible: state.visible,
+    notes: state.notes,
+    cardFrame: state.cardFrame,
+    nudge: state.nudge,
+    skillHighlight: state.skillHighlight,
+    hud: state.hud,
+    scene: state.scene,
+  });
+}
+
+function syncOverlayVisibility(state) {
+  if (!overlay || overlay.isDestroyed() || simName || simLevelup) return;
+  const shouldShow = Boolean(state.overlayActive && gameView?.active !== false);
+  if (shouldShow && !overlayShown) {
+    overlay.showInactive();
+    overlayShown = true;
+  } else if (!shouldShow && overlayShown) {
+    overlay.hide();
+    overlayShown = false;
+  }
+}
+
 function sendState(options) {
   const state = viewState();
   if (overlay && !overlay.isDestroyed()) {
-    overlay.webContents.send("state", state);
-    if (!simName && !simLevelup) {
-      if (state.overlayActive && gameView?.active !== false) overlay.showInactive();
-      else overlay.hide();
+    const key = overlayStateKey(state);
+    if (!overlayReady || key !== lastOverlayStateKey) {
+      overlay.webContents.send("state", state);
+      lastOverlayStateKey = key;
     }
+    syncOverlayVisibility(state);
   }
   if (desktop && !desktop.isDestroyed()) {
     desktop.webContents.send("state", state);
@@ -452,36 +486,37 @@ function createOverlay() {
   const simOverlay = Boolean(simName || simLevelup);
   const width = simOverlay ? 1920 : display.bounds.width;
   const height = simOverlay ? 1080 : display.bounds.height;
-  overlay = new BrowserWindow({
+  const options = overlayWindowOptions({
+    sim: simOverlay,
     x: display.bounds.x,
     y: display.bounds.y,
     width,
     height,
-    frame: false,
-    transparent: !simOverlay,
-    backgroundColor: simOverlay ? "#0b1218" : "#00000000",
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    focusable: false,
-    resizable: false,
-    movable: false,
-    hasShadow: false,
-    show: false,
+  });
+  overlay = new BrowserWindow({
+    ...options,
     webPreferences: {
+      ...options.webPreferences,
       preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      backgroundThrottling: false,
     },
   });
-  overlay.setAlwaysOnTop(true, "screen-saver");
-  overlay.setIgnoreMouseEvents(true, { forward: true });
+  overlay.setAlwaysOnTop(true, overlayAlwaysOnTopLevel());
+  const mouse = overlayIgnoreMouseEvents();
+  overlay.setIgnoreMouseEvents(mouse.ignore);
   overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlay.setFocusable(false);
   overlay.loadFile(path.join(__dirname, "..", "renderer", "overlay.html"));
   overlay.webContents.on("did-finish-load", () => sendState());
-  overlay.once("ready-to-show", () => overlay.show());
+  overlay.once("ready-to-show", () => {
+    applyClickThrough(overlay.getNativeWindowHandle()).catch(() => {});
+    if (simOverlay) {
+      overlay.showInactive();
+      overlayShown = true;
+    }
+  });
   overlay.on("closed", () => {
     overlay = null;
+    overlayShown = false;
   });
 }
 
@@ -596,11 +631,10 @@ async function updateWindow() {
       measuredScale = null;
       lastSample = 0;
     }
-    if (overlay && !overlay.isDestroyed() && JSON.stringify(overlay.getBounds()) !== JSON.stringify(bounds)) {
+    if (overlay && !overlay.isDestroyed() && shouldApplyBounds(overlay.getBounds(), bounds)) {
       overlay.setBounds(bounds);
     }
-    if (settings.autoHud && gameView.detected && currentSkillHighlight().visible &&
-        Date.now() - lastSample > 2500) {
+    if (settings.autoHud && gameView.detected && currentSkillHighlight().visible && measuredScale == null) {
       lastSample = Date.now();
       const image = await captureGame(bounds);
       const { width, height } = image.getSize();
@@ -636,7 +670,12 @@ async function pollLive() {
       if (newGame || newChampion) resetGame(liveNext.championName);
       if (!liveNext.isMayhem) resetOffer();
       const mayhemChamp = currentChampionId();
-      if ((liveNext.isMayhem || (next.mode && next.mode.isMayhem)) && mayhemChamp) ensureChampionPage(mayhemChamp);
+      if (shouldPrefetchChampion({
+        isMayhem: Boolean(liveNext.isMayhem || (next.mode && next.mode.isMayhem)),
+        championId: mayhemChamp,
+        champSelect: Boolean(next.champSelect),
+        inGame: Boolean(liveNext.inGame),
+      })) ensureChampionPage(mayhemChamp);
     } else {
       const next = await fetchLiveClientData();
       live = next;
@@ -658,20 +697,28 @@ async function pollLive() {
 
 async function refreshOcr() {
   if (simName || !stats || !gameView?.active) return;
-  if (!live.isMayhem || live.level < 3 || session.manual || ocrBusy) return;
+  if (!shouldScanOffer({
+    sim: Boolean(simName),
+    isMayhem: live.isMayhem,
+    level: live.level,
+    manual: session.manual,
+    gameActive: Boolean(gameView?.active),
+  }) || ocrBusy) return;
   ocrBusy = true;
   try {
     const result = await readOfferFromScreen(stats.catalog.list, settings.nudge, gameView.bounds);
     if (!gameView?.active || !live.isMayhem || session.manual) return;
+    if (result.unchanged) return;
     cardFrame = result.frame || null;
     lastOcrSlots = result.slots;
     const found = result.slots.map((slot) => slot.augmentId).filter(Boolean);
-    if (result.confident) {
+    if (!result.present || found.length === 0) {
+      session.offerIds = ["", "", ""];
+      cardFrame = result.present ? cardFrame : null;
+      ocrNote = "No card titles on screen";
+    } else if (result.confident) {
       session.offerIds = result.slots.map((slot) => slot.augmentId || "");
       ocrNote = `Read ${found.length} of 3 card titles`;
-    } else if (found.length === 0) {
-      session.offerIds = ["", "", ""];
-      ocrNote = "No card titles on screen";
     } else {
       session.offerIds = ["", "", ""];
       ocrNote = `Read ${found.length} of 3 card titles`;
@@ -683,6 +730,20 @@ async function refreshOcr() {
     ocrBusy = false;
     sendState();
   }
+}
+
+function scheduleOcr() {
+  if (ocrTimer) clearTimeout(ocrTimer);
+  const delay = ocrDelayMs({
+    inGame: Boolean(live.inGame),
+    isMayhem: Boolean(live.isMayhem),
+    level: live.level,
+    cardsVisible: session.offerIds.some(Boolean),
+  });
+  ocrTimer = setTimeout(async () => {
+    await refreshOcr();
+    scheduleOcr();
+  }, delay);
 }
 
 function resolveTyped(name) {
@@ -934,6 +995,21 @@ function loadFixture(name) {
     abilities: { Q: 3, W: 1, E: 2, R: 1 },
     sim: true,
   };
+  if (fixture.page) {
+    championPage = {
+      championId: fixture.championId,
+      patch: stats.statsPatch,
+      augments: fixture.page.augments || [],
+      combos: fixture.page.combos || [],
+      build: fixture.page.build || null,
+      skills: fixture.page.skills || null,
+    };
+    pageChampion = fixture.championId;
+    pageRefresh = Date.now() + 86400000;
+  }
+  if (fixture.grades) {
+    gradePage = { championId: fixture.championId, grades: fixture.grades };
+  }
 }
 
 function loadLevelupFixture() {
@@ -1117,13 +1193,14 @@ async function boot() {
   await ensureChampionPage(currentChampionId());
   registerIpc();
   createOverlay();
+  warmWorker();
   if (!headless) {
     createTray();
     createDesktop(true, desktopTab);
     globalShortcut.register("CommandOrControl+Shift+M", () => createDesktop(true, "overlay"));
     await refreshLive();
     pollTimer = setInterval(refreshLive, POLL_MS);
-    ocrTimer = setInterval(refreshOcr, OCR_MS);
+    scheduleOcr();
     setInterval(() => {
       loadStats(app.getPath("userData"))
         .then((next) => {
@@ -1161,5 +1238,5 @@ app.on("window-all-closed", () => {
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
   if (pollTimer) clearInterval(pollTimer);
-  if (ocrTimer) clearInterval(ocrTimer);
+  if (ocrTimer) clearTimeout(ocrTimer);
 });
