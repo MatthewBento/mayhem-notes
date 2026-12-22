@@ -16,6 +16,7 @@ const { applyRunes, applySpells } = require("./lcuWriter");
 const { slugify, shortFunBuildName, funBuildItems, uniqueStarterItems } = require("../shared/itemBuild");
 const { filterLiveBuilds } = require("../shared/liveGuide");
 const { buildsForLiveChampion } = require("../shared/funBuilds");
+const { rosterChoices } = require("./roster");
 const { buildChoices } = require("./mayhemShop");
 const { skillPathFor } = require("../shared/skillLevel");
 
@@ -167,7 +168,7 @@ function createLiveMatch(options = {}) {
       funBuildId: chosen.funBuildId || "",
       whyItWorks: chosen.whyItWorks || chosen.note || base.whyItWorks || "",
       augments: chosen.augments || base.augments || [],
-      skillPath: skillPathFor({ skillPath, skills, skillOrder }),
+      skillPath: skillPathFor({ championId: base.championId, skillPath, skills, skillOrder }),
       skillOrder,
       skills: skills || [],
       sourceLabel: chosen.sourceLabel || base.sourceLabel,
@@ -239,18 +240,20 @@ function createLiveMatch(options = {}) {
 
   function mayhemBuildFor(championId, championName) {
     const funIndex = typeof options.getFunIndex === "function" ? options.getFunIndex() : options.funIndex;
-    if (!funIndex) return null;
     const champ =
-      (funIndex.champions || []).find((row) => row.championId === championId || row.name === championName) || null;
+      (funIndex?.champions || []).find((row) => row.championId === championId || row.name === championName) || null;
     const builds = ((champ && champ.buildIds) || []).map((id) => funIndex.byId[id]).filter(Boolean);
     const build = builds.find((row) => funBuildItems(row).length) || builds[0] || null;
     const page = typeof options.getChampionPage === "function" ? options.getChampionPage() : null;
-    const funChoices = funBuildsFor(championId, championName).map(funBuildChoice);
+    const funChoices = funIndex ? funBuildsFor(championId, championName).map(funBuildChoice) : [];
     const pageReady = Boolean(page && (!page.championId || page.championId === championId));
-    const standard = pageReady && page.build ? standardMayhemChoice(page, championId) : null;
-    const skillOrder = (pageReady && page.skills && page.skills.order) || "";
+    const ways = rosterChoices(championId, pageReady ? page : null);
+    const standard = ways[0] || (pageReady && page.build ? standardMayhemChoice(page, championId) : null);
+    const skillOrder = standard?.skillOrder || page?.skills?.order || "";
     const skillOrders = skillOrder ? [{ id: "skill-1", name: "Standard", path: [], order: skillOrder }] : [];
-    const choices = buildChoices(championName || championId, [...(standard ? [standard] : []), ...funChoices]);
+    const extras = buildChoices(championName || championId, [...(!ways.length && standard ? [standard] : []), ...funChoices]);
+    const choices = [...ways, ...extras.filter(c => c.funBuildId || !ways.some(w =>
+      w.items.final.every(i => c.items.final.some(j => j.id === i.id))))];
     if (choices.length) {
       return applySelection({
         ok: true,
@@ -317,7 +320,7 @@ function createLiveMatch(options = {}) {
     }
     if (mode.buildMode === "mayhem") {
       championBuild = mayhemBuildFor(championId, championName);
-      if (championBuild) championBuild.numericId = numericId;
+      if (championBuild) championBuild.numericId = numericId || require("../../bundled/shop.json").championIds[championId];
       return championBuild;
     }
     if (mode.buildMode !== "sr" && mode.buildMode !== "aram") {

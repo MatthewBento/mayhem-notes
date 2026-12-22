@@ -951,6 +951,16 @@ function applySimDesktop() {
     desktopTab = "settings";
     loadDesktopLiveFixture();
     clientConnected = true;
+  } else if (mode === "roster") {
+    desktopTab = "live";
+    liveView = "guide";
+    loadTeemoLiveFixture();
+    roster.gameMode = "ARAM Mayhem";
+    roster.custom = false;
+    live.isMayhem = true;
+    const builds = require("./roster").rosterChoices("Teemo");
+    championBuild = { ...builds[0], ok:true, mode:"mayhem", championId:"Teemo", championName:"Teemo",
+      builds, selectedBuildSlug:builds[0].slug, buildName:builds[0].name };
   } else if (mode === "teemo" || mode === "live-teemo") {
     desktopTab = "live";
     loadTeemoLiveFixture();
