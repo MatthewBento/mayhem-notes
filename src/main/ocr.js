@@ -6,9 +6,13 @@ const zlib = require("zlib");
 const { app, desktopCapturer, screen, nativeImage } = require("electron");
 const { resolveScan } = require("../shared/offerScan");
 const { titleRegions, scaleRegion } = require("../shared/layout");
+const { cardFrames } = require("../shared/cardFrames");
+const { regionFingerprint, fingerprintsMatch, emptyOffer } = require("../shared/offerDetect");
 
 let workerPromise = null;
 let workerFailed = "";
+let lastFingerprint = "";
+let lastResult = null;
 
 function nodeModules(...parts) {
   const unpacked = path.join(process.resourcesPath || "", "app.asar.unpacked", "node_modules", ...parts);
@@ -62,58 +66,94 @@ async function getWorker() {
   return workerPromise;
 }
 
-async function captureGame(bounds) {
+function warmWorker() {
+  return getWorker().catch(() => null);
+}
+
+function captureSize(display) {
+  const scale = display.scaleFactor || 1;
+  const width = Math.round((display.size.width || display.bounds.width) * scale);
+  const height = Math.round((display.size.height || display.bounds.height) * scale);
+  const cap = 1920;
+  if (width <= cap) return { width, height };
+  const ratio = cap / width;
+  return { width: cap, height: Math.max(1, Math.round(height * ratio)) };
+}
+
+async function captureGame(bounds, options = {}) {
   const display = bounds ? screen.getDisplayMatching(bounds) : screen.getPrimaryDisplay();
-  const width = Math.round(display.size.width * display.scaleFactor);
-  const height = Math.round(display.size.height * display.scaleFactor);
+  const size = options.thumbnailSize || captureSize(display);
   const sources = await desktopCapturer.getSources({
     types: ["screen"],
-    thumbnailSize: { width, height },
+    thumbnailSize: size,
   });
   const source = sources.find((item) => String(item.display_id) === String(display.id)) || (sources.length === 1 ? sources[0] : null);
   if (!source) throw new Error("No screen to read");
   if (!bounds) return source.thumbnail;
-  const size = source.thumbnail.getSize();
-  const sx = size.width / display.bounds.width;
-  const sy = size.height / display.bounds.height;
+  const thumb = source.thumbnail.getSize();
+  const sx = thumb.width / display.bounds.width;
+  const sy = thumb.height / display.bounds.height;
   const crop = {
     x: Math.round((bounds.x - display.bounds.x) * sx),
     y: Math.round((bounds.y - display.bounds.y) * sy),
     width: Math.round(bounds.width * sx),
     height: Math.round(bounds.height * sy),
   };
-  if (crop.x < 0 || crop.y < 0 || crop.x + crop.width > size.width || crop.y + crop.height > size.height) {
+  if (crop.x < 0 || crop.y < 0 || crop.x + crop.width > thumb.width || crop.y + crop.height > thumb.height) {
     throw new Error("Game must fit on one display");
   }
   return source.thumbnail.crop(crop);
 }
 
-async function readOfferFromImage(image, catalog, nudge) {
+async function scanRegions(worker, image, regions, pixelCoords = false) {
   const size = image.getSize();
+  const slots = [];
+  for (const rect of regions) {
+    const region = pixelCoords ? rect : scaleRegion(rect, size.width, size.height);
+    const cropped = image.crop(region);
+    const input = cropped.resize({ height: 65, quality: "best" });
+    const recognized = await worker.recognize(input.toPNG());
+    const text = (recognized.data.text || "").replace(/\s+/g, " ").trim();
+    slots.push({ text, confidence: recognized.data.confidence });
+  }
+  return slots;
+}
+
+function resetOfferCache() {
+  lastFingerprint = "";
+  lastResult = null;
+}
+
+async function readOfferFromImage(image, catalog, nudge, options = {}) {
+  const size = image.getSize();
+  const bitmap = image.toBitmap();
+  const frame = cardFrames(bitmap, size.width, size.height);
+  if (!frame) {
+    resetOfferCache();
+    return emptyOffer(null);
+  }
+  const fingerprint = regionFingerprint(bitmap, size.width, size.height, frame.regions);
+  if (!options.force && fingerprintsMatch(lastFingerprint, fingerprint) && lastResult) {
+    return { ...lastResult, frame, fingerprint, unchanged: true, present: true };
+  }
   const worker = await getWorker();
-  async function scan(regions, pixelCoords = false) {
-    const slots = [];
-    for (const rect of regions) {
-      const region = pixelCoords ? rect : scaleRegion(rect, size.width, size.height);
-      const cropped = image.crop(region);
-      const input = pixelCoords ? cropped.resize({ height: 65, quality: "best" }) : cropped;
-      const recognized = await worker.recognize(input.toPNG());
-      const text = (recognized.data.text || "").replace(/\s+/g, " ").trim();
-      slots.push({ text, confidence: recognized.data.confidence });
-    }
-    return resolveScan(slots, catalog);
+  const primarySlots = await scanRegions(worker, image, frame.regions, true);
+  let detected = resolveScan(primarySlots, catalog);
+  if (!detected.confident) {
+    const compactRegions = titleRegions(nudge).map(r => ({ ...r, y: r.y - 87, height: 36 }));
+    const compact = resolveScan(await scanRegions(worker, image, compactRegions), catalog);
+    if (compact.confident) detected = compact;
   }
-  const frame = require("../shared/cardFrames").cardFrames(image.toBitmap(), size.width, size.height);
-  if (frame) {
-    const detected = await scan(frame.regions, true);
-    if (detected.confident) return { ...detected, frame };
-  }
-  const regions = titleRegions(nudge);
-  const primary = await scan(regions);
-  if (primary.confident) return primary;
-  // A compact card layout puts the title just below the icon.
-  const compact = await scan(regions.map(r => ({ ...r, y: r.y - 87, height: 36 })));
-  return compact.confident ? compact : primary;
+  const result = {
+    ...detected,
+    frame,
+    fingerprint,
+    present: true,
+    unchanged: false,
+  };
+  lastFingerprint = fingerprint;
+  lastResult = result;
+  return result;
 }
 
 async function readOfferFromScreen(catalog, nudge, bounds) {
@@ -124,12 +164,16 @@ async function readOfferFromScreen(catalog, nudge, bounds) {
 async function readOfferFromPng(file, catalog, nudge) {
   const image = nativeImage.createFromPath(file);
   if (image.isEmpty()) throw new Error(`Could not read ${file}`);
-  return readOfferFromImage(image, catalog, nudge);
+  return readOfferFromImage(image, catalog, nudge, { force: true });
 }
 
 module.exports = {
   captureGame,
+  captureSize,
   readOfferFromScreen,
   readOfferFromPng,
+  readOfferFromImage,
   getWorker,
+  warmWorker,
+  resetOfferCache,
 };

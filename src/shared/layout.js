@@ -4,7 +4,7 @@ const DESIGN_WIDTH = 1920;
 const DESIGN_HEIGHT = 1080;
 const NOTE_WIDTH = 250;
 const NOTE_GAP = 26;
-const NOTE_TOP = 522;
+const NOTE_TOP = 168;
 
 function titleRegions(nudge = { x: 0, y: 0 }) {
   const total = NOTE_WIDTH * 3 + NOTE_GAP * 2;

@@ -35,7 +35,13 @@ function cardFrames(bitmap, width, height) {
         height: Math.round(pitch * 0.09),
       }));
       if (regions[0].x < 0 || regions[2].x + regions[2].width > width) continue;
-      return { regions, center: center / width, pitch: pitch / width, bottom: (y + 1.46 * pitch) / height };
+      return {
+        regions,
+        center: center / width,
+        pitch: pitch / width,
+        top: y / height,
+        bottom: (y + 1.46 * pitch) / height,
+      };
     }
   }
   return null;

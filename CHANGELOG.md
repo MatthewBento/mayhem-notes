@@ -4,6 +4,12 @@
 
 - The Players tab scouts visible lobby members from local League client match history and ranked stats. Callouts show the exact streak, record, champion sample, or rank that triggered them. Remakes under 5 minutes are excluded, and Streamer Mode or anonymous champ-select names stay unavailable.
 
+## 0.4.4
+
+- Place compact grade pills above the three ARAM Mayhem augment cards, matching the in-game selection layout.
+- Keep the overlay click-through: no mouse forwarding, no focus steal, and no repeated window moves when the game bounds have not changed.
+- Pre-warm OCR and champion grade data at champ select, detect cards with a fast frame check, and skip repeat reads while the same offer stays on screen.
+
 ## 0.4.3
 
 - Show a suggested first Legendary directly under Weapon of Destiny when offered. With eligible items equipped, show the predicted item and slot instead. The recommendation follows live inventory changes without requiring confirmation.
