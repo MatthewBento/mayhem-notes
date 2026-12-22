@@ -7,7 +7,7 @@ const { parseBuildPage } = require("../shared/buildPage");
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function cacheFile(userDataDir, slug) {
-  return path.join(userDataDir, "cache", "champion-pages", `${slug}.json`);
+  return path.join(userDataDir, "mayhem-data", "champion-pages", `${slug}.json`);
 }
 
 function readCache(file) {
@@ -28,7 +28,7 @@ async function loadChampionPage(userDataDir, champion) {
   if (!slug) return null;
   const file = cacheFile(userDataDir, slug);
   const cached = readCache(file);
-  if (fresh(cached)) return cached;
+  if (cached?.patch && fresh(cached)) return cached;
   const url = `https://arammayhem.com/build/${slug}/`;
   try {
     const response = await fetch(url, {
@@ -39,9 +39,11 @@ async function loadChampionPage(userDataDir, champion) {
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) throw new Error(`${url} returned ${response.status}`);
-    const parsed = parseBuildPage(await response.text());
+    const html = await response.text();
+    const parsed = parseBuildPage(html);
     const page = {
       championId: champion.championId,
+      patch: html.match(/<title>[^<]*?Build (\d+\.\d+)/i)?.[1] || "",
       slug,
       url,
       fetchedAt: new Date().toISOString(),

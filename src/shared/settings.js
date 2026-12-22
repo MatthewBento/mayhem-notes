@@ -3,6 +3,7 @@
 const DEFAULT_SETTINGS = {
   nudge: { x: 0, y: 0 },
   hudNudge: { x: 0, y: 0 },
+  autoHud: true,
   hudScale: 100,
   showSkillLevelUp: true,
   autoImportRunes: false,
@@ -28,6 +29,7 @@ function normalizeSettings(saved) {
       x: Math.round(Number(hudNudge.x) || 0),
       y: Math.round(Number(hudNudge.y) || 0),
     },
+    autoHud: source.autoHud !== false,
     hudScale: Number.isFinite(scale) ? Math.min(150, Math.max(40, Math.round(scale))) : 100,
     showSkillLevelUp: source.showSkillLevelUp !== false,
     autoImportRunes: asBool(source.autoImportRunes),
@@ -43,6 +45,7 @@ function publicSettings(settings) {
     autoImportSpells: next.autoImportSpells,
     autoAddItemSets: next.autoAddItemSets,
     showSkillLevelUp: next.showSkillLevelUp,
+    autoHud: next.autoHud,
     hudScale: next.hudScale,
     hudNudge: next.hudNudge,
   };

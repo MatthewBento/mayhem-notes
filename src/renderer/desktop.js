@@ -17,6 +17,7 @@ const autoRunes = document.getElementById("auto-runes");
 const autoSpells = document.getElementById("auto-spells");
 const autoItems = document.getElementById("auto-items");
 const skillLevelup = document.getElementById("skill-levelup");
+const autoHud = document.getElementById("auto-hud");
 const hudScale = document.getElementById("hud-scale");
 const itemSetStatus = document.getElementById("item-set-status");
 const buildSearch = document.getElementById("build-search");
@@ -532,13 +533,46 @@ function renderBuildStrip(build, model) {
     button.type = "button";
     button.textContent = "Add item set";
     button.addEventListener("click", async () => {
-      setInlineStatus(status, await window.mayhem.addItemSet({ from: "live", buildSlug: build.selectedBuildSlug }));
+      button.disabled = true;
+      try {
+        const result = await window.mayhem.addItemSet({ from: "live", championId: build.championId, buildSlug: build.selectedBuildSlug });
+        if (desktopUi.championBuild?.championId === build.championId) {
+          feedbackChampion = build.championId;
+          shopFeedback.hidden = false;
+          setInlineStatus(shopFeedback, result);
+        }
+      } finally {
+        button.disabled = false;
+      }
     });
     actions.appendChild(button);
   }
   actions.appendChild(status);
   strip.append(tabs, actions);
   return strip;
+}
+
+const shopFeedback = document.getElementById("shop-feedback");
+let feedbackChampion = "";
+function renderMatchNotes(build, live) {
+  const tips = matchAdvice(desktopUi.roster, live?.items);
+  if (build.shopStatus) {
+    const status = document.createElement("div");
+    status.className = "shop-status";
+    status.textContent = build.shopStatus;
+    liveGuide.append(status);
+  }
+  if (!tips.length) return;
+  const box = document.createElement("section");
+  box.className = "match-notes";
+  for (const tip of tips) {
+    const line = document.createElement("div");
+    const heading = document.createElement("strong");
+    heading.textContent = tip.title + " · " + tip.enemies.join(", ");
+    line.append(heading, document.createTextNode(tip.detail));
+    box.append(line);
+  }
+  liveGuide.append(box);
 }
 
 function renderGuide(build, live) {
@@ -573,12 +607,14 @@ function renderGuide(build, live) {
       grid.appendChild(renderSkillCard(model, "3 · Skill Order"));
     }
   }
+  renderMatchNotes(build, live);
   liveGuide.appendChild(grid);
   setLiveView(liveView);
 }
 
 function renderLive(roster, build, funPayload, live) {
   const data = roster || { waiting: true };
+  if (feedbackChampion !== build?.championId || data.waiting) shopFeedback.hidden = true;
   const you = youPlayer(data);
   const champName = displayChampionName(build, you);
   const champId = (build && build.championId) || (you && you.championId) || "";
@@ -624,6 +660,7 @@ function renderSettings(settings, connected) {
   setSwitch(autoRunes, next.autoImportRunes === true);
   setSwitch(autoSpells, next.autoImportSpells === true);
   setSwitch(autoItems, next.autoAddItemSets === true);
+  setSwitch(autoHud, next.autoHud !== false);
   setSwitch(skillLevelup, next.showSkillLevelUp !== false);
   if (hudScale && next.hudScale) hudScale.value = String(next.hudScale);
 }
@@ -632,60 +669,16 @@ function currentQuery() {
   return buildSearch.value || "";
 }
 
-function championRows() {
-  if (!funBuilds) return [];
-  const query = currentQuery().trim().toLowerCase();
-  const all = [...funBuilds.champions, ...(query ? funBuilds.trapOnlyChampions : [])];
-  if (!query) return funBuilds.champions;
-  return all.filter((champ) => championMatches(champ, query));
-}
-
-function augmentRows() {
-  if (!funBuilds) return [];
-  const query = currentQuery().trim().toLowerCase();
-  if (!query) return funBuilds.augments;
-  return funBuilds.augments.filter((augment) => augmentMatches(augment, query));
-}
-
-function buildMatches(build, query) {
-  if (!build) return false;
-  const hay = [
-    build.champion,
-    build.title,
-    build.playstyleTag,
-    build.whyItWorks,
-    ...(build.augments || []).map((augment) => augment.name),
-    ...(build.items || []).map((item) => item.name || item),
-  ]
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(query);
-}
-
-function championMatches(champ, query) {
-  if (champ.name.toLowerCase().includes(query)) return true;
-  const builds = (champ.buildIds || []).map((id) => funBuilds.byId[id]).filter(Boolean);
-  if (builds.some((build) => buildMatches(build, query))) return true;
-  const traps = (funBuilds.trapsByChampion && funBuilds.trapsByChampion[champ.name]) || [];
-  return traps.some((trap) => buildMatches(trap, query));
-}
-
-function augmentMatches(augment, query) {
-  if (augment.name.toLowerCase().includes(query) || String(augment.description || "").toLowerCase().includes(query)) return true;
-  const builds = (augment.buildIds || []).map((id) => funBuilds.byId[id]).filter(Boolean);
-  return builds.some((build) => buildMatches(build, query));
-}
-
 function renderBuildList() {
   if (!funBuilds) return;
   buildList.replaceChildren();
   if (buildMode === "champion") {
-    const rows = championRows();
+    const { rows, selected } = searchBuilds(funBuilds, buildMode, currentQuery(), selectedChampion);
     const realCount = funBuilds.champions.filter((champ) => champ.championId).length;
     listCaption.textContent = currentQuery().trim()
       ? `${rows.length} champions`
       : `${realCount} champions with builds`;
-    if (!rows.some((row) => row.name === selectedChampion) && rows[0]) selectedChampion = rows[0].name;
+    selectedChampion = selected;
     for (const champ of rows) {
       const button = document.createElement("button");
       button.type = "button";
@@ -704,9 +697,9 @@ function renderBuildList() {
       if (champ.name === selectedChampion) button.scrollIntoView({ block: "nearest" });
     }
   } else {
-    const rows = augmentRows();
+    const { rows, selected } = searchBuilds(funBuilds, buildMode, currentQuery(), selectedAugment);
     listCaption.textContent = currentQuery().trim() ? `${rows.length} augments` : `${funBuilds.augments.length} augments with builds`;
-    if (!rows.some((row) => row.name === selectedAugment) && rows[0]) selectedAugment = rows[0].name;
+    selectedAugment = selected;
     for (const augment of rows) {
       const button = document.createElement("button");
       button.type = "button";
@@ -908,7 +901,7 @@ function renderOverlay(state) {
     const title = document.createElement("b");
     title.textContent = note.name || note.label;
     const meta = document.createElement("div");
-    meta.textContent = [note.label, note.badge].filter(Boolean).join(" · ");
+    meta.textContent = [note.grade, note.gradeSource, note.label, note.badge].filter(Boolean).join(" · ");
     const items = document.createElement("ul");
     for (const line of note.lines || []) {
       const li = document.createElement("li");
@@ -1015,7 +1008,12 @@ for (const button of liveViewToggle.querySelectorAll("[data-live-view]")) {
   button.addEventListener("click", () => setLiveView(button.getAttribute("data-live-view")));
 }
 
-buildSearch.addEventListener("input", () => renderBuilds());
+buildSearch.addEventListener("input", () => {
+  // Start a new query at the best match, keeping explicit clicks until the next edit.
+  if (buildMode === "champion") selectedChampion = currentQuery().trim() ? null : desktopUi.selectedChampion;
+  else selectedAugment = currentQuery().trim() ? null : desktopUi.selectedAugment;
+  renderBuilds();
+});
 
 async function persistToggle() {
   await window.mayhem.saveSettings({
@@ -1023,22 +1021,24 @@ async function persistToggle() {
     autoImportSpells: switchOn(autoSpells),
     autoAddItemSets: switchOn(autoItems),
     showSkillLevelUp: skillLevelup ? switchOn(skillLevelup) : true,
+    autoHud: switchOn(autoHud),
     hudScale: hudScale ? Number(hudScale.value) : 100,
   });
 }
 
-for (const node of [autoRunes, autoSpells, autoItems, skillLevelup]) {
+for (const node of [autoRunes, autoSpells, autoItems, skillLevelup, autoHud]) {
   if (!node) continue;
   node.addEventListener("click", async () => {
     setSwitch(node, !switchOn(node));
     await persistToggle();
   });
 }
-if (hudScale) hudScale.addEventListener("change", persistToggle);
+if (hudScale) hudScale.addEventListener("change", () => { setSwitch(autoHud, false); persistToggle(); });
 
 for (const button of document.querySelectorAll("[data-hud-scale]")) {
   button.addEventListener("click", async () => {
     const scale = Number(button.getAttribute("data-hud-scale"));
+    setSwitch(autoHud, false);
     if (hudScale) hudScale.value = String(scale);
     await persistToggle();
   });
@@ -1087,6 +1087,7 @@ for (const button of document.querySelectorAll("[data-nudge]")) {
 
 window.mayhem.onState((state) => {
   overlayState = state;
+  document.getElementById("hud-source").textContent = state.hud?.source || "";
   renderOverlay(state);
 });
 
@@ -1120,6 +1121,19 @@ window.mayhem.onDesktop(async (state) => {
     toldReady = true;
     await iconsSettled();
     window.mayhem.desktopReady();
+  }
+});
+
+function quickFind() {
+  document.querySelector('[data-tab="builds"]').click();
+  buildSearch.focus();
+  buildSearch.select();
+}
+document.getElementById("quick-find").addEventListener("click", quickFind);
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    quickFind();
   }
 });
 

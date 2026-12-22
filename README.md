@@ -2,11 +2,15 @@
 
 A Windows desktop companion for League of Legends. The main window shows the live match, source-backed fun builds, overlay controls, and a Settings tab. While the three augment cards are up in ARAM: Mayhem, a short note sits under each card: what the augment does, in the game's own words, and how often it is picked overall.
 
-It does not rank cards. It does not show augment win rates. It does not pick, ban, lock in, or ready up, and it does not read the game's memory. League client writes for runes, summoner spells, and item sets stay off until you turn them on.
+The overlay shows champion-specific S–D grades. A gold outline marks a unique top pick of B or better when all three options are graded and comparable. A dash means no published grade. These grades cannot account for every item, composition or previous augment.
+
+**S+** marks Infernal Conduit on Brand. **Avoid** marks Back to Basics on Karma because it disables Mantra. These two app rules override published grades. They are the only special cases in this version.
+
+ It does not show augment win rates. It does not pick, ban, lock in, or ready up, and it does not read the game's memory. League client writes for runes, summoner spells, and item sets stay off until you turn them on.
 
 ## Install on Windows
 
-1. Download `MayhemNotes-Setup-0.3.1.exe` (or `MayhemNotes-Portable-0.3.1.exe` if you don't want an installer).
+1. Open the local `MayhemNotes-Portable-0.4.2.exe` after quitting older copies from the Windows tray.
 2. Run it. Windows may say the publisher is unknown, because this build is not code-signed. Choose **More info**, then **Run anyway**.
 3. The app opens the desktop window and sits in the tray. Leave it running, then start League.
 4. In the League client, set the game to **Borderless** or **Windowed**. Exclusive fullscreen covers the overlay.
@@ -36,17 +40,26 @@ The dot next to the date is green after a successful check, gold when the live p
 
 Each note uses the letter arammayhem.com prints for that augment on that champion, when the champion page lists it. Under the letter is the site's combo write-up when it published one, or where that card sits among the champion's cards, then the overall pick rate. The game's own description is shown only when the page has neither a letter nor a write-up. The app does not invent a letter. When an offered augment is part of a researched Fun Build for the champion you are playing, the overlay card and the Overlay tab readout show a **Fun build** pill, the matching build title, and the short why copied from `bundled/fun-builds.json`.
 
-The in-game overlay stays empty unless the three augment cards are up, or you have an unspent skill point and **Show skill level-up highlight in-game** is on. The highlight is a gold border and LEVEL UP badge on the matching Q, W, E, or R slot. Use Overlay → HUD Skill Bar Position and HUD Scale if it misses your League HUD. Attribution stays in the desktop window.
+## HUD placement and item sets
+
+Use **Borderless** or **Windowed** mode on one display. The Windows helper checks the game client area, foreground window and DPI. The app samples visible level-up buttons while points are available. When it cannot measure two buttons it uses an estimate from League’s HUD setting, then the manual size. A measurement stays in effect until the game, window size or HUD settings change. Screen images are processed locally.
+
+Check **Overlay → Detect League HUD size** for the source and scale. If the ring misses, choose a manual size and nudge the marker. The gold letter shows the next available skill in the selected path. The overlay never spends a point.
+
+For shop sets, enable **Settings → Auto-add item sets** before champion select or choose **Add item set** on the live guide. Look for the save confirmation after a swap. In League’s shop, select a **Mayhem Notes** entry under **Item Sets**. Other apps’ entries remain available. Confirmation means the League client returned the saved set. The running shop may already have loaded its list. Try importing before the loading screen and check for other apps writing sets.
+
+**Ctrl+K** opens build search. Name matches come first. Matchup hints use a short list of enemy champions and your inventory. They are suggestions and do not modify the selected item set.
 
 A champion page is read once, then kept for a day. Playing another game the same day uses the saved copy.
 
 ## Data
 
-Checked at startup and again every 24 hours. Files are cached under `%APPDATA%\mayhem-notes\cache`. If a check fails, the last cache or the copy bundled with the app is used.
+Checked at startup and again every 24 hours. Files are cached under `%APPDATA%\mayhem-notes\mayhem-data\stats.json`. If a check fails, the last cache or the copy bundled with the app is used.
 
 | Source | Used for | Why it's included |
 | --- | --- | --- |
-| [arammayhem.com champion pages](https://arammayhem.com/build/jinx/), such as `/build/jinx/` | The tier letter, rank, and appearance rate for augments that page lists, the combo write-up, the most common item build, and the skill order | Read when that champion comes up, then cached for 24 hours. Shown with the credit "Data: arammayhem.com". The letter is copied. It is not calculated. An augment the page does not list has no letter. |
+| [arammayhem.com champion pages](https://arammayhem.com/build/jinx/), such as `/build/jinx/` | The tier letter, rank, and appearance rate for augments that page lists, the combo write-up, the most common item build, and the skill order | Read when that champion comes up, then cached for 24 hours. Shown with the credit "Data: arammayhem.com". The letter is copied. It is not calculated. Cards missing here can use a fallback grade. |
+| [ARAM Mayhem champion stats](https://www.arammayhem.net/champion-stats/) | Fallback grades labeled AM.net and patch | T1 through T4 map to A through D. Accepts the same or immediately preceding patch. The local cache under mayhem-data lasts one day before refresh. |
 | [arammayhem.com/data](https://arammayhem.com/data/) | Overall pick rates and the change since the previous patch | CC BY 4.0. Free to use with the credit "Data: arammayhem.com". This download does not include the per-champion letters. |
 | [Community Dragon](https://raw.communitydragon.org/) `kiwi.bin.json` and the English string table | Augment names, effect text, icons | Riot's game files, mirrored. Used when a card has no letter and no write-up. |
 | [Data Dragon](https://ddragon.leagueoflegends.com/api/versions.json) versions | Whether a newer game patch is out | Public version list. |
@@ -56,7 +69,7 @@ Checked at startup and again every 24 hours. Files are cached under `%APPDATA%\m
 | [U.GG](https://u.gg/) overview JSON | Same build fields when OP.GG cannot be read | Backup source. Perk IDs are put back into rune slot order before display or import. |
 | Bundled `fun-builds.json` | Patch 26.24 fun builds and trap notes | Source-backed write-ups only. The app does not invent builds. |
 
-arammayhem.com calls the current stats patch **26.24**. Data Dragon calls that same patch **16.24**. The app treats the second number as the patch. When that number moves ahead of the stats, the status line says the stats are still from the older release.
+arammayhem.com calls the current stats patch **26.24**. Data Dragon calls that same patch **16.24**. The app normalizes the season number before comparing patches, including the first patch of a new season.
 
 Credit in the app: **Data: arammayhem.com**, linking to https://arammayhem.com/data/. Descriptions are credited in the card window.
 
@@ -77,7 +90,7 @@ npm test
 npm start
 ```
 
-`npm run sim` opens the Jinx example with the bundled stats. `npm run sim:desktop` opens the sample live match. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.3.1.exe` and `dist/MayhemNotes-Portable-0.3.1.exe`. On Linux that build needs Wine. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
+`npm run sim` opens the Jinx example with the bundled stats. `npm run sim:desktop` opens the sample live match. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.4.2.exe` and `dist/MayhemNotes-Portable-0.4.2.exe`. Build on 64-bit Windows with the .NET Framework 4 compiler available. The prestart and predist scripts compile the window helper. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
 
 ## Limits
 

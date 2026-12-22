@@ -1,11 +1,13 @@
 {
   "name": "mayhem-notes",
   "productName": "Mayhem Notes",
-  "version": "0.3.1",
+  "version": "0.4.2",
   "private": true,
   "description": "Personal ARAM Mayhem overlay. Notes under the three augment cards, from published data.",
   "main": "src/main/main.js",
   "scripts": {
+    "prestart": "node scripts/window-helper.js",
+    "predist:win": "node scripts/window-helper.js",
     "start": "electron .",
     "sim": "electron . --sim jinx",
     "sim:desktop": "electron . --sim-desktop live",
@@ -34,11 +36,9 @@
       "fixtures/**/*",
       "package.json"
     ],
-    "asarUnpack": [
-      "node_modules/tesseract.js/**",
-      "node_modules/tesseract.js-core/**"
-    ],
+    "asarUnpack": ["node_modules/**/*"],
     "extraResources": [
+      { "from": "build/GameWindow.exe", "to": "GameWindow.exe" },
       {
         "from": "bundled/tessdata",
         "to": "tessdata"

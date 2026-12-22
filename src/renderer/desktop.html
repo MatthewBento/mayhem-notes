@@ -9,9 +9,10 @@
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <span class="brand-mark"></span>
+      <svg width="25" height="26" viewBox="0 0 25 26" aria-hidden="true"><path fill="#ffce84" d="M1 23 4 3l9 10 9-10 2 20-5-3-1-7-5 6-6-6-1 7Z"/><path fill="#69e3d1" d="m13 0 3 5-3 4-3-4Z"/></svg>
       <span>Mayhem Notes</span>
     </div>
+    <button type="button" id="quick-find">Find a build <kbd>Ctrl K</kbd></button>
     <nav>
       <button type="button" class="tab active" data-tab="live">Live Game</button>
       <button type="button" class="tab" data-tab="builds">Fun Builds</button>
@@ -19,6 +20,7 @@
       <button type="button" class="tab" data-tab="settings">Settings</button>
     </nav>
     <div class="sidebar-foot">
+      <div class="edition">MAYHEM NOTES　0.4.2</div>
       <button type="button" class="credit" id="credit">Fun Builds and ARAM Mayhem notes: arammayhem.com</button>
       <div id="patch-label" class="mono">Patch 26.24</div>
     </div>
@@ -43,6 +45,7 @@
       <div id="live-waiting" class="waiting" hidden>
         Waiting for a League game — start a match or custom game and players will appear here
       </div>
+      <div id="shop-feedback" role="status" hidden></div>
       <div id="live-guide" class="live-guide" hidden></div>
       <div id="live-players" hidden>
         <div id="live-tables" class="teams"></div>
@@ -58,7 +61,7 @@
         </div>
       </header>
       <div class="builds-toolbar">
-        <input id="build-search" type="search" placeholder="Search champions, augments or items" autocomplete="off">
+        <input id="build-search" aria-label="Search champions, augments or items" type="search" placeholder="Search champions, augments or items" autocomplete="off">
         <div class="seg">
           <button type="button" class="seg-btn toggle-btn active" data-mode="champion">By Champion</button>
           <button type="button" class="seg-btn toggle-btn" data-mode="augment">By Augment</button>
@@ -127,7 +130,12 @@
               <button type="button" data-hud-nudge="4,0">Right</button>
             </div>
             <div class="scale-row">
-              <span class="help">HUD scale</span>
+              <span class="help">Detect League HUD size</span>
+              <button type="button" class="switch" id="auto-hud" role="switch" aria-label="Detect League HUD size" aria-checked="true"><span class="switch-knob"></span></button>
+            </div>
+            <div class="help" id="hud-source"></div>
+            <div class="scale-row">
+              <span class="help">Manual size</span>
               <div class="seg" id="hud-scale-presets">
                 <button type="button" class="seg-btn" data-hud-scale="100">100%</button>
                 <button type="button" class="seg-btn" data-hud-scale="75">75%</button>
@@ -220,6 +228,8 @@
   <script src="../shared/itemBuild.js"></script>
   <script src="../shared/skillLevel.js"></script>
   <script src="../shared/liveGuide.js"></script>
+  <script src="../shared/buildSearch.js"></script>
+  <script src="../shared/matchAdvice.js"></script>
   <script src="desktop.js"></script>
 </body>
 </html>

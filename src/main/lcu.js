@@ -20,10 +20,14 @@ function readLockfile(file) {
   }
 }
 
+let clientDir = "";
 function findLockfileAuth(extraDirs) {
   for (const file of lockfileCandidates(extraDirs)) {
     const parsed = readLockfile(file);
-    if (parsed) return { ...parsed, source: file };
+    if (parsed) {
+      clientDir = require("path").dirname(file);
+      return { ...parsed, source: file };
+    }
   }
   return null;
 }
@@ -69,6 +73,7 @@ async function findClientAuth() {
       if (fromInstall) return fromInstall;
     }
     if (parsed && parsed.port && parsed.password) {
+      clientDir = parsed.installDirectory || "";
       return { ...parsed, source: "process" };
     }
   }
@@ -175,6 +180,7 @@ async function readRankedStats(auth, puuid) {
 }
 
 module.exports = {
+  clientDirectory: () => clientDir,
   LCU_HOST,
   findLockfileAuth,
   findClientAuth,

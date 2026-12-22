@@ -93,16 +93,19 @@ function skillPathFor(build) {
 function nextSkillToLevel(input = {}) {
   const level = Number(input.level) || 0;
   const abilities = input.abilities || {};
+  if (["Q", "W", "E", "R"].some(key => abilities[key] == null)) return null;
   const unspent = unspentPoints(level, abilities);
   if (unspent <= 0 || level < 1) return null;
   const path = skillPathFor(input);
   if (path.length < 1) return null;
-  const spent = spentPoints(abilities);
-  const targetIndex = spent;
-  const preferred = path[targetIndex] || "";
-  if (preferred && canRank(preferred, abilities, level)) return preferred;
-  for (let index = targetIndex; index < path.length; index += 1) {
-    if (canRank(path[index], abilities, level)) return path[index];
+  // Consume ranks already learned, including points spent out of order.
+  const remaining = { ...abilities };
+  for (const letter of path) {
+    if (remaining[letter] > 0) {
+      remaining[letter]--;
+    } else if (canRank(letter, abilities, level)) {
+      return letter;
+    }
   }
   for (const letter of ["R", "Q", "W", "E"]) {
     if (canRank(letter, abilities, level) && (letter !== "R" || R_LEVELS.has(level) || rankOf(abilities, "R") > 0)) {

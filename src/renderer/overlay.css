@@ -190,6 +190,7 @@ body.sim {
 }
 
 #notes {
+  align-items: flex-start;
   position: absolute;
   left: 50%;
   top: 560px;
@@ -261,8 +262,6 @@ body.sim {
 
 .hud-mock {
   position: absolute;
-  left: 734px;
-  top: 1004px;
   display: flex;
   gap: 6px;
 }
@@ -275,6 +274,7 @@ body.sim {
 }
 
 .hud-slot {
+  box-sizing: border-box;
   width: 48px;
   height: 48px;
   border-radius: 4px;
@@ -330,3 +330,21 @@ body.sim {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.25); }
 }
+
+.note.panel { background: #080f19f7; border-top: 3px solid #78e7d4; }
+.note li { line-height: 1.35; color: #f1f6ff; }
+.panel .selected-fit, .selected-fit { background: #79efda; color: #071b20; font-weight: 800; }
+
+.grade-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.grade-head b { color:#f5f8ff; font-size:15px; line-height:1.15; }
+.grade-head small { display:block; line-height:1.25; margin-top:3px; color:#b8cbd9; font-size:13px; }
+.grade { min-width:46px; height:46px; display:grid; place-items:center; border:1px solid currentColor;
+  border-radius:9px; font-size:29px; color:#cfd8e1; background:#ffffff0e; }
+.grade[data-grade="S+"], .grade[data-grade="S"] { color:#ffcf66; }
+.grade[data-grade="A"] { color:#80f9cf; }
+.grade[data-grade="B"] { color:#87c7ff; }
+.grade[data-grade="D"], .grade[data-grade="Avoid"] { color:#ff8987; }
+.grade[data-grade="Avoid"] { font-size:17px; padding:0 6px; }
+.note.panel { border-top-color:#7493a6; }
+.note.top-pick { border-top-color:#ffe29b; box-shadow:0 0 0 2px #f4c764,0 8px 22px #000a; }
+.top-pick small { color:#ffdb82; font-weight:700; }

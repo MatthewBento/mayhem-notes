@@ -99,7 +99,7 @@ function itemSetTitle(buildName) {
 function blockItems(ids) {
   return (ids || [])
     .map((id) => Number(id))
-    .filter((id) => id > 0)
+    .filter((id) => Number.isSafeInteger(id) && id > 0)
     .map((id) => ({ id: String(id), count: 1 }));
 }
 
@@ -141,7 +141,7 @@ function buildItemSet(options) {
     sortrank: 0,
     startedFrom: "blank",
     preferredItemSlots: [],
-    blocks,
+    blocks: blocks.filter(block => block.items.length),
   };
 }
 
@@ -174,6 +174,7 @@ async function readSummonerSets(request) {
     throw new Error("Couldn't read the current summoner.");
   }
   const payload = (await request("GET", `/lol-item-sets/v1/item-sets/${summoner.summonerId}/sets`)) || {};
+  if (!Array.isArray(payload.itemSets)) throw new Error("Could not read existing item sets safely.");
   return {
     summonerId: summoner.summonerId,
     accountId: summoner.accountId,
@@ -183,6 +184,9 @@ async function readSummonerSets(request) {
 }
 
 async function putItemSets(request, current, itemSets) {
+  if (itemSets.some(set => !set || typeof set !== "object" || Array.isArray(set))) {
+    throw new Error("League returned incomplete item sets. Existing sets were left unchanged.");
+  }
   await request("PUT", `/lol-item-sets/v1/item-sets/${current.summonerId}/sets`, {
     accountId: current.accountId,
     timestamp: Date.now(),
@@ -190,20 +194,49 @@ async function putItemSets(request, current, itemSets) {
   });
 }
 
+// League replaces the full list on PUT. Serialize manual and automatic edits.
+let pendingEdit = Promise.resolve();
+function editSets(action) {
+  const result = pendingEdit.then(action);
+  pendingEdit = result.catch(() => {});
+  return result;
+}
+
 async function addItemSet(request, options = {}) {
   const nextSets = options.itemSets
     ? options.itemSets
     : [options.itemSet || buildItemSet(options)];
-  const usable = nextSets.filter((set) => set && (set.blocks || []).length);
+  const usable = nextSets.filter(set => Array.isArray(set?.blocks)).map(set => ({
+    ...set,
+    blocks: set.blocks.filter(block => Array.isArray(block?.items)).map(block => ({
+      ...block,
+      items: block.items.filter(item => Number.isSafeInteger(Number(item?.id)) && Number(item.id) > 0),
+    })).filter(block => block.items.length),
+  })).filter(set => set.blocks.length);
   if (!usable.length) return { ok: false, message: "That build has no items to add." };
+  if (usable.some(set => !(set.associatedChampions?.[0] > 0))) {
+    return { ok: false, message: "Champion ID unavailable. Try again before loading into game." };
+  }
   const current = await readSummonerSets(request);
   writeBackupOnce(options.userDataDir, current.raw && Object.keys(current.raw).length ? current.raw : { itemSets: current.itemSets });
   const merged = mergeItemSets(current.itemSets, usable);
-  await putItemSets(request, current, merged);
+  const path = "/lol-item-sets/v1/item-sets/" + current.summonerId + "/sets";
+  const signature = blocks => Array.isArray(blocks) && JSON.stringify(
+    blocks.map(block => Array.isArray(block?.items) ? block.items.map(item => String(item?.id)) : null));
+  const contains = sets => Array.isArray(sets) && usable.every(next => sets.some(saved =>
+    saved && saved.uid === next.uid && saved.title === next.title &&
+    Number(saved.associatedChampions?.[0]) === next.associatedChampions[0] &&
+    saved.map === next.map &&
+    signature(saved.blocks) === signature(next.blocks)));
+  if (!contains(current.itemSets)) {
+    await putItemSets(request, current, merged);
+    const saved = await request("GET", path);
+    if (!contains(saved?.itemSets)) return { ok: false, message: "League did not confirm the new item set." };
+  }
   const count = usable.length;
   return {
     ok: true,
-    message: count === 1 ? "Item set added to the League shop." : `${count} item sets added to the League shop.`,
+    message: "League saved " + count + " · Shop → Item Sets → Mayhem Notes",
     uid: usable[0].uid,
     uids: usable.map((set) => set.uid),
   };
@@ -231,6 +264,6 @@ module.exports = {
   buildItemSet,
   mergeItemSets,
   stripMayhemItemSets,
-  addItemSet,
-  removeMayhemItemSets,
+  addItemSet: (...args) => editSets(() => addItemSet(...args)),
+  removeMayhemItemSets: (...args) => editSets(() => removeMayhemItemSets(...args)),
 };

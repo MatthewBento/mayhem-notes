@@ -1,0 +1,69 @@
+"use strict";
+
+const { asId, withFinalBuild, uniqueStarterItems, slugify } = require("../shared/itemBuild");
+const { buildItemSet, itemSetTitle, addItemSet } = require("./lcuWriter");
+
+function itemIdsFromBuild(build) {
+  const items = (build && build.items) || {};
+  const ids = (rows) => (rows || []).map((item) => asId(item)).filter((id) => id > 0);
+  const decorated = withFinalBuild({
+    starter: ids(items.starter),
+    boots: ids(items.boots),
+    core: ids(items.core),
+    fourth: ids(items.fourth),
+    fifth: ids(items.fifth),
+    sixth: ids(items.sixth),
+    situational: ids(items.situational),
+  });
+  return {
+    starter: uniqueStarterItems(decorated.starter).map((item) => asId(item)).filter((id) => id > 0),
+    final: ids(items.final).length ? ids(items.final).slice(0, 6) : ids(decorated.final),
+    situational: ids(items.situational).length ? ids(items.situational) : ids(decorated.situational),
+  };
+}
+
+function itemSetFromChoice(choice, champId, map) {
+  const items = itemIdsFromBuild(choice);
+  return buildItemSet({
+    champId,
+    buildSlug: choice.slug || slugify(choice.name || "Standard"),
+    buildName: choice.name || "Standard",
+    title: itemSetTitle(choice.name || "Standard"),
+    map,
+    items,
+  });
+}
+
+function createShopSync() {
+  let lastKey = "";
+  let status = "";
+  let retryAt = 0;
+  return async function sync(request, build, champId, map, userDataDir) {
+    if (!build) {
+      lastKey = "";
+      status = "";
+      retryAt = 0;
+      return "";
+    }
+    if (!champId) return "Waiting for League’s champion ID.";
+    const choices = build.builds?.length ? build.builds : [build];
+    const itemSets = choices.map(choice => itemSetFromChoice(choice, champId, map))
+      .filter(set => set.blocks.length);
+    if (!itemSets.length) return "Waiting for item data.";
+    const key = JSON.stringify(itemSets);
+    if (key === lastKey && Date.now() < retryAt) return status;
+    lastKey = key;
+    try {
+      const result = await addItemSet(request, { userDataDir, itemSets });
+      if (!result.ok) throw new Error(result.message);
+      retryAt = Infinity;
+      status = "Saved for " + (build.championName || build.championId) + " · Shop → Item Sets → Mayhem Notes";
+    } catch (error) {
+      retryAt = Date.now() + 15000;
+      status = "Item sets unconfirmed · Retrying in 15s. " + error.message;
+    }
+    return status;
+  };
+}
+
+module.exports = { createShopSync, itemSetFromChoice };
