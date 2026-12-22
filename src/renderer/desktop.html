@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://ddragon.leagueoflegends.com https://raw.communitydragon.org data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Mayhem Notes</title>
+  <link rel="stylesheet" href="desktop.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>Mayhem Notes</span>
+    </div>
+    <nav>
+      <button type="button" class="tab active" data-tab="live">Live Game</button>
+      <button type="button" class="tab" data-tab="builds">Fun Builds</button>
+      <button type="button" class="tab" data-tab="overlay">Overlay</button>
+    </nav>
+    <div class="sidebar-foot">
+      <button type="button" class="credit" id="credit">Data: arammayhem.com</button>
+      <div id="patch-label">Patch 26.24</div>
+    </div>
+  </aside>
+
+  <main>
+    <section id="tab-live" class="tab-panel">
+      <header class="topbar">
+        <h1>Live Game</h1>
+        <div class="top-meta" id="live-meta"></div>
+        <div class="region-badge" id="region-badge" hidden></div>
+      </header>
+      <div id="live-waiting" class="waiting" hidden>
+        Waiting for a League game — start a match or custom game and players will appear here
+      </div>
+      <div id="live-tables" class="teams"></div>
+      <p class="footnote" id="live-note">Ranks come from your League client. LoG is League of Graphs. Players using Streamer Mode show as hidden, so their rank and profile links can't be loaded.</p>
+    </section>
+
+    <section id="tab-builds" class="tab-panel" hidden>
+      <header class="topbar">
+        <h1>Fun Builds</h1>
+        <div class="top-meta">Augment and item builds players share · <span id="builds-patch">Patch 26.24</span></div>
+      </header>
+      <div class="builds-toolbar">
+        <input id="build-search" type="search" placeholder="Search champions, augments or items" autocomplete="off">
+        <div class="toggle">
+          <button type="button" class="toggle-btn active" data-mode="champion">By Champion</button>
+          <button type="button" class="toggle-btn" data-mode="augment">By Augment</button>
+        </div>
+      </div>
+      <div class="builds-layout">
+        <div class="build-list-wrap">
+          <div class="list-head">
+            <span id="list-caption">142 champions with builds</span>
+            <span>Builds</span>
+          </div>
+          <div id="build-list" class="build-list"></div>
+        </div>
+        <div id="build-detail" class="build-detail"></div>
+      </div>
+    </section>
+
+    <section id="tab-overlay" class="tab-panel" hidden>
+      <header class="topbar">
+        <h1>Overlay</h1>
+        <div class="top-meta">Notes under the three augment cards</div>
+      </header>
+      <p id="overlay-banner" class="help"></p>
+      <div class="overlay-grid">
+        <div class="overlay-col">
+          <section>
+            <h2>Three cards</h2>
+            <p class="help">Type the three names if the cards aren't read. Ctrl+Shift+M opens this tab.</p>
+            <input id="card-0" list="augment-names" placeholder="Left card" autocomplete="off">
+            <input id="card-1" list="augment-names" placeholder="Middle card" autocomplete="off">
+            <input id="card-2" list="augment-names" placeholder="Right card" autocomplete="off">
+            <datalist id="augment-names"></datalist>
+            <div class="row">
+              <button id="show" type="button">Show these notes</button>
+              <button id="clear" type="button" class="quiet">Hide notes</button>
+            </div>
+          </section>
+          <section>
+            <h2>Mark what you took</h2>
+            <div class="row">
+              <button type="button" data-mark="0">Took left</button>
+              <button type="button" data-mark="1">Took middle</button>
+              <button type="button" data-mark="2">Took right</button>
+            </div>
+            <div id="taken"></div>
+          </section>
+          <section>
+            <h2>Position</h2>
+            <p class="help">Nudge the notes if they miss the cards. Use Borderless, not exclusive fullscreen.</p>
+            <div class="row">
+              <button type="button" data-nudge="0,-8">Up</button>
+              <button type="button" data-nudge="0,8">Down</button>
+              <button type="button" data-nudge="-8,0">Left</button>
+              <button type="button" data-nudge="8,0">Right</button>
+            </div>
+          </section>
+        </div>
+        <div class="overlay-col">
+          <section id="readout"></section>
+          <section>
+            <h2>This game</h2>
+            <p id="live" class="help"></p>
+            <p id="guide" class="help"></p>
+          </section>
+          <section>
+            <h2>Stats</h2>
+            <p id="about" class="help"></p>
+            <p id="status-line" class="help"></p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="desktop.js"></script>
+</body>
+</html>

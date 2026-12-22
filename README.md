@@ -1,14 +1,14 @@
 # Mayhem Notes
 
-A Windows overlay for one ARAM: Mayhem game. While the three augment cards are up, a short note sits under each card: what the augment does, in the game's own words, and how often it is picked overall.
+A Windows desktop companion for ARAM: Mayhem. The main window shows the live match, source-backed fun builds, and the overlay controls. While the three augment cards are up, a short note sits under each card: what the augment does, in the game's own words, and how often it is picked overall.
 
 It does not rank cards. It does not show augment win rates. It does not click, buy, or type into League, and it does not read the game's memory.
 
 ## Install on Windows
 
-1. Download `MayhemNotes-Setup-0.1.0.exe` (or `MayhemNotes-Portable-0.1.0.exe` if you don't want an installer).
+1. Download `MayhemNotes-Setup-0.2.0.exe` (or `MayhemNotes-Portable-0.2.0.exe` if you don't want an installer).
 2. Run it. Windows may say the publisher is unknown, because this build is not code-signed. Choose **More info**, then **Run anyway**.
-3. The app opens a small window and sits in the tray. Leave it running, then start League.
+3. The app opens the desktop window and sits in the tray. Leave it running, then start League.
 4. In the League client, set the game to **Borderless** or **Windowed**. Exclusive fullscreen covers the overlay.
 
 No Node install, no API key, and no account. Stats ship inside the app and refresh when the computer is online.
@@ -19,7 +19,9 @@ A friend can install the same file. Each copy talks only to that person's own Le
 
 The notes appear only in an ARAM: Mayhem game (`KIWI` on the live client), and only when three card titles are read off the screen or you type them.
 
-- **Ctrl+Shift+M** opens the card window. You can also click the tray icon.
+- **Ctrl+Shift+M** focuses the desktop window and opens the Overlay tab. You can also click the tray icon.
+- **Live Game** lists both teams from the local Live Client and League client, with ranks and OP.GG / U.GG / League of Graphs links. Streamer Mode names stay hidden.
+- **Fun Builds** browses the bundled Patch 26.24 builds by champion or augment.
 - Type the three names, or pick them from the list, then **Show these notes**.
 - **Took left / middle / right** records what you took, in the order you mark them. That record is yours. It is not detected from the game.
 - **Up / Down / Left / Right** nudge the notes if they don't sit under the cards.
@@ -47,7 +49,9 @@ Checked at startup and again every 24 hours. Files are cached under `%APPDATA%\m
 | [arammayhem.com/data](https://arammayhem.com/data/) | Overall pick rates and the change since the previous patch | CC BY 4.0. Free to use with the credit "Data: arammayhem.com". This download does not include the per-champion letters. |
 | [Community Dragon](https://raw.communitydragon.org/) `kiwi.bin.json` and the English string table | Augment names, effect text, icons | Riot's game files, mirrored. Used when a card has no letter and no write-up. |
 | [Data Dragon](https://ddragon.leagueoflegends.com/api/versions.json) versions | Whether a newer game patch is out | Public version list. |
-| Live Client Data, `https://127.0.0.1:2999/liveclientdata/allgamedata` | Champion, level, items, skill ranks, game mode | Local API. The self-signed certificate is accepted only for `127.0.0.1`. |
+| Live Client Data, `https://127.0.0.1:2999/liveclientdata/allgamedata` | Champion, level, items, skill ranks, game mode, all ten players and Riot IDs | Local API. The self-signed certificate is accepted only for `127.0.0.1`. |
+| League Client lockfile, read-only | Region, match PUUIDs, Solo/Duo and Flex ranks | Local client API. No Riot API key. Hidden or Streamer Mode players are not looked up. |
+| Bundled `fun-builds.json` | Patch 26.24 fun builds and trap notes | Source-backed write-ups only. The app does not invent builds. |
 
 arammayhem.com calls the current stats patch **26.24**. Data Dragon calls that same patch **16.24**. The app treats the second number as the patch. When that number moves ahead of the stats, the status line says the stats are still from the older release.
 
@@ -70,7 +74,7 @@ npm test
 npm start
 ```
 
-`npm run sim` opens the Jinx example with the bundled stats. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.1.0.exe` and `dist/MayhemNotes-Portable-0.1.0.exe`. On Linux that build needs Wine. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
+`npm run sim` opens the Jinx example with the bundled stats. `npm run sim:desktop` opens the sample live match. `npm run dist:win` downloads English OCR data and writes `dist/MayhemNotes-Setup-0.2.0.exe` and `dist/MayhemNotes-Portable-0.2.0.exe`. On Linux that build needs Wine. Those two files are the single-file downloads for a later GitHub release. GitHub release assets can be up to 2 GB, so each exe can be attached as one file. They are not committed, because a git blob over 100 MB is rejected.
 
 ## Limits
 

@@ -7,10 +7,13 @@ const LIVE_HOST = "127.0.0.1";
 const LIVE_PORT = 2999;
 const LIVE_PATH = "/liveclientdata/allgamedata";
 
-function fetchLiveClientData(options = {}) {
+function fetchLivePayload(options = {}) {
   const host = options.host || LIVE_HOST;
   const port = options.port || LIVE_PORT;
   const requestPath = options.path || LIVE_PATH;
+  if (host !== "127.0.0.1" && host !== "localhost") {
+    return Promise.reject(new Error("Live client host must be local"));
+  }
   return new Promise((resolve, reject) => {
     const request = https.get(
       {
@@ -31,7 +34,7 @@ function fetchLiveClientData(options = {}) {
             return;
           }
           try {
-            resolve(interpretLiveData(JSON.parse(raw)));
+            resolve(JSON.parse(raw));
           } catch (error) {
             reject(error);
           }
@@ -45,8 +48,13 @@ function fetchLiveClientData(options = {}) {
   });
 }
 
+function fetchLiveClientData(options = {}) {
+  return fetchLivePayload(options).then((payload) => interpretLiveData(payload));
+}
+
 module.exports = {
   fetchLiveClientData,
+  fetchLivePayload,
   LIVE_HOST,
   LIVE_PORT,
   LIVE_PATH,

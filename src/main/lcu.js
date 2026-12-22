@@ -1,0 +1,157 @@
+"use strict";
+
+const fs = require("fs");
+const https = require("https");
+const { execFile } = require("child_process");
+const {
+  parseLockfile,
+  parseClientArgs,
+  lockfileCandidates,
+  lcuAuthHeader,
+} = require("../shared/lockfile");
+
+const LCU_HOST = "127.0.0.1";
+
+function readLockfile(file) {
+  try {
+    return parseLockfile(fs.readFileSync(file, "utf8"));
+  } catch (_error) {
+    return null;
+  }
+}
+
+function findLockfileAuth(extraDirs) {
+  for (const file of lockfileCandidates(extraDirs)) {
+    const parsed = readLockfile(file);
+    if (parsed) return { ...parsed, source: file };
+  }
+  return null;
+}
+
+function readProcessCommandLines() {
+  return new Promise((resolve) => {
+    if (process.platform !== "win32") {
+      resolve([]);
+      return;
+    }
+    execFile(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-Command",
+        "Get-CimInstance Win32_Process -Filter \"name='LeagueClientUx.exe'\" | Select-Object -ExpandProperty CommandLine",
+      ],
+      { timeout: 2500, windowsHide: true },
+      (error, stdout) => {
+        if (error) {
+          resolve([]);
+          return;
+        }
+        resolve(
+          String(stdout || "")
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean),
+        );
+      },
+    );
+  });
+}
+
+async function findClientAuth() {
+  const fromFile = findLockfileAuth();
+  if (fromFile) return fromFile;
+  const lines = await readProcessCommandLines();
+  for (const line of lines) {
+    const parsed = parseClientArgs(line);
+    if (parsed && parsed.installDirectory) {
+      const fromInstall = findLockfileAuth([parsed.installDirectory]);
+      if (fromInstall) return fromInstall;
+    }
+    if (parsed && parsed.port && parsed.password) {
+      return { ...parsed, source: "process" };
+    }
+  }
+  return null;
+}
+
+function lcuGet(auth, requestPath, timeout = 1500) {
+  return new Promise((resolve, reject) => {
+    if (!auth || !auth.port || !auth.password) {
+      reject(new Error("League client is not running"));
+      return;
+    }
+    const request = https.get(
+      {
+        host: LCU_HOST,
+        port: auth.port,
+        path: requestPath,
+        rejectUnauthorized: false,
+        timeout,
+        headers: {
+          Accept: "application/json",
+          Authorization: lcuAuthHeader(auth.password),
+        },
+      },
+      (response) => {
+        const chunks = [];
+        response.on("data", (chunk) => chunks.push(chunk));
+        response.on("end", () => {
+          const raw = Buffer.concat(chunks).toString("utf8");
+          if (response.statusCode && response.statusCode >= 400) {
+            reject(new Error(`LCU HTTP ${response.statusCode}`));
+            return;
+          }
+          if (!raw) {
+            resolve(null);
+            return;
+          }
+          try {
+            resolve(JSON.parse(raw));
+          } catch (error) {
+            reject(error);
+          }
+        });
+      },
+    );
+    request.on("timeout", () => {
+      request.destroy(new Error("League client timed out"));
+    });
+    request.on("error", reject);
+  });
+}
+
+async function readRegion(auth) {
+  try {
+    return await lcuGet(auth, "/riotclient/region-locale");
+  } catch (_error) {
+    return null;
+  }
+}
+
+async function readGameflow(auth) {
+  try {
+    return await lcuGet(auth, "/lol-gameflow/v1/session");
+  } catch (_error) {
+    return null;
+  }
+}
+
+async function readRankedStats(auth, puuid) {
+  if (!puuid) return null;
+  try {
+    return await lcuGet(auth, `/lol-ranked/v1/ranked-stats/${encodeURIComponent(puuid)}`, 1800);
+  } catch (_error) {
+    return null;
+  }
+}
+
+module.exports = {
+  LCU_HOST,
+  findLockfileAuth,
+  findClientAuth,
+  lcuGet,
+  readRegion,
+  readGameflow,
+  readRankedStats,
+};
