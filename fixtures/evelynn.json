@@ -1,0 +1,15 @@
+{
+  "championId": "Evelynn",
+  "level": 7,
+  "taken": [],
+  "offer": ["Double Time", "Upgrade Stormsurge", "Big Brain"],
+  "page": {
+    "patch": "26.24",
+    "augments": [
+      { "name": "Double Time", "rarity": "gold", "tier": "C", "rank": 40, "appearance": "8.23%" },
+      { "name": "Upgrade Stormsurge", "rarity": "gold", "tier": "S", "rank": 1, "appearance": "21.31%" },
+      { "name": "Big Brain", "rarity": "gold", "tier": "B", "rank": 12, "appearance": "8.29%" }
+    ],
+    "combos": []
+  }
+}

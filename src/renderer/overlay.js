@@ -28,86 +28,48 @@ function placeholder(name) {
   return node;
 }
 
-function renderNotes(notes, visible) {
+function renderNotes(notes, visible, championName) {
   notesEl.replaceChildren();
   notesEl.hidden = !visible;
   if (!visible) return;
   for (const note of notes) {
     const card = document.createElement("div");
-    card.className = "note panel";
-    card.style.width = "calc(var(--pitch) - 26px)";
-    card.style.marginInline = "13px";
-    if (note.found && note.gradeSource) {
-      const heading = document.createElement("div");
-      heading.className = "grade-head";
-      const grade = document.createElement("strong");
-      grade.className = "grade";
-      grade.dataset.grade = note.grade || "";
-      grade.textContent = note.grade || "—";
-      const info = document.createElement("div");
-      const title = document.createElement("b");
-      title.textContent = note.name;
-      const source = document.createElement("small");
-      source.textContent = (note.best ? "Top pick · " : "") + note.gradeSource;
-      info.append(title, source);
-      heading.append(grade, info);
-      card.appendChild(heading);
-      if (note.best) card.classList.add("top-pick");
+    card.className = "note";
+    card.style.width = "calc(var(--pitch) - 18px)";
+    if (note.best) card.classList.add("top-pick");
+
+    const grade = document.createElement("strong");
+    grade.className = "grade";
+    const letter = displayGrade(note);
+    grade.dataset.grade = note.grade || "";
+    grade.dataset.tone = note.best ? "gold" : gradeTone(note.grade);
+    grade.textContent = letter;
+    card.appendChild(grade);
+
+    const copy = document.createElement("div");
+    copy.className = "note-copy";
+    const title = document.createElement("b");
+    title.textContent = note.name || "";
+    const subtitle = document.createElement("small");
+    const line = pillSubtitle(note, championName);
+    if (line.topPick) {
+      const mark = document.createElement("span");
+      mark.className = "top-label";
+      mark.textContent = "Top pick";
+      subtitle.appendChild(mark);
+      if (line.detail) subtitle.append(document.createTextNode(" · " + line.detail));
+    } else {
+      subtitle.textContent = line.detail;
     }
-    if (note.label || note.badge) {
-      const top = document.createElement("div");
-      top.className = "top";
-      if (note.label) {
-        const fit = document.createElement("span");
-        fit.className = `fit ${note.labelKind || "none"}`;
-        fit.textContent = note.label;
-        top.appendChild(fit);
-      }
-      if (note.badge) {
-        const badge = document.createElement("span");
-        badge.className = "tag";
-        badge.textContent = note.badge;
-        top.appendChild(badge);
-      }
-      card.appendChild(top);
-    }
-    if (note.destiny) {
-      const box = document.createElement("div");
-      box.className = "destiny";
-      const label = document.createElement("span");
-      label.textContent = note.destiny.label;
-      const item = document.createElement("strong");
-      item.textContent = note.destiny.name;
-      box.append(label, item);
-      card.appendChild(box);
-    }
-    const list = document.createElement("ul");
-    for (const line of (note.lines || []).slice(0, 1)) {
-      if (!line) continue;
-      const item = document.createElement("li");
-      item.textContent = line;
-      list.appendChild(item);
-    }
-    card.appendChild(list);
-    if (note.funBuild) {
-      const callout = document.createElement("div");
-      callout.className = "fun-callout";
-      const pill = document.createElement("span");
-      pill.className = "fun-pill";
-      pill.textContent = note.funBuild.badge || "Fun build";
-      if (pill.textContent === "Selected build") pill.classList.add("selected-fit");
-      callout.appendChild(pill);
-      const titles = document.createElement("div");
-      titles.className = "fun-titles";
-      titles.textContent = (note.funBuild.titles || []).join(" · ");
-      callout.appendChild(titles);
-      if (note.funBuild.why && !note.lines?.length) {
-        const why = document.createElement("div");
-        why.className = "fun-why";
-        why.textContent = note.funBuild.why;
-        callout.appendChild(why);
-      }
-      card.appendChild(callout);
+    copy.append(title, subtitle);
+    card.appendChild(copy);
+
+    const chip = compactCallout(note);
+    if (chip) {
+      const badge = document.createElement("span");
+      badge.className = "note-chip";
+      badge.textContent = chip;
+      card.appendChild(badge);
     }
     notesEl.appendChild(card);
   }
@@ -137,26 +99,6 @@ function renderScene(scene) {
     effect.className = "effect";
     effect.textContent = card.effect || "";
     node.append(iconNode(card), name, rarity, effect);
-    if (card.funBuild) {
-      const callout = document.createElement("div");
-      callout.className = "fun-callout";
-      const pill = document.createElement("span");
-      pill.className = "fun-pill";
-      pill.textContent = card.funBuild.badge || "Fun build";
-      if (pill.textContent === "Selected build") pill.classList.add("selected-fit");
-      callout.appendChild(pill);
-      const titles = document.createElement("div");
-      titles.className = "fun-titles";
-      titles.textContent = (card.funBuild.titles || []).join(" · ");
-      callout.appendChild(titles);
-      if (card.funBuild.why) {
-        const why = document.createElement("div");
-        why.className = "fun-why";
-        why.textContent = card.funBuild.why;
-        callout.appendChild(why);
-      }
-      node.appendChild(callout);
-    }
     cards.appendChild(node);
   }
 }
@@ -202,11 +144,24 @@ function iconsSettled() {
 }
 
 function layout(nudge) {
-  lastNudge = nudge;
+  lastNudge = nudge || {};
   const { x, y, scale } = stageLayout(window.innerWidth, window.innerHeight);
   stage.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
-  notesEl.style.marginLeft = (nudge?.x || 0) + "px";
-  notesEl.style.marginTop = ((nudge?.y || 0) - y / (2 * scale)) + "px";
+}
+
+function placeNotes(frame, nudge) {
+  const stageBox = stageLayout(window.innerWidth, window.innerHeight);
+  const anchor = overlayPillAnchor({
+    frame,
+    windowWidth: window.innerWidth,
+    windowHeight: window.innerHeight,
+    stage: stageBox,
+    nudge,
+  });
+  notesEl.style.left = anchor.left + "px";
+  notesEl.style.top = anchor.top + "px";
+  notesEl.style.gap = "0px";
+  notesEl.style.setProperty("--pitch", anchor.pitch + "px");
 }
 
 let toldReady = false;
@@ -215,13 +170,8 @@ window.mayhem.onState(async (state) => {
   document.body.classList.toggle("sim", Boolean(state.sim));
   layout(state.nudge);
   renderScene(state.scene);
-  const frame = state.cardFrame;
-  const { scale, x, y } = stageLayout(window.innerWidth, window.innerHeight);
-  notesEl.style.left = frame ? ((frame.center * window.innerWidth - x) / scale) + "px" : "";
-  notesEl.style.top = frame ? ((frame.bottom * window.innerHeight - y / 2) / scale) + "px" : "";
-  notesEl.style.gap = "0px";
-  notesEl.style.setProperty("--pitch", frame ? frame.pitch * window.innerWidth / scale + "px" : "276px");
-  renderNotes(state.notes || [], state.visible);
+  placeNotes(state.cardFrame, state.nudge);
+  renderNotes(state.notes || [], state.visible, state.championName);
   renderSkillHighlight(state.skillHighlight, state.hud, state.sim);
   if (!toldReady) {
     toldReady = true;
