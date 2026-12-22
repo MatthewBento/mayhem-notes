@@ -1,0 +1,1126 @@
+{
+  "histories": {
+    "sim-jinx": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 999,
+          "gameCreation": 1700000100000,
+          "duration": 180,
+          "win": false,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 0,
+          "deaths": 1,
+          "assists": 0,
+          "remake": true
+        },
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 4,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 2,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Garen",
+          "championId": "Garen",
+          "kills": 6,
+          "deaths": 4,
+          "assists": 5
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": false,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 4,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": true,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 2,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": true,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 6,
+          "deaths": 4,
+          "assists": 5
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": false,
+          "championName": "Garen",
+          "championId": "Garen",
+          "kills": 4,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 2,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 6,
+          "deaths": 4,
+          "assists": 5
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Singed",
+          "championId": "Singed",
+          "kills": 4,
+          "deaths": 5,
+          "assists": 8
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-singed": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 3,
+          "deaths": 9,
+          "assists": 6
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 2,
+          "deaths": 8,
+          "assists": 5
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Caitlyn",
+          "championId": "Caitlyn",
+          "kills": 1,
+          "deaths": 10,
+          "assists": 4
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": false,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 4,
+          "deaths": 7,
+          "assists": 8
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": true,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 3,
+          "deaths": 9,
+          "assists": 6
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": false,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 2,
+          "deaths": 8,
+          "assists": 5
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": false,
+          "championName": "Caitlyn",
+          "championId": "Caitlyn",
+          "kills": 1,
+          "deaths": 10,
+          "assists": 4
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 4,
+          "deaths": 7,
+          "assists": 8
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 3,
+          "deaths": 9,
+          "assists": 6
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Jinx",
+          "championId": "Jinx",
+          "kills": 2,
+          "deaths": 8,
+          "assists": 5
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-brand": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 9,
+          "deaths": 3,
+          "assists": 8
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 7,
+          "deaths": 2,
+          "assists": 11
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 10,
+          "deaths": 4,
+          "assists": 6
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": true,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 9,
+          "deaths": 3,
+          "assists": 8
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": true,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 7,
+          "deaths": 2,
+          "assists": 11
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": false,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 10,
+          "deaths": 4,
+          "assists": 6
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": true,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 9,
+          "deaths": 3,
+          "assists": 8
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 7,
+          "deaths": 2,
+          "assists": 11
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 10,
+          "deaths": 4,
+          "assists": 6
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Brand",
+          "championId": "Brand",
+          "kills": 9,
+          "deaths": 3,
+          "assists": 8
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-thresh": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Nautilus",
+          "championId": "Nautilus",
+          "kills": 1,
+          "deaths": 4,
+          "assists": 14
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Leona",
+          "championId": "Leona",
+          "kills": 2,
+          "deaths": 5,
+          "assists": 12
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Rakan",
+          "championId": "Rakan",
+          "kills": 0,
+          "deaths": 3,
+          "assists": 16
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": true,
+          "championName": "Braum",
+          "championId": "Braum",
+          "kills": 1,
+          "deaths": 4,
+          "assists": 14
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": false,
+          "championName": "Nautilus",
+          "championId": "Nautilus",
+          "kills": 2,
+          "deaths": 5,
+          "assists": 12
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": true,
+          "championName": "Leona",
+          "championId": "Leona",
+          "kills": 0,
+          "deaths": 3,
+          "assists": 16
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": false,
+          "championName": "Rakan",
+          "championId": "Rakan",
+          "kills": 1,
+          "deaths": 4,
+          "assists": 14
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Braum",
+          "championId": "Braum",
+          "kills": 2,
+          "deaths": 5,
+          "assists": 12
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Nautilus",
+          "championId": "Nautilus",
+          "kills": 0,
+          "deaths": 3,
+          "assists": 16
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Leona",
+          "championId": "Leona",
+          "kills": 1,
+          "deaths": 4,
+          "assists": 14
+        },
+        {
+          "gameId": 1010,
+          "gameCreation": 1699964000000,
+          "duration": 1540,
+          "win": true,
+          "championName": "Rakan",
+          "championId": "Rakan",
+          "kills": 2,
+          "deaths": 5,
+          "assists": 12
+        },
+        {
+          "gameId": 1011,
+          "gameCreation": 1699960400000,
+          "duration": 1560,
+          "win": false,
+          "championName": "Braum",
+          "championId": "Braum",
+          "kills": 0,
+          "deaths": 3,
+          "assists": 16
+        },
+        {
+          "gameId": 1012,
+          "gameCreation": 1699956800000,
+          "duration": 1580,
+          "win": true,
+          "championName": "Nautilus",
+          "championId": "Nautilus",
+          "kills": 1,
+          "deaths": 4,
+          "assists": 14
+        },
+        {
+          "gameId": 1013,
+          "gameCreation": 1699953200000,
+          "duration": 1600,
+          "win": true,
+          "championName": "Leona",
+          "championId": "Leona",
+          "kills": 2,
+          "deaths": 5,
+          "assists": 12
+        },
+        {
+          "gameId": 1014,
+          "gameCreation": 1699949600000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Rakan",
+          "championId": "Rakan",
+          "kills": 0,
+          "deaths": 3,
+          "assists": 16
+        },
+        {
+          "gameId": 1015,
+          "gameCreation": 1699946000000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Braum",
+          "championId": "Braum",
+          "kills": 1,
+          "deaths": 4,
+          "assists": 14
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-jarvan": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 3,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 2,
+          "deaths": 7,
+          "assists": 5
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 4,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": false,
+          "championName": "Xin Zhao",
+          "championId": "XinZhao",
+          "kills": 3,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": false,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 2,
+          "deaths": 7,
+          "assists": 5
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": false,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 4,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": false,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 3,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 2,
+          "deaths": 7,
+          "assists": 5
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Xin Zhao",
+          "championId": "XinZhao",
+          "kills": 4,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Jarvan IV",
+          "championId": "JarvanIV",
+          "kills": 3,
+          "deaths": 6,
+          "assists": 7
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-yi": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 12,
+          "deaths": 3,
+          "assists": 6
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 10,
+          "deaths": 2,
+          "assists": 8
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 14,
+          "deaths": 4,
+          "assists": 5
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 8,
+          "deaths": 3,
+          "assists": 7
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": false,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 12,
+          "deaths": 3,
+          "assists": 6
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 10,
+          "deaths": 2,
+          "assists": 8
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 14,
+          "deaths": 4,
+          "assists": 5
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 8,
+          "deaths": 3,
+          "assists": 7
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Belveth",
+          "championId": "Belveth",
+          "kills": 12,
+          "deaths": 3,
+          "assists": 6
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Master Yi",
+          "championId": "MasterYi",
+          "kills": 10,
+          "deaths": 2,
+          "assists": 8
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-lux": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 4,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 3,
+          "deaths": 7,
+          "assists": 6
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Ahri",
+          "championId": "Ahri",
+          "kills": 5,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": true,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 4,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": false,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 3,
+          "deaths": 7,
+          "assists": 6
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": true,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 5,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": true,
+          "championName": "Ahri",
+          "championId": "Ahri",
+          "kills": 4,
+          "deaths": 6,
+          "assists": 7
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 3,
+          "deaths": 7,
+          "assists": 6
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 5,
+          "deaths": 5,
+          "assists": 8
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Lux",
+          "championId": "Lux",
+          "kills": 4,
+          "deaths": 6,
+          "assists": 7
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-darius": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 7,
+          "deaths": 4,
+          "assists": 4
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 6,
+          "deaths": 5,
+          "assists": 3
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Garen",
+          "championId": "Garen",
+          "kills": 8,
+          "deaths": 3,
+          "assists": 5
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": true,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 7,
+          "deaths": 4,
+          "assists": 4
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": false,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 6,
+          "deaths": 5,
+          "assists": 3
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": true,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 8,
+          "deaths": 3,
+          "assists": 5
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": false,
+          "championName": "Garen",
+          "championId": "Garen",
+          "kills": 7,
+          "deaths": 4,
+          "assists": 4
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": true,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 6,
+          "deaths": 5,
+          "assists": 3
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 8,
+          "deaths": 3,
+          "assists": 5
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Darius",
+          "championId": "Darius",
+          "kills": 7,
+          "deaths": 4,
+          "assists": 4
+        }
+      ],
+      "source": "sim"
+    },
+    "sim-soraka": {
+      "status": "ok",
+      "matches": [
+        {
+          "gameId": 1000,
+          "gameCreation": 1700000000000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 0,
+          "deaths": 5,
+          "assists": 16
+        },
+        {
+          "gameId": 1001,
+          "gameCreation": 1699996400000,
+          "duration": 1500,
+          "win": true,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 1,
+          "deaths": 6,
+          "assists": 14
+        },
+        {
+          "gameId": 1002,
+          "gameCreation": 1699992800000,
+          "duration": 1520,
+          "win": false,
+          "championName": "Sona",
+          "championId": "Sona",
+          "kills": 0,
+          "deaths": 4,
+          "assists": 18
+        },
+        {
+          "gameId": 1003,
+          "gameCreation": 1699989200000,
+          "duration": 1540,
+          "win": false,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 0,
+          "deaths": 5,
+          "assists": 16
+        },
+        {
+          "gameId": 1004,
+          "gameCreation": 1699985600000,
+          "duration": 1560,
+          "win": true,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 1,
+          "deaths": 6,
+          "assists": 14
+        },
+        {
+          "gameId": 1005,
+          "gameCreation": 1699982000000,
+          "duration": 1580,
+          "win": false,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 0,
+          "deaths": 4,
+          "assists": 18
+        },
+        {
+          "gameId": 1006,
+          "gameCreation": 1699978400000,
+          "duration": 1600,
+          "win": true,
+          "championName": "Sona",
+          "championId": "Sona",
+          "kills": 0,
+          "deaths": 5,
+          "assists": 16
+        },
+        {
+          "gameId": 1007,
+          "gameCreation": 1699974800000,
+          "duration": 1480,
+          "win": false,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 1,
+          "deaths": 6,
+          "assists": 14
+        },
+        {
+          "gameId": 1008,
+          "gameCreation": 1699971200000,
+          "duration": 1500,
+          "win": false,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 0,
+          "deaths": 4,
+          "assists": 18
+        },
+        {
+          "gameId": 1009,
+          "gameCreation": 1699967600000,
+          "duration": 1520,
+          "win": true,
+          "championName": "Soraka",
+          "championId": "Soraka",
+          "kills": 0,
+          "deaths": 5,
+          "assists": 16
+        }
+      ],
+      "source": "sim"
+    }
+  }
+}

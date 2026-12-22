@@ -1,0 +1,55 @@
+{
+  "games": {
+    "gameCount": 4,
+    "games": [
+      {
+        "gameId": 11,
+        "gameCreation": 1700000400000,
+        "gameDuration": 1620,
+        "queueId": 420,
+        "participantIdentities": [
+          { "participantId": 1, "player": { "puuid": "player-ahri", "gameName": "BentoShot", "tagLine": "NA1" } },
+          { "participantId": 2, "player": { "puuid": "other", "gameName": "Other", "tagLine": "NA1" } }
+        ],
+        "participants": [
+          { "participantId": 1, "championId": 103, "stats": { "win": true, "kills": 8, "deaths": 2, "assists": 9 } },
+          { "participantId": 2, "championId": 157, "stats": { "win": false, "kills": 2, "deaths": 7, "assists": 3 } }
+        ]
+      },
+      {
+        "gameId": 12,
+        "gameCreation": 1700000300000,
+        "gameDuration": 188,
+        "queueId": 420,
+        "endOfGameResult": "Abort_TooFewPlayers",
+        "participantIdentities": [
+          { "participantId": 1, "player": { "puuid": "player-ahri" } }
+        ],
+        "participants": [
+          { "participantId": 1, "championId": 103, "stats": { "win": "Fail", "kills": 0, "deaths": 1, "assists": 0 } }
+        ]
+      },
+      {
+        "gameId": 13,
+        "gameCreation": 1700000200000,
+        "gameDuration": 1510,
+        "queueId": 450,
+        "participantIdentities": [
+          { "participantId": 4, "player": { "puuid": "player-ahri" } }
+        ],
+        "participants": [
+          { "participantId": 4, "championId": 103, "stats": { "win": "Win", "kills": 11, "deaths": 3, "assists": 6 } }
+        ]
+      },
+      {
+        "gameId": 14,
+        "gameCreation": 1700000100000,
+        "gameDuration": 1400000,
+        "queueId": 420,
+        "participants": [
+          { "participantId": 1, "championId": 64, "stats": { "win": false, "kills": 3, "deaths": 6, "assists": 8 } }
+        ]
+      }
+    ]
+  }
+}

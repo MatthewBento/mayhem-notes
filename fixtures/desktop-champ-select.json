@@ -1,0 +1,138 @@
+{
+  "region": "na",
+  "patch": "26.24",
+  "gameModeLabel": "Summoner's Rift",
+  "gameModeRaw": "CLASSIC",
+  "session": {
+    "localPlayerCellId": 0,
+    "isCustomGame": false,
+    "queueId": 420,
+    "myTeam": [
+      {
+        "cellId": 0,
+        "championId": 103,
+        "championPickIntent": 103,
+        "assignedPosition": "middle",
+        "puuid": "sim-ahri",
+        "gameName": "BentoShot",
+        "tagLine": "NA1"
+      },
+      {
+        "cellId": 1,
+        "championId": 64,
+        "championPickIntent": 64,
+        "assignedPosition": "jungle",
+        "puuid": "obfuscated-gromp",
+        "gameName": "Gromp",
+        "tagLine": ""
+      },
+      {
+        "cellId": 2,
+        "championId": 157,
+        "championPickIntent": 157,
+        "assignedPosition": "middle",
+        "puuid": "sim-yasuo",
+        "gameName": "WindWall",
+        "tagLine": "NA1"
+      },
+      {
+        "cellId": 3,
+        "championId": 51,
+        "championPickIntent": 51,
+        "assignedPosition": "bottom",
+        "puuid": "sim-cait",
+        "gameName": "Headshot",
+        "tagLine": "NA1"
+      },
+      {
+        "cellId": 4,
+        "championId": 412,
+        "championPickIntent": 412,
+        "assignedPosition": "utility",
+        "puuid": "sim-thresh",
+        "gameName": "LanternDuty",
+        "tagLine": "NA1"
+      }
+    ],
+    "theirTeam": []
+  },
+  "champByNumeric": {
+    "103": { "championId": "Ahri", "name": "Ahri", "numericId": 103 },
+    "64": { "championId": "LeeSin", "name": "Lee Sin", "numericId": 64 },
+    "157": { "championId": "Yasuo", "name": "Yasuo", "numericId": 157 },
+    "51": { "championId": "Caitlyn", "name": "Caitlyn", "numericId": 51 },
+    "412": { "championId": "Thresh", "name": "Thresh", "numericId": 412 }
+  },
+  "ranks": {
+    "sim-ahri": { "solo": "Emerald II 22 LP", "flex": "Gold I 10 LP", "soloTier": "emerald", "flexTier": "gold", "soloWins": 48, "soloLosses": 41, "soloScore": 2222 },
+    "sim-yasuo": { "solo": "Gold IV 18 LP", "flex": "Silver I 40 LP", "soloTier": "gold", "flexTier": "silver", "soloWins": 22, "soloLosses": 27, "soloScore": 1218 },
+    "sim-cait": { "solo": "Diamond IV 36 LP", "flex": "Platinum II 12 LP", "soloTier": "diamond", "flexTier": "platinum", "soloWins": 71, "soloLosses": 64, "soloScore": 2436 },
+    "sim-thresh": { "solo": "Gold IV 9 LP", "flex": "Unranked", "soloTier": "gold", "flexTier": "", "soloScore": 1209 }
+  },
+  "histories": {
+    "sim-ahri": {
+      "status": "ok",
+      "source": "sim",
+      "matches": [
+        { "win": true, "championName": "Ahri", "championId": "Ahri", "kills": 8, "deaths": 2, "assists": 9, "duration": 1600, "gameCreation": 1700000900000 },
+        { "win": true, "championName": "Ahri", "championId": "Ahri", "kills": 7, "deaths": 3, "assists": 11, "duration": 1540, "gameCreation": 1700000800000 },
+        { "win": true, "championName": "Ahri", "championId": "Ahri", "kills": 10, "deaths": 1, "assists": 8, "duration": 1490, "gameCreation": 1700000700000 },
+        { "win": false, "championName": "Ahri", "championId": "Ahri", "kills": 4, "deaths": 5, "assists": 6, "duration": 1710, "gameCreation": 1700000600000 },
+        { "win": true, "championName": "Ahri", "championId": "Ahri", "kills": 9, "deaths": 2, "assists": 7, "duration": 1580, "gameCreation": 1700000500000 },
+        { "win": true, "championName": "Ahri", "championId": "Ahri", "kills": 6, "deaths": 3, "assists": 10, "duration": 1620, "gameCreation": 1700000400000 },
+        { "win": false, "championName": "Syndra", "championId": "Syndra", "kills": 3, "deaths": 6, "assists": 5, "duration": 1500, "gameCreation": 1700000300000 },
+        { "win": true, "championName": "Ahri", "championId": "Ahri", "kills": 11, "deaths": 2, "assists": 6, "duration": 1470, "gameCreation": 1700000200000 },
+        { "win": true, "championName": "Ahri", "championId": "Ahri", "kills": 5, "deaths": 2, "assists": 12, "duration": 1660, "gameCreation": 1700000100000 },
+        { "win": false, "championName": "Ahri", "championId": "Ahri", "kills": 2, "deaths": 4, "assists": 7, "duration": 1730, "gameCreation": 1700000000000 }
+      ]
+    },
+    "sim-yasuo": {
+      "status": "ok",
+      "source": "sim",
+      "matches": [
+        { "win": false, "championName": "Yasuo", "championId": "Yasuo", "kills": 2, "deaths": 8, "assists": 3, "duration": 1400, "gameCreation": 1700000900000 },
+        { "win": false, "championName": "Yasuo", "championId": "Yasuo", "kills": 1, "deaths": 9, "assists": 2, "duration": 1320, "gameCreation": 1700000800000 },
+        { "win": true, "championName": "Yasuo", "championId": "Yasuo", "kills": 6, "deaths": 5, "assists": 4, "duration": 1550, "gameCreation": 1700000700000 },
+        { "win": false, "championName": "Yasuo", "championId": "Yasuo", "kills": 3, "deaths": 7, "assists": 2, "duration": 1480, "gameCreation": 1700000600000 },
+        { "win": false, "championName": "Yone", "championId": "Yone", "kills": 4, "deaths": 6, "assists": 3, "duration": 1510, "gameCreation": 1700000500000 },
+        { "win": true, "championName": "Yasuo", "championId": "Yasuo", "kills": 8, "deaths": 4, "assists": 5, "duration": 1600, "gameCreation": 1700000400000 },
+        { "win": false, "championName": "Yasuo", "championId": "Yasuo", "kills": 2, "deaths": 8, "assists": 1, "duration": 1390, "gameCreation": 1700000300000 },
+        { "win": false, "championName": "Yone", "championId": "Yone", "kills": 3, "deaths": 7, "assists": 4, "duration": 1460, "gameCreation": 1700000200000 },
+        { "win": true, "championName": "Yasuo", "championId": "Yasuo", "kills": 5, "deaths": 6, "assists": 3, "duration": 1580, "gameCreation": 1700000100000 },
+        { "win": false, "championName": "Yasuo", "championId": "Yasuo", "kills": 1, "deaths": 10, "assists": 2, "duration": 1290, "gameCreation": 1700000000000 }
+      ]
+    },
+    "sim-cait": {
+      "status": "ok",
+      "source": "sim",
+      "matches": [
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 7, "deaths": 2, "assists": 6, "duration": 1500, "gameCreation": 1700000900000 },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 5, "deaths": 3, "assists": 8, "duration": 1520, "gameCreation": 1700000800000 },
+        { "win": true, "championName": "Jinx", "championId": "Jinx", "kills": 9, "deaths": 2, "assists": 5, "duration": 1490, "gameCreation": 1700000700000 },
+        { "win": false, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 3, "deaths": 4, "assists": 6, "duration": 1610, "gameCreation": 1700000600000 },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 6, "deaths": 1, "assists": 7, "duration": 1470, "gameCreation": 1700000500000 },
+        { "win": true, "championName": "Ashe", "championId": "Ashe", "kills": 4, "deaths": 3, "assists": 11, "duration": 1580, "gameCreation": 1700000400000 },
+        { "win": false, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 2, "deaths": 5, "assists": 4, "duration": 1700, "gameCreation": 1700000300000 },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 8, "deaths": 2, "assists": 5, "duration": 1450, "gameCreation": 1700000200000 },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 5, "deaths": 2, "assists": 9, "duration": 1530, "gameCreation": 1700000100000 },
+        { "win": false, "championName": "Jinx", "championId": "Jinx", "kills": 3, "deaths": 6, "assists": 4, "duration": 1640, "gameCreation": 1700000000000 }
+      ]
+    },
+    "sim-thresh": {
+      "status": "ok",
+      "source": "sim",
+      "matches": [
+        { "win": true, "championName": "Nautilus", "championId": "Nautilus", "kills": 1, "deaths": 4, "assists": 14, "duration": 1500, "gameCreation": 1700001500000 },
+        { "win": false, "championName": "Leona", "championId": "Leona", "kills": 2, "deaths": 5, "assists": 12, "duration": 1480, "gameCreation": 1700001400000 },
+        { "win": true, "championName": "Rakan", "championId": "Rakan", "kills": 0, "deaths": 3, "assists": 16, "duration": 1520, "gameCreation": 1700001300000 },
+        { "win": true, "championName": "Braum", "championId": "Braum", "kills": 1, "deaths": 4, "assists": 13, "duration": 1490, "gameCreation": 1700001200000 },
+        { "win": false, "championName": "Nautilus", "championId": "Nautilus", "kills": 0, "deaths": 6, "assists": 10, "duration": 1600, "gameCreation": 1700001100000 },
+        { "win": true, "championName": "Leona", "championId": "Leona", "kills": 2, "deaths": 3, "assists": 15, "duration": 1470, "gameCreation": 1700001000000 },
+        { "win": false, "championName": "Rakan", "championId": "Rakan", "kills": 1, "deaths": 5, "assists": 11, "duration": 1550, "gameCreation": 1700000900000 },
+        { "win": true, "championName": "Braum", "championId": "Braum", "kills": 0, "deaths": 4, "assists": 14, "duration": 1510, "gameCreation": 1700000800000 },
+        { "win": true, "championName": "Nautilus", "championId": "Nautilus", "kills": 1, "deaths": 3, "assists": 17, "duration": 1460, "gameCreation": 1700000700000 },
+        { "win": false, "championName": "Leona", "championId": "Leona", "kills": 2, "deaths": 6, "assists": 9, "duration": 1630, "gameCreation": 1700000600000 }
+      ]
+    }
+  }
+}

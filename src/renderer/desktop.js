@@ -121,9 +121,80 @@ function setSwitch(node, on) {
 function rankClass(text, tier) {
   const value = String(text || "").toLowerCase();
   if (value === "hidden") return "rank hidden";
+  if (value === "anonymous") return "rank anonymous";
   if (value === "unranked") return "rank unranked";
   if (value === "—" || !value) return "rank unknown";
   return `rank ${tier || value.split(" ")[0]}`;
+}
+
+function renderForm(scout) {
+  const wrap = document.createElement("div");
+  wrap.className = "form";
+  if (!scout || !scout.form || !scout.form.games) {
+    wrap.classList.add("muted");
+    wrap.textContent = (scout && scout.reason) || "—";
+    return wrap;
+  }
+  const record = document.createElement("span");
+  record.className = "form-record mono";
+  record.textContent = scout.form.shortText;
+  const dots = document.createElement("span");
+  dots.className = "form-dots";
+  dots.title = scout.form.text;
+  for (const result of scout.form.results || []) {
+    const dot = document.createElement("i");
+    dot.className = result === "W" ? "w" : "l";
+    dots.appendChild(dot);
+  }
+  wrap.append(record, dots);
+  return wrap;
+}
+
+function renderScoutPills(scout) {
+  const wrap = document.createElement("div");
+  wrap.className = "stat-pills";
+  for (const item of (scout && scout.tags) || []) {
+    const pill = document.createElement("span");
+    pill.className = `stat-pill ${item.tone || ""}`;
+    pill.textContent = item.label;
+    pill.title = item.proof || item.label;
+    wrap.appendChild(pill);
+  }
+  return wrap;
+}
+
+function renderLobbySummary(roster) {
+  const strip = document.createElement("div");
+  strip.className = "lobby-summary";
+  const scout = (roster && roster.scout) || {};
+  const flags = scout.flags || [];
+  if (!flags.length) {
+    strip.classList.add("steady");
+    strip.textContent = scout.emptyText || "No major threats detected";
+    return strip;
+  }
+  const label = document.createElement("span");
+  label.className = "lobby-summary-label";
+  label.textContent = "Lobby flags";
+  strip.appendChild(label);
+  for (const flag of flags) {
+    const chip = document.createElement("span");
+    chip.className = `lobby-flag ${flag.tone || ""}`;
+    chip.textContent = flag.text;
+    strip.appendChild(chip);
+  }
+  return strip;
+}
+
+function teamBlocks(roster) {
+  const you = youPlayer(roster);
+  const yourSide = you && you.team === "red" ? "red" : "blue";
+  const enemySide = yourSide === "blue" ? "red" : "blue";
+  const blocks = [{ title: "Your Team", side: yourSide, players: roster[yourSide] || [] }];
+  if ((roster[enemySide] || []).length) {
+    blocks.push({ title: "Enemy Team", side: enemySide, players: roster[enemySide] || [] });
+  }
+  return blocks;
 }
 
 function renderTeam(title, side, players) {
@@ -142,6 +213,8 @@ function renderTeam(title, side, players) {
   for (const player of players) {
     const row = document.createElement("div");
     row.className = "player-row";
+    const main = document.createElement("div");
+    main.className = "player-main";
     const who = document.createElement("div");
     who.className = "who";
     who.appendChild(imageOrFallback(portraitUrl(player.championId), player.championName, ""));
@@ -154,6 +227,9 @@ function renderTeam(title, side, players) {
     if (player.hidden) {
       riot.classList.add("hidden-name");
       riot.textContent = "Name hidden (Streamer Mode)";
+    } else if (player.anonymous) {
+      riot.classList.add("hidden-name");
+      riot.textContent = "Anonymous (champ select)";
     } else {
       const riotText = document.createElement("span");
       riotText.className = "riot-text";
@@ -188,7 +264,11 @@ function renderTeam(title, side, players) {
       }
       links.appendChild(button);
     }
-    row.append(who, solo, flex, links);
+    main.append(who, solo, flex, links);
+    const scout = document.createElement("div");
+    scout.className = "player-scout";
+    scout.append(renderForm(player.scout), renderScoutPills(player.scout));
+    row.append(main, scout);
     wrap.appendChild(row);
   }
   return wrap;
@@ -625,7 +705,10 @@ function renderLive(roster, build, funPayload, live) {
   if (currentPortrait) currentPortrait.replaceWith(nextPortrait);
   const count = LiveGuide.playerCount(data);
   const playersBtn = liveViewToggle.querySelector('[data-live-view="players"]');
-  if (playersBtn) playersBtn.textContent = `Players (${count})`;
+  if (playersBtn) {
+    playersBtn.textContent = `Players (${count})`;
+    playersBtn.classList.toggle("has-flags", Boolean(data.scout && data.scout.notable));
+  }
 
   liveTables.replaceChildren();
   if (!data.inGame || data.waiting) {
@@ -642,7 +725,11 @@ function renderLive(roster, build, funPayload, live) {
   liveMeta.textContent = LiveGuide.modePatchTimer(data, data.patch);
   regionBadge.hidden = !data.regionBadge;
   regionBadge.textContent = data.regionBadge || "";
-  liveTables.append(renderTeam("Blue team", "blue", data.blue || []), renderTeam("Red team", "red", data.red || []));
+  liveTables.classList.toggle("single-team", teamBlocks(data).length === 1);
+  liveTables.appendChild(renderLobbySummary(data));
+  for (const block of teamBlocks(data)) {
+    liveTables.appendChild(renderTeam(block.title, block.side, block.players));
+  }
   renderGuide(build, live);
   setLiveView(liveView);
   updateCredit();
