@@ -32,7 +32,9 @@ const { matchAugmentName } = require("../shared/matchName");
 const { buildOfferNotes, rarityLabel } = require("../shared/facts");
 const { championNameOf, indexData } = require("../shared/catalog");
 const { formatStatsDate } = require("../shared/patch");
-const { interpretRoster } = require("../shared/roster");
+const { interpretRoster, interpretChampSelectRoster } = require("../shared/roster");
+const { attachLobbyScout } = require("../shared/lobbyScout");
+const { parseNormalizedHistory } = require("../shared/matchHistory");
 const { allowedExternalUrl } = require("../shared/profiles");
 const {
   readFunBuilds,
@@ -887,16 +889,37 @@ function loadFunIndex() {
   if (stats && stats.statsPatch) funIndex.patch = stats.statsPatch;
 }
 
+function loadScoutHistories(fileName) {
+  const file = path.join(__dirname, "..", "..", "fixtures", fileName);
+  if (!fs.existsSync(file)) return {};
+  const payload = JSON.parse(fs.readFileSync(file, "utf8"));
+  const source = payload.histories || payload;
+  const histories = {};
+  for (const [puuid, row] of Object.entries(source || {})) {
+    histories[puuid] = {
+      status: (row && row.status) || "ok",
+      reason: (row && row.reason) || "",
+      source: (row && row.source) || "sim",
+      matches: parseNormalizedHistory(row),
+    };
+  }
+  return histories;
+}
+
+function applyScout(nextRoster, histories) {
+  return attachLobbyScout(nextRoster, histories || loadScoutHistories("desktop-scout.json"));
+}
+
 function loadDesktopLiveFixture() {
   const file = path.join(__dirname, "..", "..", "fixtures", "desktop-live.json");
   const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
-  roster = interpretRoster(fixture, {
+  roster = applyScout(interpretRoster(fixture, {
     region: fixture.region,
     patch: fixture.patch || "26.24",
     ranksByPuuid: fixture.ranks || {},
     catalog: { champions: stats.champions || [] },
     lcuReady: true,
-  });
+  }));
   live = {
     inGame: true,
     isMayhem: true,
@@ -938,6 +961,10 @@ function applySimDesktop() {
     desktopTab = "live";
     liveView = "players";
     loadDesktopLiveFixture();
+  } else if (mode === "champselect" || mode === "champ-select") {
+    desktopTab = "live";
+    liveView = "players";
+    loadChampSelectFixture();
   } else {
     desktopTab = "live";
     loadDesktopLiveFixture();
@@ -948,13 +975,13 @@ function applySimDesktop() {
 function loadYiLiveFixture() {
   const file = path.join(__dirname, "..", "..", "fixtures", "desktop-yi-live.json");
   const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
-  roster = interpretRoster(fixture, {
+  roster = applyScout(interpretRoster(fixture, {
     region: fixture.region,
     patch: fixture.patch || "26.24",
     ranksByPuuid: fixture.ranks || {},
     catalog: { champions: stats.champions || [] },
     lcuReady: true,
-  });
+  }));
   roster.gameMode = "Custom Summoner's Rift";
   roster.custom = true;
   live = {
@@ -973,13 +1000,13 @@ function loadYiLiveFixture() {
 function loadTeemoLiveFixture() {
   const file = path.join(__dirname, "..", "..", "fixtures", "desktop-teemo-live.json");
   const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
-  roster = interpretRoster(fixture, {
+  roster = applyScout(interpretRoster(fixture, {
     region: fixture.region,
     patch: fixture.patch || "26.24",
     ranksByPuuid: fixture.ranks || {},
     catalog: { champions: stats.champions || [] },
     lcuReady: true,
-  });
+  }));
   roster.gameMode = "Custom Summoner's Rift";
   roster.custom = true;
   live = {
@@ -992,6 +1019,35 @@ function loadTeemoLiveFixture() {
     abilities: { Q: 1, W: 1, E: 1, R: 0 },
   };
   championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-teemo-build.json"), "utf8"));
+  clientConnected = true;
+}
+
+function loadChampSelectFixture() {
+  const file = path.join(__dirname, "..", "..", "fixtures", "desktop-champ-select.json");
+  const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
+  roster = applyScout(
+    interpretChampSelectRoster(fixture.session, {
+      region: fixture.region,
+      patch: fixture.patch || "26.24",
+      ranksByPuuid: fixture.ranks || {},
+      champByNumeric: fixture.champByNumeric || {},
+      gameModeLabel: fixture.gameModeLabel || "Summoner's Rift",
+      gameModeRaw: fixture.gameModeRaw || "CLASSIC",
+    }),
+    loadScoutHistories("desktop-champ-select.json"),
+  );
+  live = {
+    inGame: false,
+    isMayhem: false,
+    championName: "Ahri",
+    level: 1,
+    gameTime: 0,
+    items: [],
+    abilities: { Q: 0, W: 0, E: 0, R: 0 },
+  };
+  championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-build.json"), "utf8"));
+  championBuild.championName = "Ahri";
+  championBuild.championId = "Ahri";
   clientConnected = true;
 }
 

@@ -9,6 +9,21 @@ const HIDDEN_NAMES = new Set([
   "player",
 ]);
 
+const ANONYMOUS_CHAMP_SELECT_NAMES = new Set([
+  "gromp",
+  "murk wolf",
+  "murkwolf",
+  "raptor",
+  "krug",
+  "scuttle crab",
+  "scuttlecrab",
+  "ally 1",
+  "ally 2",
+  "ally 3",
+  "ally 4",
+  "ally 5",
+]);
+
 function clean(value) {
   return String(value || "").trim();
 }
@@ -31,6 +46,22 @@ function looksHiddenName(value) {
   if (HIDDEN_NAMES.has(text)) return true;
   if (text.includes("streamer mode")) return true;
   return false;
+}
+
+function isAnonymousChampSelectName(value) {
+  const text = clean(value).toLowerCase().replace(/#.*$/, "").trim();
+  if (!text) return false;
+  return ANONYMOUS_CHAMP_SELECT_NAMES.has(text);
+}
+
+function isAnonymousChampSelectPlayer(player) {
+  if (!player || typeof player !== "object") return false;
+  const ids = splitRiotId(player.riotId, player.riotIdGameName || player.gameName, player.riotIdTagLine || player.tagLine);
+  return (
+    isAnonymousChampSelectName(ids.name) ||
+    isAnonymousChampSelectName(player.summonerName) ||
+    isAnonymousChampSelectName(player.riotId)
+  );
 }
 
 function isHiddenPlayer(player) {
@@ -98,6 +129,8 @@ function allowedExternalUrl(url) {
 module.exports = {
   splitRiotId,
   looksHiddenName,
+  isAnonymousChampSelectName,
+  isAnonymousChampSelectPlayer,
   isHiddenPlayer,
   displayRiotId,
   profileUrls,

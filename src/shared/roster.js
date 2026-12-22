@@ -1,8 +1,9 @@
 "use strict";
 
 const { samePlayer } = require("./liveClient");
-const { isHiddenPlayer, displayRiotId, splitRiotId, profileUrls } = require("./profiles");
+const { isHiddenPlayer, isAnonymousChampSelectPlayer, displayRiotId, splitRiotId, profileUrls } = require("./profiles");
 const { shortRegion, regionBadge } = require("./region");
+const { rankScoreFromLabel } = require("./ranks");
 
 const MODE_LABELS = {
   KIWI: "ARAM Mayhem",
@@ -89,28 +90,38 @@ function buildPlayerRow(livePlayer, options) {
     riotId: livePlayer.riotId || (lcu && lcu.riotId),
     summonerName: livePlayer.summonerName || (lcu && lcu.summonerName),
   };
-  const hidden = isHiddenPlayer(merged);
+  const anonymous = isAnonymousChampSelectPlayer(merged);
+  const hidden = !anonymous && isHiddenPlayer(merged);
   const ids = splitRiotId(merged.riotId, merged.riotIdGameName, merged.riotIdTagLine);
-  const ranks = (!hidden && puuid && options.ranksByPuuid && options.ranksByPuuid[puuid]) || null;
+  const ranks = (!hidden && !anonymous && puuid && options.ranksByPuuid && options.ranksByPuuid[puuid]) || null;
   const region = shortRegion(options.region);
-  const links = hidden ? { opgg: "", ugg: "", log: "" } : profileUrls(region, ids.name, ids.tag);
+  const links = hidden || anonymous ? { opgg: "", ugg: "", log: "" } : profileUrls(region, ids.name, ids.tag);
   const you = Boolean(options.active && samePlayer(options.active, livePlayer));
+  const solo = hidden || anonymous ? (anonymous ? "Anonymous" : "Hidden") : ranks ? ranks.solo : "—";
+  const flex = hidden || anonymous ? (anonymous ? "Anonymous" : "Hidden") : ranks ? ranks.flex : "—";
   return {
     championName: livePlayer.championName || "",
     championId: championPortraitId(livePlayer.championName, livePlayer.championId, options.catalog),
-    riotId: hidden ? "" : displayRiotId(merged),
-    gameName: hidden ? "" : ids.name,
-    tagLine: hidden ? "" : ids.tag,
+    riotId: hidden || anonymous ? "" : displayRiotId(merged),
+    gameName: hidden || anonymous ? "" : ids.name,
+    tagLine: hidden || anonymous ? "" : ids.tag,
     hidden,
+    anonymous,
     you,
     team: teamSide(livePlayer.team),
-    solo: hidden ? "Hidden" : ranks ? ranks.solo : options.lcuReady ? "—" : "—",
-    flex: hidden ? "Hidden" : ranks ? ranks.flex : "—",
-    soloTier: hidden ? "" : (ranks && ranks.soloTier) || "",
-    flexTier: hidden ? "" : (ranks && ranks.flexTier) || "",
+    solo,
+    flex,
+    soloTier: hidden || anonymous ? "" : (ranks && ranks.soloTier) || "",
+    flexTier: hidden || anonymous ? "" : (ranks && ranks.flexTier) || "",
+    soloWins: ranks && ranks.soloWins != null ? ranks.soloWins : null,
+    soloLosses: ranks && ranks.soloLosses != null ? ranks.soloLosses : null,
+    flexWins: ranks && ranks.flexWins != null ? ranks.flexWins : null,
+    flexLosses: ranks && ranks.flexLosses != null ? ranks.flexLosses : null,
+    soloScore: ranks && Number.isFinite(ranks.soloScore) ? ranks.soloScore : rankScoreFromLabel(solo, ranks && ranks.soloTier),
+    flexScore: ranks && Number.isFinite(ranks.flexScore) ? ranks.flexScore : rankScoreFromLabel(flex, ranks && ranks.flexTier),
     links,
-    linksEnabled: Boolean(!hidden && links.opgg),
-    puuid: hidden ? "" : puuid,
+    linksEnabled: Boolean(!hidden && !anonymous && links.opgg),
+    puuid: hidden || anonymous ? "" : puuid,
   };
 }
 
@@ -152,7 +163,8 @@ function champSelectPlayerRow(player, options) {
   const mapped = (options.champByNumeric && options.champByNumeric[numericId]) || null;
   const championId = (mapped && mapped.championId) || "";
   const championName = (mapped && mapped.name) || (numericId ? "Picking" : "Not picked");
-  const hidden = isHiddenPlayer({
+  const anonymous = isAnonymousChampSelectPlayer(player);
+  const hidden = !anonymous && isHiddenPlayer({
     puuid: player && player.puuid,
     riotIdGameName: player && (player.gameName || player.riotIdGameName),
     riotIdTagLine: player && (player.tagLine || player.riotIdTagLine),
@@ -165,30 +177,40 @@ function champSelectPlayerRow(player, options) {
     player && (player.tagLine || player.riotIdTagLine),
   );
   const puuid = (player && player.puuid) || "";
-  const ranks = (!hidden && puuid && options.ranksByPuuid && options.ranksByPuuid[puuid]) || null;
+  const ranks = (!hidden && !anonymous && puuid && options.ranksByPuuid && options.ranksByPuuid[puuid]) || null;
   const region = shortRegion(options.region);
-  const links = hidden ? { opgg: "", ugg: "", log: "" } : profileUrls(region, ids.name, ids.tag);
+  const links = hidden || anonymous ? { opgg: "", ugg: "", log: "" } : profileUrls(region, ids.name, ids.tag);
+  const solo = hidden || anonymous ? (anonymous ? "Anonymous" : "Hidden") : ranks ? ranks.solo : "—";
+  const flex = hidden || anonymous ? (anonymous ? "Anonymous" : "Hidden") : ranks ? ranks.flex : "—";
   return {
     championName,
     championId,
-    riotId: hidden ? "" : displayRiotId({
+    championNumericId: numericId,
+    riotId: hidden || anonymous ? "" : displayRiotId({
       riotIdGameName: ids.name,
       riotIdTagLine: ids.tag,
       summonerName: player && player.summonerName,
       puuid,
     }),
-    gameName: hidden ? "" : ids.name,
-    tagLine: hidden ? "" : ids.tag,
+    gameName: hidden || anonymous ? "" : ids.name,
+    tagLine: hidden || anonymous ? "" : ids.tag,
     hidden,
+    anonymous,
     you: Boolean(options.localCellId != null && player && player.cellId === options.localCellId),
     team: options.side || "blue",
-    solo: hidden ? "Hidden" : ranks ? ranks.solo : "—",
-    flex: hidden ? "Hidden" : ranks ? ranks.flex : "—",
-    soloTier: hidden ? "" : (ranks && ranks.soloTier) || "",
-    flexTier: hidden ? "" : (ranks && ranks.flexTier) || "",
+    solo,
+    flex,
+    soloTier: hidden || anonymous ? "" : (ranks && ranks.soloTier) || "",
+    flexTier: hidden || anonymous ? "" : (ranks && ranks.flexTier) || "",
+    soloWins: ranks && ranks.soloWins != null ? ranks.soloWins : null,
+    soloLosses: ranks && ranks.soloLosses != null ? ranks.soloLosses : null,
+    flexWins: ranks && ranks.flexWins != null ? ranks.flexWins : null,
+    flexLosses: ranks && ranks.flexLosses != null ? ranks.flexLosses : null,
+    soloScore: ranks && Number.isFinite(ranks.soloScore) ? ranks.soloScore : rankScoreFromLabel(solo, ranks && ranks.soloTier),
+    flexScore: ranks && Number.isFinite(ranks.flexScore) ? ranks.flexScore : rankScoreFromLabel(flex, ranks && ranks.flexTier),
     links,
-    linksEnabled: Boolean(!hidden && links.opgg),
-    puuid: hidden ? "" : puuid,
+    linksEnabled: Boolean(!hidden && !anonymous && links.opgg),
+    puuid: hidden || anonymous ? "" : puuid,
   };
 }
 

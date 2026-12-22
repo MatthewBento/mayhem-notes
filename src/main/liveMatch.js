@@ -1,12 +1,14 @@
 "use strict";
 
 const { fetchLivePayload } = require("./liveClient");
-const { findClientAuth, readRegion, readGameflow, readChampSelect, readRankedStats, lcuRequest } = require("./lcu");
+const { findClientAuth, readRegion, readGameflow, readChampSelect, readRankedStats, readMatchHistory, lcuRequest } = require("./lcu");
 const { interpretLiveData } = require("../shared/liveClient");
 const { interpretRoster, interpretChampSelectRoster, emptyRoster, lcuPlayers } = require("../shared/roster");
 const { regionFromLocale } = require("../shared/region");
 const { parseRankedStats } = require("../shared/ranks");
-const { isHiddenPlayer } = require("../shared/profiles");
+const { isHiddenPlayer, isAnonymousChampSelectPlayer } = require("../shared/profiles");
+const { attachLobbyScout } = require("../shared/lobbyScout");
+const { createLobbyHistory } = require("./lobbyHistory");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const { ROLE_TO_OPGG } = require("../shared/buildParser");
 const { loadExternalBuild, loadLookups, championFromNumeric, championFromId } = require("./externalBuilds");
@@ -19,6 +21,9 @@ const { skillPathFor } = require("../shared/skillLevel");
 
 function createLiveMatch(options = {}) {
   const ranksByPuuid = {};
+  const lobbyHistory = createLobbyHistory({
+    readMatchHistory: (auth, puuid) => readMatchHistory(auth, puuid),
+  });
   let matchKey = "";
   let region = "";
   let catalog = options.catalog || { champions: [] };
@@ -191,6 +196,7 @@ function createLiveMatch(options = {}) {
       if (isHiddenPlayer({ ...player, requirePuuid: false }) && !player.summonerName && !player.gameName && !player.riotId) {
         continue;
       }
+      if (isAnonymousChampSelectPlayer(player)) continue;
       jobs.push(
         readRankedStats(auth, puuid).then((payload) => {
           ranksByPuuid[puuid] = payload ? parseRankedStats(payload) : { solo: "—", flex: "—", soloTier: "", flexTier: "" };
@@ -198,6 +204,28 @@ function createLiveMatch(options = {}) {
       );
     }
     if (jobs.length) await Promise.all(jobs);
+  }
+
+  async function champLookups() {
+    if (!options.userDataDir) return { champsByNumeric: {}, champsById: {} };
+    try {
+      return await loadLookups(options.userDataDir);
+    } catch (_error) {
+      return { champsByNumeric: {}, champsById: {} };
+    }
+  }
+
+  async function scoutRoster(auth, roster) {
+    if (!roster || roster.waiting) return roster;
+    const players = [...(roster.blue || []), ...(roster.red || [])];
+    let lookups = { champsByNumeric: {} };
+    try {
+      lookups = await champLookups();
+      const histories = await lobbyHistory.refresh(auth, players, lookups.champsByNumeric || {});
+      return attachLobbyScout(roster, histories);
+    } catch (_error) {
+      return attachLobbyScout(roster, lobbyHistory.snapshot());
+    }
   }
 
   function catalogChamp(championId, championName) {
@@ -417,6 +445,7 @@ function createLiveMatch(options = {}) {
       });
       roster.gameMode = modeInfo.label !== "League" ? modeInfo.label : roster.gameMode;
       roster.custom = modeInfo.isCustom;
+      await scoutRoster(auth, roster);
       try {
         await resolveChampionBuild(live, champSelect, modeInfo);
         await maybeAutoApply(auth, champSelect, settings);
@@ -453,14 +482,17 @@ function createLiveMatch(options = {}) {
       const mapped = championFromNumeric(champSelect.championNumericId);
       return {
         live: { ...live, inGame: false, championName: (mapped && mapped.name) || "" },
-        roster: interpretChampSelectRoster(selectSession, {
-          region,
-          patch: options.patch || "26.24",
-          ranksByPuuid,
-          champByNumeric: lookups.champsByNumeric || {},
-          gameModeLabel: modeInfo.label,
-          gameModeRaw: modeInfo.gameMode,
-        }),
+        roster: await scoutRoster(
+          auth,
+          interpretChampSelectRoster(selectSession, {
+            region,
+            patch: options.patch || "26.24",
+            ranksByPuuid,
+            champByNumeric: lookups.champsByNumeric || {},
+            gameModeLabel: modeInfo.label,
+            gameModeRaw: modeInfo.gameMode,
+          }),
+        ),
         championBuild,
         clientConnected,
         champSelect,
@@ -485,7 +517,7 @@ function createLiveMatch(options = {}) {
     return championBuild;
   }
 
-  return { poll, setCatalog, ranksByPuuid, currentBuild, requestFor, selectBuild };
+  return { poll, setCatalog, ranksByPuuid, currentBuild, requestFor, selectBuild, lobbyHistory };
 }
 
 module.exports = {

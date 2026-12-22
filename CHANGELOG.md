@@ -1,5 +1,9 @@
 # Mayhem Notes changelog
 
+## Unreleased
+
+- The Players tab scouts visible lobby members from local League client match history and ranked stats. Callouts show the exact streak, record, champion sample, or rank that triggered them. Remakes under 5 minutes are excluded, and Streamer Mode or anonymous champ-select names stay unavailable.
+
 ## 0.4.5
 
 Changes since 0.4.4 (PR #8)

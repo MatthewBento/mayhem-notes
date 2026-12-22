@@ -179,6 +179,12 @@ async function readRankedStats(auth, puuid) {
   }
 }
 
+async function readMatchHistory(auth, puuid, begIndex = 0, endIndex = 19) {
+  if (!puuid) return null;
+  const path = `/lol-match-history/v1/products/lol/${encodeURIComponent(puuid)}/matches?begIndex=${begIndex}&endIndex=${endIndex}`;
+  return lcuGet(auth, path, 2200);
+}
+
 module.exports = {
   clientDirectory: () => clientDir,
   LCU_HOST,
@@ -190,4 +196,5 @@ module.exports = {
   readGameflow,
   readChampSelect,
   readRankedStats,
+  readMatchHistory,
 };
