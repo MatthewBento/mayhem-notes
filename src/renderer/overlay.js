@@ -111,7 +111,12 @@ function renderSkillHighlight(highlight, hud, sim) {
   }
   const slot = hudSlot(highlight.ability, hud);
   if (!slot) { skillEl.hidden = true; return; }
-  skillEl.querySelector(".skill-badge").textContent = "▲  " + highlight.ability;
+  const badge = skillEl.querySelector(".skill-badge");
+  badge.textContent = "▲  " + highlight.ability;
+  const sheen = document.createElement("span");
+  sheen.className = "skill-sheen";
+  sheen.setAttribute("aria-hidden", "true");
+  badge.appendChild(sheen);
   skillEl.hidden = false;
   skillEl.style.left = `${slot.x}px`;
   skillEl.style.top = `${slot.y}px`;

@@ -326,7 +326,46 @@ body.sim {
     0 0 0 2px rgba(255, 214, 90, 0.95),
     0 0 18px 6px rgba(240, 180, 40, 0.85),
     inset 0 0 10px rgba(255, 220, 120, 0.35);
-  animation: skill-pulse 1.1s ease-in-out infinite;
+}
+
+.skill-glow::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 12px 1px rgba(255, 214, 110, 0.55);
+  opacity: 0.35;
+}
+
+.skill-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  contain: paint;
+}
+
+.skill-sheen::before {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 236, 170, 0) 0%,
+    rgba(255, 244, 196, 0.2) 36%,
+    rgba(255, 252, 236, 0.78) 50%,
+    rgba(255, 244, 196, 0.2) 64%,
+    rgba(255, 236, 170, 0) 100%
+  );
+  transform: translate3d(-180%, 0, 0) skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .skill-badge {
@@ -349,7 +388,52 @@ body.sim {
   margin-right: 3px;
 }
 
-@keyframes skill-pulse {
+#skill-highlight:not([hidden]) .skill-glow {
+  animation: skill-gleam 2.4s ease-in-out infinite;
+}
+
+#skill-highlight:not([hidden]) .skill-glow::before {
+  animation: skill-breathe 2.4s ease-in-out infinite;
+}
+
+#skill-highlight:not([hidden]) .skill-sheen::before {
+  animation: skill-sheen 2.8s ease-in-out infinite;
+}
+
+#skill-highlight:not([hidden]) .skill-badge .skill-sheen::before {
+  animation-delay: 0.18s;
+}
+
+@keyframes skill-gleam {
   0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.25); }
+  50% { filter: brightness(1.16); }
+}
+
+@keyframes skill-breathe {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes skill-sheen {
+  0% {
+    transform: translate3d(-180%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  10% { opacity: 1; }
+  40% {
+    transform: translate3d(280%, 0, 0) skewX(-18deg);
+    opacity: 1;
+  }
+  50%, 100% {
+    transform: translate3d(280%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #skill-highlight:not([hidden]) .skill-glow,
+  #skill-highlight:not([hidden]) .skill-glow::before,
+  #skill-highlight:not([hidden]) .skill-sheen::before {
+    animation: none;
+  }
 }
