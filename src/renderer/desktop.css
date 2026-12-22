@@ -159,11 +159,14 @@ nav { display: flex; flex-direction: column; gap: 4px; }
   background: none;
   border: 0;
   padding: 0;
-  color: #9fd9ae;
+  color: var(--faint);
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
   cursor: pointer;
 }
+.credit:hover { color: var(--muted); }
 
 main {
   flex: 1;

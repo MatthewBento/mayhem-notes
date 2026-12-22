@@ -137,4 +137,8 @@ test("desktop UI bundles Plus Jakarta Sans and JetBrains Mono and uses custom sw
   assert.match(html, /role="switch"/);
   assert.match(html, /League Client Writes/);
   assert.match(html, /Data Management/);
+  assert.match(html, /Fun Builds and ARAM Mayhem notes: arammayhem.com/);
+  const js = fs.readFileSync(path.join(root, "src/renderer/desktop.js"), "utf8");
+  assert.doesNotMatch(js, /Source: arammayhem/);
+  assert.doesNotMatch(js, /\$\{build\.sourceLabel\}/);
 });

@@ -89,24 +89,14 @@ function setTab(next) {
   document.getElementById("tab-builds").hidden = tab !== "builds";
   document.getElementById("tab-overlay").hidden = tab !== "overlay";
   document.getElementById("tab-settings").hidden = tab !== "settings";
-  updateCredit(desktopState && desktopState.championBuild);
+  updateCredit();
 }
 
-function updateCredit(build) {
+function updateCredit() {
   const credit = document.getElementById("credit");
   if (!credit) return;
-  if (tab === "builds" || (tab === "live" && build && (build.mode === "mayhem" || build.isMayhem))) {
-    credit.textContent = "Data: arammayhem.com";
-    credit.dataset.url = "https://arammayhem.com/data/";
-    return;
-  }
-  if (tab === "live" && build && build.sourceLabel) {
-    credit.textContent = `Data: ${build.sourceLabel}`;
-    credit.dataset.url = build.sourceUrl || "";
-    return;
-  }
-  credit.textContent = "Mayhem Notes";
-  credit.dataset.url = "";
+  credit.textContent = "Fun Builds and ARAM Mayhem notes: arammayhem.com";
+  credit.dataset.url = "https://arammayhem.com/data/";
 }
 
 function displayChampionName(build, you) {
@@ -287,7 +277,10 @@ function cardHead(kicker, model) {
     badge.textContent = model.winRate;
     right.appendChild(badge);
   }
-  right.appendChild(sourceButton(model));
+  const source = String(model.sourceLabel || "");
+  if (!/arammayhem/i.test(source) && (model.sourceUrl || source)) {
+    right.appendChild(sourceButton(model));
+  }
   head.append(left, right);
   return head;
 }
@@ -616,7 +609,7 @@ function renderLive(roster, build, funPayload, live) {
   liveTables.append(renderTeam("Blue team", "blue", data.blue || []), renderTeam("Red team", "red", data.red || []));
   renderGuide(build, live);
   setLiveView(liveView);
-  updateCredit(build);
+  updateCredit();
 }
 
 function renderSettings(settings, connected) {
@@ -764,14 +757,6 @@ function renderPills(build) {
       pills.appendChild(chip);
     }
   }
-  if (build.sourceUrl) {
-    const link = document.createElement("button");
-    link.type = "button";
-    link.className = "source-link";
-    link.textContent = `${build.sourceLabel} ↗`;
-    link.addEventListener("click", () => window.mayhem.openExternal(build.sourceUrl));
-    pills.appendChild(link);
-  }
   return pills;
 }
 
@@ -792,8 +777,7 @@ function renderBuildCard(build) {
   if (build.sourceRating) {
     const tier = document.createElement("span");
     tier.className = "tier";
-    const site = ((build.sources || [])[0] && build.sources[0].site) || "source";
-    tier.textContent = `${site} ${build.sourceRating}`;
+    tier.textContent = build.sourceRating;
     title.appendChild(tier);
   }
   const writeup = document.createElement("p");
@@ -834,7 +818,7 @@ function renderChampionDetail() {
   const sub = document.createElement("div");
   sub.className = "detail-sub";
   sub.textContent = champ.buildCount
-    ? `${champ.buildCount} build${champ.buildCount === 1 ? "" : "s"} from community sources`
+    ? `${champ.buildCount} researched build${champ.buildCount === 1 ? "" : "s"}`
     : "No verified fun builds for this champion";
   copy.append(title, sub);
   head.appendChild(copy);
