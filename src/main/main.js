@@ -37,7 +37,8 @@ const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shar
 const { findClientAuth, lcuRequest } = require("./lcu");
 const { applyRunes, applySpells, addItemSet, removeMayhemItemSets, buildItemSet, itemSetTitle } = require("./lcuWriter");
 const { championFromId, loadLookups } = require("./externalBuilds");
-const { slugify, shortFunBuildName, funBuildItems, asId, withFinalBuild } = require("../shared/itemBuild");
+const { slugify, shortFunBuildName, funBuildItems, asId, withFinalBuild, uniqueStarterItems } = require("../shared/itemBuild");
+const { allowsMayhemLiveData } = require("../shared/liveGuide");
 const { skillHighlightState } = require("../shared/skillLevel");
 const { overlayShouldShow } = require("../shared/overlayView");
 
@@ -47,6 +48,7 @@ const OCR_MS = 2500;
 
 const simName = argValue("--sim");
 const simDesktop = argValue("--sim-desktop");
+const simLiveView = argValue("--live-view");
 const simLevelup = process.argv.includes("--sim-levelup");
 const screenshotPath = argValue("--screenshot");
 const ocrFile = argValue("--ocr-file");
@@ -70,6 +72,8 @@ let championBuild = null;
 let clientConnected = false;
 let champSelect = null;
 let funIndex = null;
+let itemsByName = {};
+let liveView = "guide";
 let liveMatch = null;
 let desktopTab = "live";
 let selectedChampion = "Singed";
@@ -330,7 +334,17 @@ function liveChampionIdentity() {
   return { championName: "", championId: "" };
 }
 
+function liveGuidePayload() {
+  return {
+    inGame: Boolean(live && live.inGame),
+    level: Number(live && live.level) || 0,
+    abilities: (live && live.abilities) || {},
+  };
+}
+
 function liveFunBuildsPayload() {
+  const mode = (championBuild && championBuild.mode) || "";
+  if (!allowsMayhemLiveData(mode)) return null;
   const who = liveChampionIdentity();
   const builds = buildsForLiveChampion(funIndex, who.championName, who.championId);
   if (!builds.length) return null;
@@ -365,6 +379,8 @@ function desktopPayload(kind) {
       refreshCatalog: kind === "catalog",
       championBuild,
       liveFunBuilds: liveFunBuildsPayload(),
+      liveGuide: liveGuidePayload(),
+      liveView,
       settings: publicSettings(settings),
       clientConnected,
     });
@@ -374,6 +390,7 @@ function desktopPayload(kind) {
     roster,
     championBuild,
     liveFunBuilds: liveFunBuildsPayload(),
+    liveGuide: liveGuidePayload(),
     settings: publicSettings(settings),
     clientConnected,
   });
@@ -445,8 +462,8 @@ function createDesktop(show, tab) {
     return;
   }
   desktop = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: 1360,
+    height: 880,
     minWidth: 1040,
     minHeight: 680,
     title: "Mayhem Notes",
@@ -615,7 +632,7 @@ function itemIdsFromBuild(build) {
     situational: ids(items.situational),
   });
   return {
-    starter: ids(decorated.starter),
+    starter: uniqueStarterItems(decorated.starter).map((item) => asId(item)).filter((id) => id > 0),
     final: ids(items.final).length ? ids(items.final).slice(0, 6) : ids(decorated.final),
     situational: ids(items.situational).length ? ids(items.situational) : ids(decorated.situational),
   };
@@ -704,7 +721,7 @@ function loadFunIndex() {
   funIndex = indexFunBuilds(data, {
     catalogById: catalog.byId,
     catalogList: catalog.list,
-    itemsByName: indexItems(itemsFile),
+    itemsByName: (itemsByName = indexItems(itemsFile)),
     champions: championMeta(championsFile),
   });
   if (stats && stats.statsPatch) funIndex.patch = stats.statsPatch;
@@ -724,10 +741,10 @@ function loadDesktopLiveFixture() {
     inGame: true,
     isMayhem: true,
     championName: "Singed",
-    level: 7,
+    level: 4,
     gameTime: fixture.gameData.gameTime,
     items: [],
-    abilities: {},
+    abilities: { Q: 1, W: 1, E: 1, R: 0 },
   };
   championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-build.json"), "utf8"));
   clientConnected = true;
@@ -746,17 +763,51 @@ function applySimDesktop() {
   } else if (mode === "overlay") {
     desktopTab = "overlay";
     loadFixture("singed");
+    loadDesktopLiveFixture();
   } else if (mode === "settings") {
     desktopTab = "settings";
     loadDesktopLiveFixture();
-    clientConnected = false;
+    clientConnected = true;
   } else if (mode === "teemo" || mode === "live-teemo") {
     desktopTab = "live";
     loadTeemoLiveFixture();
+  } else if (mode === "yi" || mode === "live-yi" || mode === "sr") {
+    desktopTab = "live";
+    loadYiLiveFixture();
+  } else if (mode === "players") {
+    desktopTab = "live";
+    liveView = "players";
+    loadDesktopLiveFixture();
   } else {
     desktopTab = "live";
     loadDesktopLiveFixture();
   }
+  if (simLiveView === "players" || simLiveView === "guide") liveView = simLiveView;
+}
+
+function loadYiLiveFixture() {
+  const file = path.join(__dirname, "..", "..", "fixtures", "desktop-yi-live.json");
+  const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
+  roster = interpretRoster(fixture, {
+    region: fixture.region,
+    patch: fixture.patch || "26.24",
+    ranksByPuuid: fixture.ranks || {},
+    catalog: { champions: stats.champions || [] },
+    lcuReady: true,
+  });
+  roster.gameMode = "Custom Summoner's Rift";
+  roster.custom = true;
+  live = {
+    inGame: true,
+    isMayhem: false,
+    championName: "Master Yi",
+    level: 4,
+    gameTime: fixture.gameData.gameTime,
+    items: [],
+    abilities: { Q: 1, W: 1, E: 1, R: 0 },
+  };
+  championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-yi-build.json"), "utf8"));
+  clientConnected = true;
 }
 
 function loadTeemoLiveFixture() {
@@ -847,7 +898,7 @@ function registerIpc() {
     desktopReady = true;
     sendState({ desktop: "boot" });
     if (screenshotPath && simDesktop) {
-      setTimeout(captureAndQuit, 800);
+      setTimeout(captureAndQuit, 2800);
     }
   });
   ipcMain.on("desktop-tab", (_event, tab) => {
@@ -877,7 +928,12 @@ function registerIpc() {
       if (chosen) {
         championBuild.items = chosen.items;
         championBuild.buildName = chosen.name;
+        championBuild.title = chosen.title || chosen.name;
         championBuild.funBuildId = chosen.funBuildId || "";
+        championBuild.whyItWorks = chosen.whyItWorks || chosen.note || "";
+        championBuild.augments = chosen.augments || [];
+        championBuild.sourceLabel = chosen.sourceLabel || championBuild.sourceLabel;
+        championBuild.sourceUrl = chosen.sourceUrl || championBuild.sourceUrl;
       }
       const skill = (championBuild.skillOrders || []).find((row) => row.id === championBuild.selectedSkillId);
       if (skill) {
@@ -938,8 +994,9 @@ function registerIpc() {
     sendState();
     return settings.nudge;
   });
-  ipcMain.handle("open-credit", async () => {
-    await shell.openExternal(CREDIT_URL);
+  ipcMain.handle("open-credit", async (_event, url) => {
+    const target = typeof url === "string" && /^https:\/\//.test(url) ? url : CREDIT_URL;
+    await shell.openExternal(target);
   });
 }
 
@@ -976,6 +1033,7 @@ async function boot() {
     userDataDir: app.getPath("userData"),
     getFunIndex: () => funIndex,
     getChampionPage: () => championPage,
+    getItemsByName: () => itemsByName,
     getSettings: () => settings,
   });
   loadLookups(app.getPath("userData")).catch(() => {});

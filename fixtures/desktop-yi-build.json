@@ -1,0 +1,1076 @@
+{
+  "ok": true,
+  "mode": "custom-sr",
+  "championId": "MasterYi",
+  "championName": "Master Yi",
+  "numericId": 11,
+  "source": "OP.GG",
+  "sourceLabel": "OP.GG",
+  "sourceUrl": "https://op.gg/lol/champions/masteryi/build/jungle",
+  "selectedBuildSlug": "standard",
+  "selectedSkillId": "skill-1",
+  "buildName": "Standard",
+  "title": "Standard",
+  "runes": {
+    "primaryStyleId": 8100,
+    "subStyleId": 8000,
+    "primaryStyleName": "Domination",
+    "subStyleName": "Precision",
+    "selectedPerkIds": [
+      9923,
+      8143,
+      8140,
+      8135,
+      9111,
+      9104,
+      5005,
+      5008,
+      5001
+    ],
+    "perks": [
+      {
+        "id": 9923,
+        "name": "Hail of Blades",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perk/9923.png"
+      },
+      {
+        "id": 8143,
+        "name": "Sudden Impact",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perk/8143.png"
+      },
+      {
+        "id": 8140,
+        "name": "Grisly Mementos",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perk/8140.png"
+      },
+      {
+        "id": 8135,
+        "name": "Treasure Hunter",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perk/8135.png"
+      },
+      {
+        "id": 9111,
+        "name": "Triumph",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perk/9111.png"
+      },
+      {
+        "id": 9104,
+        "name": "Legend: Alacrity",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perk/9104.png"
+      },
+      {
+        "id": 5005,
+        "name": "Attack Speed",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perkShard/5005.png"
+      },
+      {
+        "id": 5008,
+        "name": "Adaptive Force",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perkShard/5008.png"
+      },
+      {
+        "id": 5001,
+        "name": "Health Scaling",
+        "icon": "https://opgg-static.akamaized.net/meta/images/lol/16.24.1/perkShard/5001.png"
+      }
+    ]
+  },
+  "spells": [
+    {
+      "id": 4,
+      "name": "Flash",
+      "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png"
+    },
+    {
+      "id": 11,
+      "name": "Smite",
+      "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerSmite.png"
+    }
+  ],
+  "items": {
+    "starter": [
+      {
+        "id": 1102,
+        "name": "Gustwalker Hatchling",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1102.png",
+        "gameItemId": "1102"
+      },
+      {
+        "id": 2003,
+        "name": "Health Potion",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2003.png",
+        "gameItemId": "2003"
+      }
+    ],
+    "boots": [
+      {
+        "id": 3006,
+        "name": "Berserker's Greaves",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+        "gameItemId": "3006"
+      },
+      {
+        "id": 3047,
+        "name": "Plated Steelcaps",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+        "gameItemId": "3047"
+      }
+    ],
+    "core": [
+      {
+        "id": 6672,
+        "name": "Kraken Slayer",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+        "gameItemId": "6672"
+      },
+      {
+        "id": 6676,
+        "name": "The Collector",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6676.png",
+        "gameItemId": "6676"
+      },
+      {
+        "id": 3036,
+        "name": "Lord Dominik's Regards",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+        "gameItemId": "3036"
+      }
+    ],
+    "fourth": [
+      {
+        "id": 6333,
+        "name": "Death's Dance",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+        "gameItemId": "6333"
+      },
+      {
+        "id": 3031,
+        "name": "Infinity Edge",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+        "gameItemId": "3031"
+      },
+      {
+        "id": 3036,
+        "name": "Lord Dominik's Regards",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+        "gameItemId": "3036"
+      },
+      {
+        "id": 6673,
+        "name": "Immortal Shieldbow",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+        "gameItemId": "6673"
+      },
+      {
+        "id": 3091,
+        "name": "Wit's End",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+        "gameItemId": "3091"
+      }
+    ],
+    "fifth": [
+      {
+        "id": 3026,
+        "name": "Guardian Angel",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+        "gameItemId": "3026"
+      }
+    ],
+    "sixth": [
+      {
+        "id": 3026,
+        "name": "Guardian Angel",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+        "gameItemId": "3026"
+      },
+      {
+        "id": 6333,
+        "name": "Death's Dance",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+        "gameItemId": "6333"
+      },
+      {
+        "id": 3073,
+        "name": "Experimental Hexplate",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+        "gameItemId": "3073"
+      },
+      {
+        "id": 3046,
+        "name": "Phantom Dancer",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+        "gameItemId": "3046"
+      },
+      {
+        "id": 3153,
+        "name": "Blade of The Ruined King",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+        "gameItemId": "3153"
+      }
+    ],
+    "final": [
+      {
+        "id": 6672,
+        "name": "Kraken Slayer",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+        "gameItemId": "6672"
+      },
+      {
+        "id": 6676,
+        "name": "The Collector",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6676.png",
+        "gameItemId": "6676"
+      },
+      {
+        "id": 3036,
+        "name": "Lord Dominik's Regards",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+        "gameItemId": "3036"
+      },
+      {
+        "id": 3006,
+        "name": "Berserker's Greaves",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+        "gameItemId": "3006"
+      },
+      {
+        "id": 6333,
+        "name": "Death's Dance",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+        "gameItemId": "6333"
+      },
+      {
+        "id": 3026,
+        "name": "Guardian Angel",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+        "gameItemId": "3026"
+      }
+    ],
+    "situational": [
+      {
+        "id": 3124,
+        "name": "Guinsoo's Rageblade",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3124.png",
+        "gameItemId": "3124"
+      },
+      {
+        "id": 3073,
+        "name": "Experimental Hexplate",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+        "gameItemId": "3073"
+      },
+      {
+        "id": 3153,
+        "name": "Blade of The Ruined King",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+        "gameItemId": "3153"
+      },
+      {
+        "id": 3031,
+        "name": "Infinity Edge",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+        "gameItemId": "3031"
+      },
+      {
+        "id": 6673,
+        "name": "Immortal Shieldbow",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+        "gameItemId": "6673"
+      },
+      {
+        "id": 3091,
+        "name": "Wit's End",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+        "gameItemId": "3091"
+      },
+      {
+        "id": 3046,
+        "name": "Phantom Dancer",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+        "gameItemId": "3046"
+      },
+      {
+        "id": 3047,
+        "name": "Plated Steelcaps",
+        "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+        "gameItemId": "3047"
+      }
+    ]
+  },
+  "builds": [
+    {
+      "id": "standard",
+      "slug": "standard",
+      "name": "Standard",
+      "pickRate": "17.66%",
+      "winRate": "54.72%",
+      "items": {
+        "starter": [
+          {
+            "id": 1102,
+            "name": "Gustwalker Hatchling",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1102.png",
+            "gameItemId": "1102"
+          },
+          {
+            "id": 2003,
+            "name": "Health Potion",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2003.png",
+            "gameItemId": "2003"
+          }
+        ],
+        "boots": [
+          {
+            "id": 3006,
+            "name": "Berserker's Greaves",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+            "gameItemId": "3006"
+          },
+          {
+            "id": 3047,
+            "name": "Plated Steelcaps",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+            "gameItemId": "3047"
+          }
+        ],
+        "core": [
+          {
+            "id": 6672,
+            "name": "Kraken Slayer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+            "gameItemId": "6672"
+          },
+          {
+            "id": 6676,
+            "name": "The Collector",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6676.png",
+            "gameItemId": "6676"
+          },
+          {
+            "id": 3036,
+            "name": "Lord Dominik's Regards",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+            "gameItemId": "3036"
+          }
+        ],
+        "fourth": [
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3031,
+            "name": "Infinity Edge",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+            "gameItemId": "3031"
+          },
+          {
+            "id": 3036,
+            "name": "Lord Dominik's Regards",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+            "gameItemId": "3036"
+          },
+          {
+            "id": 6673,
+            "name": "Immortal Shieldbow",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+            "gameItemId": "6673"
+          },
+          {
+            "id": 3091,
+            "name": "Wit's End",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+            "gameItemId": "3091"
+          }
+        ],
+        "fifth": [
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          }
+        ],
+        "sixth": [
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          },
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3073,
+            "name": "Experimental Hexplate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+            "gameItemId": "3073"
+          },
+          {
+            "id": 3046,
+            "name": "Phantom Dancer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+            "gameItemId": "3046"
+          },
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          }
+        ],
+        "final": [
+          {
+            "id": 6672,
+            "name": "Kraken Slayer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+            "gameItemId": "6672"
+          },
+          {
+            "id": 6676,
+            "name": "The Collector",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6676.png",
+            "gameItemId": "6676"
+          },
+          {
+            "id": 3036,
+            "name": "Lord Dominik's Regards",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+            "gameItemId": "3036"
+          },
+          {
+            "id": 3006,
+            "name": "Berserker's Greaves",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+            "gameItemId": "3006"
+          },
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          }
+        ],
+        "situational": [
+          {
+            "id": 3124,
+            "name": "Guinsoo's Rageblade",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3124.png",
+            "gameItemId": "3124"
+          },
+          {
+            "id": 3073,
+            "name": "Experimental Hexplate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+            "gameItemId": "3073"
+          },
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          },
+          {
+            "id": 3031,
+            "name": "Infinity Edge",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+            "gameItemId": "3031"
+          },
+          {
+            "id": 6673,
+            "name": "Immortal Shieldbow",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+            "gameItemId": "6673"
+          },
+          {
+            "id": 3091,
+            "name": "Wit's End",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+            "gameItemId": "3091"
+          },
+          {
+            "id": 3046,
+            "name": "Phantom Dancer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+            "gameItemId": "3046"
+          },
+          {
+            "id": 3047,
+            "name": "Plated Steelcaps",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+            "gameItemId": "3047"
+          }
+        ]
+      },
+      "skillPath": [
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "Q",
+        "R",
+        "Q",
+        "E",
+        "Q",
+        "E",
+        "R",
+        "E",
+        "E",
+        "W",
+        "W"
+      ],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ]
+    },
+    {
+      "id": "core-2",
+      "slug": "core-2",
+      "name": "Core 2",
+      "pickRate": "11.18%",
+      "winRate": "57.05%",
+      "items": {
+        "starter": [
+          {
+            "id": 1102,
+            "name": "Gustwalker Hatchling",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1102.png",
+            "gameItemId": "1102"
+          },
+          {
+            "id": 2003,
+            "name": "Health Potion",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2003.png",
+            "gameItemId": "2003"
+          }
+        ],
+        "boots": [
+          {
+            "id": 3006,
+            "name": "Berserker's Greaves",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+            "gameItemId": "3006"
+          },
+          {
+            "id": 3047,
+            "name": "Plated Steelcaps",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+            "gameItemId": "3047"
+          }
+        ],
+        "core": [
+          {
+            "id": 6672,
+            "name": "Kraken Slayer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+            "gameItemId": "6672"
+          },
+          {
+            "id": 3124,
+            "name": "Guinsoo's Rageblade",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3124.png",
+            "gameItemId": "3124"
+          },
+          {
+            "id": 3073,
+            "name": "Experimental Hexplate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+            "gameItemId": "3073"
+          }
+        ],
+        "fourth": [
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3031,
+            "name": "Infinity Edge",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+            "gameItemId": "3031"
+          },
+          {
+            "id": 3036,
+            "name": "Lord Dominik's Regards",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+            "gameItemId": "3036"
+          },
+          {
+            "id": 6673,
+            "name": "Immortal Shieldbow",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+            "gameItemId": "6673"
+          },
+          {
+            "id": 3091,
+            "name": "Wit's End",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+            "gameItemId": "3091"
+          }
+        ],
+        "fifth": [
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          }
+        ],
+        "sixth": [
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          },
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3073,
+            "name": "Experimental Hexplate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+            "gameItemId": "3073"
+          },
+          {
+            "id": 3046,
+            "name": "Phantom Dancer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+            "gameItemId": "3046"
+          },
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          }
+        ],
+        "final": [
+          {
+            "id": 6672,
+            "name": "Kraken Slayer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+            "gameItemId": "6672"
+          },
+          {
+            "id": 3124,
+            "name": "Guinsoo's Rageblade",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3124.png",
+            "gameItemId": "3124"
+          },
+          {
+            "id": 3073,
+            "name": "Experimental Hexplate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+            "gameItemId": "3073"
+          },
+          {
+            "id": 3006,
+            "name": "Berserker's Greaves",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+            "gameItemId": "3006"
+          },
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          }
+        ],
+        "situational": [
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          },
+          {
+            "id": 3031,
+            "name": "Infinity Edge",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+            "gameItemId": "3031"
+          },
+          {
+            "id": 6673,
+            "name": "Immortal Shieldbow",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+            "gameItemId": "6673"
+          },
+          {
+            "id": 3091,
+            "name": "Wit's End",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+            "gameItemId": "3091"
+          },
+          {
+            "id": 3046,
+            "name": "Phantom Dancer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+            "gameItemId": "3046"
+          },
+          {
+            "id": 3036,
+            "name": "Lord Dominik's Regards",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+            "gameItemId": "3036"
+          },
+          {
+            "id": 3047,
+            "name": "Plated Steelcaps",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+            "gameItemId": "3047"
+          }
+        ]
+      },
+      "skillPath": [
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "Q",
+        "R",
+        "Q",
+        "E",
+        "Q",
+        "E",
+        "R",
+        "E",
+        "E",
+        "W",
+        "W"
+      ],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ]
+    },
+    {
+      "id": "core-3",
+      "slug": "core-3",
+      "name": "Core 3",
+      "pickRate": "",
+      "winRate": "",
+      "items": {
+        "starter": [
+          {
+            "id": 1102,
+            "name": "Gustwalker Hatchling",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1102.png",
+            "gameItemId": "1102"
+          },
+          {
+            "id": 2003,
+            "name": "Health Potion",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/2003.png",
+            "gameItemId": "2003"
+          }
+        ],
+        "boots": [
+          {
+            "id": 3006,
+            "name": "Berserker's Greaves",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+            "gameItemId": "3006"
+          },
+          {
+            "id": 3047,
+            "name": "Plated Steelcaps",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+            "gameItemId": "3047"
+          }
+        ],
+        "core": [
+          {
+            "id": 6672,
+            "name": "Kraken Slayer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+            "gameItemId": "6672"
+          },
+          {
+            "id": 3124,
+            "name": "Guinsoo's Rageblade",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3124.png",
+            "gameItemId": "3124"
+          },
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          }
+        ],
+        "fourth": [
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3031,
+            "name": "Infinity Edge",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+            "gameItemId": "3031"
+          },
+          {
+            "id": 3036,
+            "name": "Lord Dominik's Regards",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+            "gameItemId": "3036"
+          },
+          {
+            "id": 6673,
+            "name": "Immortal Shieldbow",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+            "gameItemId": "6673"
+          },
+          {
+            "id": 3091,
+            "name": "Wit's End",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+            "gameItemId": "3091"
+          }
+        ],
+        "fifth": [
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          }
+        ],
+        "sixth": [
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          },
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3073,
+            "name": "Experimental Hexplate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+            "gameItemId": "3073"
+          },
+          {
+            "id": 3046,
+            "name": "Phantom Dancer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+            "gameItemId": "3046"
+          },
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          }
+        ],
+        "final": [
+          {
+            "id": 6672,
+            "name": "Kraken Slayer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6672.png",
+            "gameItemId": "6672"
+          },
+          {
+            "id": 3124,
+            "name": "Guinsoo's Rageblade",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3124.png",
+            "gameItemId": "3124"
+          },
+          {
+            "id": 3153,
+            "name": "Blade of The Ruined King",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png",
+            "gameItemId": "3153"
+          },
+          {
+            "id": 3006,
+            "name": "Berserker's Greaves",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3006.png",
+            "gameItemId": "3006"
+          },
+          {
+            "id": 6333,
+            "name": "Death's Dance",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6333.png",
+            "gameItemId": "6333"
+          },
+          {
+            "id": 3026,
+            "name": "Guardian Angel",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3026.png",
+            "gameItemId": "3026"
+          }
+        ],
+        "situational": [
+          {
+            "id": 3073,
+            "name": "Experimental Hexplate",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3073.png",
+            "gameItemId": "3073"
+          },
+          {
+            "id": 3031,
+            "name": "Infinity Edge",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png",
+            "gameItemId": "3031"
+          },
+          {
+            "id": 6673,
+            "name": "Immortal Shieldbow",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6673.png",
+            "gameItemId": "6673"
+          },
+          {
+            "id": 3091,
+            "name": "Wit's End",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3091.png",
+            "gameItemId": "3091"
+          },
+          {
+            "id": 3046,
+            "name": "Phantom Dancer",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3046.png",
+            "gameItemId": "3046"
+          },
+          {
+            "id": 3036,
+            "name": "Lord Dominik's Regards",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3036.png",
+            "gameItemId": "3036"
+          },
+          {
+            "id": 3047,
+            "name": "Plated Steelcaps",
+            "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3047.png",
+            "gameItemId": "3047"
+          }
+        ]
+      },
+      "skillPath": [
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "Q",
+        "R",
+        "Q",
+        "E",
+        "Q",
+        "E",
+        "R",
+        "E",
+        "E",
+        "W",
+        "W"
+      ],
+      "skillOrder": "Q > E > W",
+      "skills": [
+        "Q",
+        "E",
+        "W"
+      ]
+    }
+  ],
+  "skills": [
+    "Q",
+    "E",
+    "W"
+  ],
+  "skillPath": [
+    "Q",
+    "E",
+    "W",
+    "Q",
+    "E",
+    "W",
+    "Q",
+    "Q",
+    "R",
+    "Q",
+    "E",
+    "Q",
+    "E",
+    "R",
+    "E",
+    "E",
+    "W",
+    "W"
+  ],
+  "skillOrder": "Q > E > W",
+  "skillOrders": [
+    {
+      "id": "skill-1",
+      "name": "Standard",
+      "path": [
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "E",
+        "W",
+        "Q",
+        "Q",
+        "R",
+        "Q",
+        "E",
+        "Q",
+        "E",
+        "R",
+        "E",
+        "E",
+        "W",
+        "W"
+      ],
+      "order": "Q > E > W"
+    }
+  ],
+  "funBuildId": "",
+  "allowRunes": true,
+  "allowSpells": true,
+  "message": ""
+}

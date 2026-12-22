@@ -1,0 +1,164 @@
+{
+  "region": "na",
+  "patch": "26.24",
+  "activePlayer": {
+    "riotId": "BentoShot#NA1",
+    "riotIdGameName": "BentoShot",
+    "riotIdTagLine": "NA1",
+    "summonerName": "BentoShot"
+  },
+  "gameData": {
+    "gameMode": "CLASSIC",
+    "gameTime": 114,
+    "gameVersion": "16.24.1",
+    "mapName": "Map11"
+  },
+  "allPlayers": [
+    {
+      "championName": "Jinx",
+      "riotId": "MossyTrail#NA1",
+      "riotIdGameName": "MossyTrail",
+      "riotIdTagLine": "NA1",
+      "summonerName": "MossyTrail",
+      "team": "ORDER",
+      "puuid": "sim-singed"
+    },
+    {
+      "championName": "Master Yi",
+      "riotId": "BentoShot#NA1",
+      "riotIdGameName": "BentoShot",
+      "riotIdTagLine": "NA1",
+      "summonerName": "BentoShot",
+      "team": "ORDER",
+      "puuid": "sim-jinx"
+    },
+    {
+      "championName": "Brand",
+      "riotId": "Pyroclasm#OCE",
+      "riotIdGameName": "Pyroclasm",
+      "riotIdTagLine": "OCE",
+      "summonerName": "Pyroclasm",
+      "team": "ORDER",
+      "puuid": "sim-brand"
+    },
+    {
+      "championName": "Thresh",
+      "riotId": "LanternDuty#NA1",
+      "riotIdGameName": "LanternDuty",
+      "riotIdTagLine": "NA1",
+      "summonerName": "LanternDuty",
+      "team": "ORDER",
+      "puuid": "sim-thresh"
+    },
+    {
+      "championName": "Jarvan IV",
+      "riotId": "DemacianFlag#NA1",
+      "riotIdGameName": "DemacianFlag",
+      "riotIdTagLine": "NA1",
+      "summonerName": "DemacianFlag",
+      "team": "ORDER",
+      "puuid": "sim-jarvan"
+    },
+    {
+      "championName": "Master Yi",
+      "riotId": "AlphaEnjoyer#NA1",
+      "riotIdGameName": "AlphaEnjoyer",
+      "riotIdTagLine": "NA1",
+      "summonerName": "AlphaEnjoyer",
+      "team": "CHAOS",
+      "puuid": "sim-yi"
+    },
+    {
+      "championName": "Lux",
+      "riotId": "FinalSpark#NA1",
+      "riotIdGameName": "FinalSpark",
+      "riotIdTagLine": "NA1",
+      "summonerName": "FinalSpark",
+      "team": "CHAOS",
+      "puuid": "sim-lux"
+    },
+    {
+      "championName": "Darius",
+      "riotId": "NoxianMight#NA1",
+      "riotIdGameName": "NoxianMight",
+      "riotIdTagLine": "NA1",
+      "summonerName": "NoxianMight",
+      "team": "CHAOS",
+      "puuid": "sim-darius"
+    },
+    {
+      "championName": "Soraka",
+      "riotId": "BananaHeal#NA1",
+      "riotIdGameName": "BananaHeal",
+      "riotIdTagLine": "NA1",
+      "summonerName": "BananaHeal",
+      "team": "CHAOS",
+      "puuid": "sim-soraka"
+    },
+    {
+      "championName": "Miss Fortune",
+      "riotId": "",
+      "riotIdGameName": "",
+      "riotIdTagLine": "",
+      "summonerName": "",
+      "team": "CHAOS",
+      "puuid": ""
+    }
+  ],
+  "ranks": {
+    "sim-singed": {
+      "solo": "Gold II 38 LP",
+      "flex": "Silver I 12 LP",
+      "soloTier": "gold",
+      "flexTier": "silver"
+    },
+    "sim-jinx": {
+      "solo": "Emerald IV 55 LP",
+      "flex": "Gold III 20 LP",
+      "soloTier": "emerald",
+      "flexTier": "gold"
+    },
+    "sim-brand": {
+      "solo": "Platinum II 71 LP",
+      "flex": "Gold I 44 LP",
+      "soloTier": "platinum",
+      "flexTier": "gold"
+    },
+    "sim-thresh": {
+      "solo": "Gold IV 9 LP",
+      "flex": "Unranked",
+      "soloTier": "gold",
+      "flexTier": ""
+    },
+    "sim-jarvan": {
+      "solo": "Platinum IV 30 LP",
+      "flex": "Platinum III 61 LP",
+      "soloTier": "platinum",
+      "flexTier": "platinum"
+    },
+    "sim-yi": {
+      "solo": "Emerald II 12 LP",
+      "flex": "Emerald IV 80 LP",
+      "soloTier": "emerald",
+      "flexTier": "emerald"
+    },
+    "sim-lux": {
+      "solo": "Gold I 66 LP",
+      "flex": "Silver II 5 LP",
+      "soloTier": "gold",
+      "flexTier": "silver"
+    },
+    "sim-darius": {
+      "solo": "Diamond IV 41 LP",
+      "flex": "Platinum I 18 LP",
+      "soloTier": "diamond",
+      "flexTier": "platinum"
+    },
+    "sim-soraka": {
+      "solo": "Silver I 77 LP",
+      "flex": "Gold IV 33 LP",
+      "soloTier": "silver",
+      "flexTier": "gold"
+    }
+  }
+}

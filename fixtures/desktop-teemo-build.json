@@ -113,27 +113,6 @@
         ],
         "situational": []
       }
-    },
-    {
-      "id": "mystic-punch",
-      "slug": "mystic-punch",
-      "name": "Mystic Punch",
-      "title": "Mystic Punch Teemo (3-augment build)",
-      "note": "Runaan's + Mystic Punch — one auto reduces all CDs by 3.75s — basically infinite blind via Q.",
-      "funBuildId": "teemo-mystic-punch-927",
-      "sourceLabel": "Source: arammayhem.com",
-      "sourceUrl": "https://arammayhem.com/combo/teemo-mystic-punch-927/",
-      "items": {
-        "starter": [],
-        "boots": [],
-        "core": [
-          { "id": 3085, "name": "Runaan's Hurricane", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3085.png", "gameItemId": "3085" }
-        ],
-        "final": [
-          { "id": 3085, "name": "Runaan's Hurricane", "icon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3085.png", "gameItemId": "3085" }
-        ],
-        "situational": []
-      }
     }
   ],
   "skills": ["E", "Q", "W"],

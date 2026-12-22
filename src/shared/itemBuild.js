@@ -19,6 +19,38 @@ function uniqueIds(ids) {
   return out;
 }
 
+function itemNameKey(value) {
+  const name = value && typeof value === "object" ? value.name : "";
+  return String(name || "")
+    .trim()
+    .toLowerCase();
+}
+
+function uniqueStarterItems(entries) {
+  const seenIds = new Set();
+  const seenNames = new Set();
+  const out = [];
+  for (const entry of entries || []) {
+    const id = asId(entry);
+    const name = itemNameKey(entry);
+    if (id && seenIds.has(id)) continue;
+    if (name && seenNames.has(name)) continue;
+    if (!id && !name) continue;
+    if (id) seenIds.add(id);
+    if (name) seenNames.add(name);
+    out.push(entry);
+  }
+  return out;
+}
+
+function uniqueStarterIds(ids) {
+  return uniqueStarterItems(
+    (ids || []).map((entry) => (entry && typeof entry === "object" ? entry : { id: asId(entry) })),
+  )
+    .map((entry) => asId(entry))
+    .filter((id) => id > 0);
+}
+
 function slugify(value) {
   return String(value || "")
     .trim()
@@ -138,7 +170,7 @@ function withFinalBuild(items = {}, lookup) {
     finalIds,
   );
   return {
-    starter: decorateIdList(starter, lookup),
+    starter: uniqueStarterItems(decorateIdList(starter, lookup)),
     boots: decorateIdList(boots, lookup),
     core: decorateIdList(core, lookup),
     fourth: decorateIdList(fourth, lookup),
@@ -160,10 +192,12 @@ function funBuildItems(build) {
     .filter((item) => item.id > 0);
 }
 
-module.exports = {
+const itemBuildExports = {
   BOOT_IDS,
   asId,
   uniqueIds,
+  uniqueStarterItems,
+  uniqueStarterIds,
   slugify,
   itemSetTitle,
   shortFunBuildName,
@@ -173,3 +207,10 @@ module.exports = {
   decorateIdList,
   funBuildItems,
 };
+
+if (typeof module === "object" && module.exports) {
+  module.exports = itemBuildExports;
+}
+if (typeof window !== "undefined") {
+  window.MayhemItemBuild = itemBuildExports;
+}

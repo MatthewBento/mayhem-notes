@@ -22,7 +22,7 @@ contextBridge.exposeInMainWorld("mayhem", {
   removeTaken: (augmentId) => ipcRenderer.invoke("remove-taken", augmentId),
   clearOffer: () => ipcRenderer.invoke("clear-offer"),
   nudge: (dx, dy) => ipcRenderer.invoke("nudge", dx, dy),
-  openCredit: () => ipcRenderer.invoke("open-credit"),
+  openCredit: (url) => ipcRenderer.invoke("open-credit", url),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   saveSettings: (patch) => ipcRenderer.invoke("save-settings", patch),
   applyRunes: () => ipcRenderer.invoke("apply-runes"),

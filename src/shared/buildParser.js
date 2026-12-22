@@ -346,7 +346,7 @@ function parseOpggItems(text) {
     if (!core.includes(id) && !boots.includes(id) && !situational.includes(id)) situational.push(id);
   }
   return {
-    starter: starter.filter((id) => id > 0),
+    starter: uniqueIds(starter.filter((id) => id > 0)),
     boots: uniqueIds(boots),
     core: uniqueIds(core.length ? core : itemIdsBetween(text, "core_items_0", "")),
     fourth,
@@ -470,7 +470,7 @@ function parseUggBuild(payload, options = {}) {
   const shards = Array.isArray(shardRow && shardRow[2]) ? shardRow[2] : [];
   const selectedPerkIds = orderPerkSlots(primaryStyleId, subStyleId, rawPerks, shards, options.perkstyles);
   const spells = Array.isArray(spellRow && spellRow[2]) ? spellRow[2].map(Number).filter((id) => id > 0) : [];
-  const starter = Array.isArray(starterRow && starterRow[2]) ? starterRow[2].map(Number).filter((id) => id > 0) : [];
+  const starter = uniqueIds(Array.isArray(starterRow && starterRow[2]) ? starterRow[2].map(Number).filter((id) => id > 0) : []);
   const coreItems = Array.isArray(coreRow && coreRow[2]) ? coreRow[2].map(Number).filter((id) => id > 0) : [];
   const skillPath = Array.isArray(skillRow && skillRow[2])
     ? skillRow[2].map((letter) => String(letter || "").toUpperCase()).filter((letter) => "QWER".includes(letter))
