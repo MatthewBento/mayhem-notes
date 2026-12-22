@@ -348,3 +348,12 @@ body.sim {
 .note.panel { border-top-color:#7493a6; }
 .note.top-pick { border-top-color:#ffe29b; box-shadow:0 0 0 2px #f4c764,0 8px 22px #000a; }
 .top-pick small { color:#ffdb82; font-weight:700; }
+
+.destiny {
+  padding: 9px 10px;
+  background: #15343b;
+  border-left: 3px solid #76edd4;
+  border-radius: 5px;
+}
+.destiny span { display:block; font-size:12px; font-weight:700; letter-spacing:.06em; color:#91efdd; text-transform:uppercase; }
+.destiny strong { display:block; color:#fff; font-size:18px; line-height:1.2; margin-top:3px; }

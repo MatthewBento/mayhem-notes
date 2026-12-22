@@ -103,6 +103,8 @@ let selectedAugment = "Mystic Punch";
 let buildMode = "champion";
 let ocrBusy = false;
 let ocrNote = "Waiting to read the cards";
+const { WOD, createDestinyGuide } = require("../shared/weaponOfDestiny");
+let destinyGuide;
 let cardFrame = null;
 let lastOcrSlots = [];
 let pollTimer = null;
@@ -230,6 +232,10 @@ function notesForOffer() {
           badge: "",
           lines: ["Type this card's name."],
         };
+    if (next.augmentId === WOD) {
+      const destiny = destinyGuide?.(live, championId);
+      if (destiny) return { ...next, destiny, lines: [destiny.detail] };
+    }
     const callout = next.name ? funBuildCallout(funIndex, championName, championId, next.name) : null;
     return callout ? { ...next, funBuild: markSelectedBuild(callout, championBuild) } : next;
   });
@@ -783,6 +789,7 @@ async function removeCurrentItemSets() {
 function loadFunIndex() {
   const data = readFunBuilds();
   const itemsFile = stats.itemsFile;
+  destinyGuide = createDestinyGuide(itemsFile.rows, stats.champions);
   const championsFile = { rows: stats.champions || [] };
   const descriptions = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "bundled", "descriptions.json"), "utf8"));
   const catalog = stats.catalog || indexData({ rows: [] }, descriptions);
@@ -923,7 +930,7 @@ function loadFixture(name) {
     isMayhem: true,
     championName: fixture.championId,
     level: fixture.level || 7,
-    items: [],
+    items: fixture.items || [],
     abilities: { Q: 3, W: 1, E: 2, R: 1 },
     sim: true,
   };

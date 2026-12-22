@@ -1,5 +1,9 @@
 # Mayhem Notes changelog
 
+## 0.4.3
+
+- Show a suggested first Legendary directly under Weapon of Destiny when offered. With eligible items equipped, show the predicted item and slot instead. The recommendation follows live inventory changes without requiring confirmation.
+
 ## 0.4.2 compared with 0.3.1
 
 This comparison starts at [the original checkout, 2aad10c](https://github.com/MatthewBento/mayhem-notes/commit/2aad10c43ec10e2029b5531bbdf467c567ba6edf). It includes the local 0.4.0 and 0.4.1 changes.
