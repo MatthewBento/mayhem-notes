@@ -11,4 +11,4 @@ for (const [id, item] of Object.entries(items.data)) {
   recipes[id] = [item.gold.total, (item.from || []).map(Number), tags];
 }
 const mana = Object.values(champs.data).filter(c => c.partype === "Mana").map(c => Number(c.key));
-fs.writeFileSync("bundled/shop.json", JSON.stringify({version:items.version,mana,recipes})+"\n");
+fs.writeFileSync("bundled/shop.json", JSON.stringify({version:items.version,mana,recipes,championIds:Object.fromEntries(Object.entries(champs.data).map(([key,c])=>[key,Number(c.key)]))})+"\n");

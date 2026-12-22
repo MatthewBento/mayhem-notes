@@ -370,6 +370,12 @@ function renderBuildPathCard(model) {
   const card = document.createElement("article");
   card.className = "guide-card full";
   card.appendChild(cardHead("1 · Build Path", model));
+  if (model.choice?.kind === "way") {
+    const source = document.createElement("div");
+    source.className = "inline-status";
+    source.append(sourceButton(model), " · " + model.choice.note);
+    card.appendChild(source);
+  }
   const split = document.createElement("div");
   split.className = "path-split";
   const start = document.createElement("div");
@@ -511,7 +517,7 @@ function renderSkillCard(model, kicker) {
   if (model.skills.maxOrder) {
     const head = document.createElement("div");
     head.className = "skill-head";
-    head.textContent = model.skills.maxOrder;
+    head.textContent = model.skills.maxOrder + (model.choice?.kind === "way" ? " · Mayhem Notes priority" : "");
     card.appendChild(head);
   }
   const grid = document.createElement("div");
@@ -581,6 +587,7 @@ function renderBuildStrip(build, model) {
     button.type = "button";
     button.className = `build-choice${choice.slug === build.selectedBuildSlug ? " active" : ""}`;
     button.textContent = choice.name;
+    if (choice.kind === "way") button.title = choice.note + " Max " + choice.skillOrder;
     button.addEventListener("click", async () => {
       await window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId });
     });

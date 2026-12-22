@@ -30,7 +30,7 @@ function itemSetFromChoice(choice, champId, map, mode) {
     champId,
     buildSlug: choice.slug || slugify(choice.name || "Standard"),
     buildName: choice.name || "Standard",
-    title: itemSetTitle(choice.name || "Standard"),
+    title: itemSetTitle(choice.shopName || choice.name || "Standard"),
     map,
     items,
   });

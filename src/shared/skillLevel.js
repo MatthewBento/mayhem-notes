@@ -78,7 +78,31 @@ function expandMaxOrder(maxOrder) {
   return path;
 }
 
+// Jayce and Aphelios spend all 18 points on three six-rank slots.
+// Udyr can level his stance on R from level one.
+function alternatePath(champ, order) {
+  if (!["jayce","aphelios","udyr"].includes(champ)) return null;
+  const keys = champ === "udyr" ? ["R","W","E","Q"] : [...new Set([...order, ...BASIC])].filter(k=>k!=="R");
+  const ranks = {Q:0,W:0,E:0,R:0};
+  return Array.from({length:18}, (_, i) => {
+    const key = i < 3 && champ !== "aphelios" ? keys[i] :
+      keys.find(k=>ranks[k] < Math.min(6, Math.ceil((i+1)/2)));
+    ranks[key]++;
+    return key;
+  });
+}
+
+function invested(input) {
+  const champ = String(input.championId || "").toLowerCase();
+  const ranks = {...input.abilities};
+  if (["karma","nidalee","elise"].includes(champ)) ranks.R = Math.max(0,rankOf(ranks,"R")-1);
+  if (["jayce","aphelios"].includes(champ)) ranks.R = 0;
+  return ranks;
+}
+
 function skillPathFor(build) {
+  const special = alternatePath(String(build?.championId || "").toLowerCase(), maxOrderFrom(build?.skills, build?.skillOrder));
+  if (special) return special;
   const path = normalizePath(build && build.skillPath);
   if (path.length >= 18) return path.slice(0, 18);
   if (path.length > 0 && path.length < 18) {
@@ -93,14 +117,21 @@ function skillPathFor(build) {
 
 function nextSkillToLevel(input = {}) {
   const level = Number(input.level) || 0;
-  const abilities = input.abilities || {};
+  const abilities = invested(input);
   if (["Q", "W", "E", "R"].some(key => abilities[key] == null)) return null;
   const unspent = unspentPoints(level, abilities);
   if (unspent <= 0 || level < 1) return null;
   const champ = String(input.championId || "").toLowerCase();
+  if (["jayce","aphelios","udyr"].includes(champ)) {
+    const remaining = {...abilities};
+    for (const letter of skillPathFor(input)) {
+      if (remaining[letter] > 0) remaining[letter]--;
+      else if (abilities[letter] < Math.min(6, Math.ceil(level/2))) return letter;
+    }
+    return null;
+  }
   // Catch up on an available ultimate before repairing skipped basic ranks.
-  if (!["elise","jayce","karma","nidalee","udyr"].includes(champ) &&
-      canRank("R", abilities, level)) return "R";
+  if (canRank("R", abilities, level)) return "R";
   const path = skillPathFor(input);
   if (path.length < 1) return null;
   // Consume ranks already learned, including points spent out of order.
@@ -122,16 +153,16 @@ function nextSkillToLevel(input = {}) {
 
 function skillHighlightState(input = {}) {
   const ability = nextSkillToLevel(input);
-  const unspent = unspentPoints(input.level, input.abilities);
+  const unspent = unspentPoints(input.level, invested(input));
   if (!ability || unspent <= 0) {
-    return { visible: false, ability: null, unspentPoints: unspent, spentPoints: spentPoints(input.abilities) };
+    return { visible: false, ability: null, unspentPoints: unspent, spentPoints: spentPoints(invested(input)) };
   }
   return {
     visible: true,
     ability,
     unspentPoints: unspent,
-    spentPoints: spentPoints(input.abilities),
-    nextLevel: spentPoints(input.abilities) + 1,
+    spentPoints: spentPoints(invested(input)),
+    nextLevel: spentPoints(invested(input)) + 1,
   };
 }
 

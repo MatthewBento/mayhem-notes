@@ -6,7 +6,6 @@ const skillApi = isNode ? require("./skillLevel") : typeof window !== "undefined
 const guideUniqueStarters = itemBuildApi.uniqueStarterItems;
 const guideSkillPathFor = skillApi.skillPathFor;
 const guideSkillHighlight = skillApi.skillHighlightState;
-const guideSpentPoints = skillApi.spentPoints;
 
 const STYLE_NAMES = {
   8000: "Precision",
@@ -147,7 +146,7 @@ function skillGridModel(build, live = {}) {
         skillOrder: build && build.skillOrder,
       })
     : { visible: false, ability: null };
-  const nextColumn = highlight.visible ? guideSpentPoints(abilities) + 1 : 0;
+  const nextColumn = highlight.visible ? highlight.nextLevel : 0;
   // Project future columns from the real ranks. League exposes totals, not
   // the chronological order of past clicks, so leave history as the plan.
   if (nextColumn && path.length) {
@@ -156,7 +155,7 @@ function skillGridModel(build, live = {}) {
     for (let point = nextColumn; point <= 18; point++) {
       const next = guideSkillHighlight({
         championId: build?.championId || live.championName,
-        level: Math.max(level, point), abilities: ranks, skillPath: planned,
+        level: Math.max(level, point), abilities: ranks, skillPath: planned, skills: build?.skills,
       }).ability;
       if (!next) break;
       path[point - 1] = next;
