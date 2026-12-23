@@ -156,6 +156,11 @@ function createLobbyHistory(options = {}) {
     return Boolean(puuid && inflight.has(puuid));
   }
 
+  function reset() {
+    cache.clear();
+    inflight.clear();
+  }
+
   return {
     refresh,
     seed,
@@ -163,6 +168,7 @@ function createLobbyHistory(options = {}) {
     cached,
     pendingPuuids,
     isFetching,
+    reset,
     CACHE_TTL_MS: ttl,
     MAX_CONCURRENCY: concurrency,
     REQUEST_TIMEOUT_MS: timeoutMs,

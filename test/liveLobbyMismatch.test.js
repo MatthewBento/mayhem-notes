@@ -1,0 +1,141 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const { createLiveMatch } = require("../src/main/liveMatch");
+const { trustLiveClientForPhase } = require("../src/shared/liveClient");
+const { champSelectLobbyKey, mergeChampSelectSession } = require("../src/shared/champSelectSync");
+
+const root = path.join(__dirname, "..");
+const historyPayload = JSON.parse(fs.readFileSync(path.join(root, "fixtures/lcu/match-history.json"), "utf8"));
+
+const staleLivePayload = {
+  activePlayer: { riotId: "Bamt#7777", riotIdGameName: "Bamt", riotIdTagLine: "7777" },
+  gameData: { gameMode: "KIWI", gameTime: 842, gameVersion: "16.24.1", mapName: "Map12" },
+  allPlayers: [
+    { championName: "Corki", riotId: "One#NA1", team: "ORDER" },
+    { championName: "Yone", riotId: "Two#NA1", team: "ORDER" },
+    { championName: "Aphelios", riotId: "Three#NA1", team: "ORDER" },
+    { championName: "Shaco", riotId: "Four#NA1", team: "ORDER" },
+    { championName: "Miss Fortune", riotId: "Five#NA1", team: "ORDER" },
+    { championName: "Smolder", riotId: "Six#NA1", team: "CHAOS" },
+    { championName: "Leona", riotId: "Seven#NA1", team: "CHAOS" },
+    { championName: "Viktor", riotId: "Eight#NA1", team: "CHAOS" },
+    { championName: "Seraphine", riotId: "Nine#NA1", team: "CHAOS" },
+  ],
+};
+
+const newChampSelect = {
+  localPlayerCellId: 0,
+  queueId: 2400,
+  myTeam: [
+    { cellId: 0, championId: 238, puuid: "me", gameName: "Bamt", tagLine: "7777", summonerName: "Bamt" },
+    { cellId: 1, championId: 68, puuid: "ally-rumble", gameName: "Ten", tagLine: "NA1" },
+    { cellId: 2, championId: 81, puuid: "ally-ez", gameName: "Krug", tagLine: "NA1" },
+    { cellId: 3, championId: 5, puuid: "ally-xin", gameName: "Yau", tagLine: "NA1" },
+    { cellId: 4, championId: 154, puuid: "ally-zac", gameName: "Armand", tagLine: "NA1" },
+  ],
+  theirTeam: [],
+};
+
+test("trustLiveClientForPhase ignores stale live client during champ select", () => {
+  const live = { inGame: true, gameTime: 900, isMayhem: true };
+  assert.equal(trustLiveClientForPhase({ phase: "ChampSelect" }, live), false);
+  assert.equal(trustLiveClientForPhase({ phase: "Lobby" }, live), false);
+  assert.equal(trustLiveClientForPhase({ phase: "InProgress" }, live), true);
+  assert.equal(trustLiveClientForPhase({ phase: "GameStart" }, { ...live, gameTime: 5 }), true);
+  assert.equal(trustLiveClientForPhase({ phase: "GameStart" }, { ...live, gameTime: 120 }), false);
+});
+
+test("champ select lobby key changes when teammates change after a dodge", () => {
+  const before = champSelectLobbyKey({
+    myTeam: [
+      { cellId: 0, puuid: "me", championId: 45 },
+      { cellId: 1, puuid: "ally-old", championId: 4 },
+    ],
+  });
+  const after = champSelectLobbyKey(newChampSelect);
+  assert.notEqual(before, after);
+});
+
+test("mergeChampSelectSession prefers a fresh lobby over cached teammates", () => {
+  const cached = {
+    localPlayerCellId: 0,
+    myTeam: [
+      { cellId: 0, championId: 45, puuid: "me" },
+      { cellId: 1, championId: 4, puuid: "ally-old" },
+    ],
+    theirTeam: [{ cellId: 5, championId: 11, puuid: "e1", gameName: "Yi", tagLine: "NA1" }],
+  };
+  const merged = mergeChampSelectSession({
+    incoming: newChampSelect,
+    cached,
+    confirmedChampionId: 238,
+    acceptIncoming: true,
+  });
+  assert.deepEqual(merged.myTeam.map((p) => p.championId), newChampSelect.myTeam.map((p) => p.championId));
+  assert.equal(merged.theirTeam.length, 0);
+});
+
+test("stale live client during champ select does not override the current lobby", async () => {
+  let gameflowPhase = "ChampSelect";
+  const match = createLiveMatch({
+    fetchLivePayload: async () => staleLivePayload,
+    findClientAuth: async () => ({ port: 1, password: "x" }),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({
+      phase: gameflowPhase,
+      gameData: { queue: { id: 2400, gameMode: "KIWI", mapId: 12 } },
+    }),
+    readChampSelect: async () => newChampSelect,
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => historyPayload,
+    readSummonerByRiotId: async () => null,
+  });
+
+  const snapshot = await match.poll();
+  assert.equal(snapshot.phase, "ChampSelect");
+  assert.equal(snapshot.live.inGame, false);
+  assert.equal(snapshot.roster.champSelect, true);
+  const champs = snapshot.roster.blue.map((p) => p.championName);
+  assert.ok(champs.includes("Zed"));
+  assert.ok(!champs.includes("Corki"));
+  assert.equal(snapshot.roster.blue.find((p) => p.you)?.championName, "Zed");
+  assert.ok(snapshot.roster.scout && !snapshot.roster.scout.status.includes("Waiting for team assignments"));
+});
+
+test("re-entering champ select after lobby clears a mismatched cached roster", async () => {
+  let phase = "Lobby";
+  let selectReads = 0;
+  const match = createLiveMatch({
+    fetchLivePayload: async () => null,
+    findClientAuth: async () => ({ port: 1, password: "x" }),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({
+      phase,
+      gameData: { queue: { id: 2400, gameMode: "KIWI", mapId: 12 } },
+    }),
+    readChampSelect: async () => {
+      selectReads += 1;
+      return newChampSelect;
+    },
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => historyPayload,
+    readSummonerByRiotId: async () => null,
+  });
+
+  phase = "ChampSelect";
+  const first = await match.poll();
+  assert.equal(first.roster.blue.length, 5);
+
+  phase = "Lobby";
+  await match.poll();
+
+  phase = "ChampSelect";
+  const second = await match.poll();
+  assert.equal(second.roster.champSelect, true);
+  assert.equal(second.roster.blue.length, 5);
+  assert.ok(selectReads >= 2);
+});

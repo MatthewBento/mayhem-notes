@@ -11,7 +11,7 @@ const {
   readSummonerByRiotId,
   lcuRequest,
 } = require("./lcu");
-const { interpretLiveData } = require("../shared/liveClient");
+const { interpretLiveData, trustLiveClientForPhase } = require("../shared/liveClient");
 const {
   interpretRoster,
   interpretChampSelectRoster,
@@ -32,6 +32,8 @@ const {
   playerChampionNumericId,
   mergeChampSelectSession,
   isFreshChampSelectFetch,
+  champSelectLobbyKey,
+  champSelectLobbyChanged,
 } = require("../shared/champSelectSync");
 const { ROLE_TO_OPGG } = require("../shared/buildParser");
 const { loadExternalBuild, loadLookups, championFromNumeric, championFromId } = require("./externalBuilds");
@@ -94,6 +96,17 @@ function createLiveMatch(options = {}) {
   let lastChampSelectId = 0;
   let champSelectFetchSeq = 0;
   let confirmedLocalChampionId = 0;
+  let lastChampSelectLobbyKey = "";
+
+  const PRE_CHAMP_SELECT_PHASES = new Set([
+    "None",
+    "Lobby",
+    "Matchmaking",
+    "ReadyCheck",
+    "EndOfGame",
+    "TerminatedInError",
+    "WaitingForStats",
+  ]);
 
   function setCatalog(next) {
     catalog = next || catalog;
@@ -120,6 +133,7 @@ function createLiveMatch(options = {}) {
       lastChampSelectId = 0;
       confirmedLocalChampionId = 0;
       champSelectFetchSeq = 0;
+      lastChampSelectLobbyKey = "";
     }
     const leftLobby = !nextKey;
     const previousGame = matchGameId(previous);
@@ -131,7 +145,26 @@ function createLiveMatch(options = {}) {
       for (const key of Object.keys(ranksByPuuid)) delete ranksByPuuid[key];
       for (const key of Object.keys(rankRetryAt)) delete rankRetryAt[key];
       for (const key of Object.keys(puuidByIdentity)) delete puuidByIdentity[key];
+      lobbyHistory.reset();
     }
+  }
+
+  function clearChampSelectCaches() {
+    lastSelectSession = null;
+    lastChampSelectLobbyKey = "";
+    confirmedLocalChampionId = 0;
+    for (const key of Object.keys(ranksByPuuid)) delete ranksByPuuid[key];
+    for (const key of Object.keys(rankRetryAt)) delete rankRetryAt[key];
+    for (const key of Object.keys(puuidByIdentity)) delete puuidByIdentity[key];
+    lobbyHistory.reset();
+  }
+
+  function adoptChampSelectSession(session) {
+    if (!session) return session;
+    if (champSelectLobbyChanged(lastSelectSession, session)) clearChampSelectCaches();
+    const lobbyKey = champSelectLobbyKey(session);
+    if (lobbyKey) lastChampSelectLobbyKey = lobbyKey;
+    return session;
   }
 
   function rememberIdentity(player) {
@@ -495,7 +528,7 @@ function createLiveMatch(options = {}) {
 
   function rebuildRosterFromCache() {
     rememberSessionIdentities(lastSession);
-    if (lastLive && lastLive.inGame && lastLivePayload) {
+    if (lastLive && lastLive.inGame && lastLivePayload && trustLiveClientForPhase(lastSession, lastLive)) {
       const roster = interpretRoster(lastLivePayload, {
         region,
         patch: options.patch || "26.24",
@@ -957,7 +990,19 @@ function createLiveMatch(options = {}) {
       selectSession = null;
     }
 
-    const live = payload ? interpretLiveData(payload) : { inGame: false, isMayhem: false, items: [], abilities: {} };
+    const liveParsed = payload ? interpretLiveData(payload) : { inGame: false, isMayhem: false, items: [], abilities: {} };
+    const liveTrusted = trustLiveClientForPhase(session, liveParsed);
+    const live = liveTrusted ? liveParsed : { ...liveParsed, inGame: false };
+    const previousPhase = lastSession && lastSession.phase;
+    const nextPhase = session && session.phase;
+    if (
+      nextPhase === "ChampSelect" &&
+      previousPhase &&
+      PRE_CHAMP_SELECT_PHASES.has(previousPhase) &&
+      previousPhase !== "ChampSelect"
+    ) {
+      clearChampSelectCaches();
+    }
     const inChampSelect = Boolean(session && session.phase === "ChampSelect" && selectSession);
     const inGamePhase = Boolean(
       session && (session.phase === "InProgress" || session.phase === "GameStart" || session.phase === "Reconnect"),
@@ -966,9 +1011,10 @@ function createLiveMatch(options = {}) {
     modeInfo = detectGameMode({ gameflow: session, champSelect: inChampSelect ? selectSession : null, live });
     options.onSpellCheck?.(inChampSelect && !live.inGame ? selectSession : null, modeInfo);
     const settings = typeof options.getSettings === "function" ? options.getSettings() : {};
-    lastLivePayload = payload;
+    lastLivePayload = liveTrusted ? payload : null;
     lastSession = session;
     if (selectSession) {
+      selectSession = adoptChampSelectSession(selectSession);
       lastSelectSession = selectSession;
       if (session && session.phase === "ChampSelect") rememberConfirmedLocalChampion(selectSession);
     }
