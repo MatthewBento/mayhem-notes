@@ -1240,6 +1240,7 @@ function createLiveMatch(options = {}) {
     requestFor,
     selectBuild,
     lobbyHistory,
+    localIdentity,
     rebuildChampionBuild: () => resolveChampionBuild(lastBuildLive, currentBuildSnapshot(), lastBuildMode || modeInfo),
   };
 }
