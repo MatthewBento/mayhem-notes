@@ -44,31 +44,55 @@ function createShopSync() {
   let lastKey = "";
   let status = "";
   let retryAt = 0;
-  return async function sync(request, build, champId, map, userDataDir) {
+  let syncSeq = 0;
+  let pendingSync = Promise.resolve();
+  function enqueue(run) {
+    const work = pendingSync.then(run);
+    pendingSync = work.catch(() => {});
+    return work;
+  }
+  return function sync(request, build, champId, map, userDataDir) {
     if (!build) {
-      lastKey = "";
-      status = "";
-      retryAt = 0;
-      return "";
+      syncSeq += 1;
+      return enqueue(() => {
+        lastKey = "";
+        status = "";
+        retryAt = 0;
+        return "";
+      });
     }
-    if (!champId) return "Waiting for League’s champion ID.";
-    const choices = build.builds?.length ? build.builds : [build];
-    const itemSets = choices.map(choice => itemSetFromChoice(choice, champId, map, build.mode))
-      .filter(set => set.blocks.length);
-    if (!itemSets.length) return "Waiting for item data.";
-    const key = JSON.stringify(itemSets);
-    if (key === lastKey && Date.now() < retryAt) return status;
-    lastKey = key;
-    try {
-      const result = await addItemSet(request, { userDataDir, itemSets });
-      if (!result.ok) throw new Error(result.message);
-      retryAt = Infinity;
-      status = "Saved for " + (build.championName || build.championId) + " · Shop → Item Sets → MN:";
-    } catch (error) {
-      retryAt = Date.now() + 15000;
-      status = "Item sets unconfirmed · Retrying in 15s. " + error.message;
-    }
-    return status;
+    const generation = ++syncSeq;
+    const job = enqueue(async () => {
+      if (generation !== syncSeq) return;
+      if (!champId) {
+        status = "Waiting for League’s champion ID.";
+        return;
+      }
+      const choices = build.builds?.length ? build.builds : [build];
+      const itemSets = choices.map((choice) => itemSetFromChoice(choice, champId, map, build.mode))
+        .filter((set) => set.blocks.length);
+      if (!itemSets.length) {
+        status = "Waiting for item data.";
+        return;
+      }
+      const key = JSON.stringify(itemSets);
+      if (key === lastKey && Date.now() < retryAt) return;
+      if (generation !== syncSeq) return;
+      try {
+        const result = await addItemSet(request, { userDataDir, itemSets });
+        if (generation !== syncSeq) return;
+        if (!result.ok) throw new Error(result.message);
+        lastKey = key;
+        retryAt = Infinity;
+        status = "Saved for " + (build.championName || build.championId) + " · Shop → Item Sets → MN:";
+      } catch (error) {
+        if (generation !== syncSeq) return;
+        lastKey = key;
+        retryAt = Date.now() + 15000;
+        status = "Item sets unconfirmed · Retrying in 15s. " + error.message;
+      }
+    });
+    return job.then(() => pendingSync).then(() => status);
   };
 }
 
