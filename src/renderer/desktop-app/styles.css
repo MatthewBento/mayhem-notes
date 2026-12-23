@@ -421,7 +421,8 @@ button, input { font: inherit; }
   padding: 10px 0 6px;
   border-top: 1px solid var(--color-line);
 }
-.player-rank { color: #d5dbe3; font-size: 12px; white-space: nowrap; }
+.player-row > div:first-child { overflow-wrap:anywhere; }
+.player-rank { color: #d5dbe3; font-size: 12px; white-space: normal; }
 .player-links { display: flex; gap: 2px; justify-content: flex-end; flex-wrap: nowrap; min-width: 0; }
 .player-links .seg-btn { padding: 4px 5px; font-size: 11px; }
 .player-row .portrait, .player-row .portrait-fallback { width: 32px; height: 32px; border-radius: 9px; }
@@ -766,12 +767,12 @@ button, input { font: inherit; }
   padding: 0 12px;
 }
 
-@media (max-width: 1320px) {
+@media (min-width: 0px) {
   .player-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: auto 1fr auto;
     grid-template-areas:
       "identity identity links"
-      "solo flex links";
+      "solo flex flex";
     row-gap: 2px;
   }
   .player-row > div:first-child { grid-area: identity; }

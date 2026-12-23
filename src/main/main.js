@@ -141,8 +141,39 @@ let settings = normalizeSettings(DEFAULT_SETTINGS);
 let updater = null;
 let matchRecorder = null;
 let updateState = null;
+let missingLive=0;
 let wasInGame = false;
 let lastGameId = "";
+const companion = require("./companion");
+const choices = new Map();
+let itemNames={}, metrics={scans:0,partial:0,errors:0}, lastMetrics=0;
+function diagnostics(){
+  if(Date.now()-lastMetrics>2000){
+    lastMetrics=Date.now();
+    const processes=app.getAppMetrics();
+    metrics.cpu=processes.reduce((v,p)=>v+p.cpu.percentCPUUsage,0).toFixed(1);
+    metrics.memory=Math.round(processes.reduce((v,p)=>v+p.memory.workingSetSize,0)/1024);
+  }
+  return {...metrics,patch:stats.statsPatch,offline:stats.offline,stale:stats.stale,source:stats.source};
+}
+function localReport(){
+  const dest=path.join(app.getPath("userData"),"overlay-report.json");
+  const report={time:new Date(),version:app.getVersion(),metrics:diagnostics(),hud:hudState(),
+    nudge:settings.nudge,frame:cardFrame,reading:ocrNote,events:scanLog};
+  fs.writeFileSync(dest,JSON.stringify(report,null,2));
+  shell.showItemInFolder(dest);
+  return dest;
+}
+const scanLog=[];
+function advice(notes){
+  const build=visibleChampionBuild(),history=matchRecorder?.list()||[];
+  const shop=companion.shopping(build,live,itemNames);
+  const quests=companion.questProgress(takenCards(),live,stats.catalog.byId,()=>destinyGuide?.(live,currentChampionId()));
+  return {shop,quests,team:companion.team(roster,benchOptions||[],history),
+    counters:live.inGame?companion.counters(roster,live,build):[],
+    rates:companion.summary(history),metrics:diagnostics(),
+    reroll:notes.some(n=>n.reroll), gold:live.gold};
+}
 
 function argValue(flag) {
   const index = process.argv.indexOf(flag);
@@ -197,6 +228,7 @@ function resetOffer() {
 }
 
 function resetGame(championName) {
+  choices.clear();
   session.taken = [];
   session.championName = championName || "";
   resetOffer();
@@ -299,7 +331,15 @@ function notesForOffer() {
   });
   const grades = gradePage?.championId === championId ? gradePage.grades : null;
   const current = !stats.stale && page?.patch === stats.statsPatch;
-  return gradeOffer(current ? notes : notes.map(n => ({ ...n, tier: "" })), championName, stats.stale ? null : grades);
+  const graded = gradeOffer(current ? notes : notes.map(n => ({ ...n, tier: "" })), championName, stats.stale ? null : grades);
+  if(!graded.some(n=>n.grade))return graded;
+  const result=companion.adjust(graded,{build:visibleChampionBuild(),live,pairs:synergyPayload()?.callouts,history:matchRecorder?.list()});
+  if(live.inGame&&!session.manual&&result.length===3&&result.every(n=>n.augmentId&&n.grade)){
+    const best=result.find(n=>n.best);
+    for(const n of result)if(!session.taken.includes(n.augmentId))choices.set(n.augmentId,
+      {name:n.name,grade:n.grade,alternative:best&&best!==n?best.name:"",reason:n.context||""});
+  }
+  return result;
 }
 
 function offerVisible() {
@@ -385,10 +425,13 @@ function viewState() {
   const notes = notesForOffer();
   const skillHighlight = currentSkillHighlight();
   const visible = offerVisible();
+  const coach=advice(notes);
+  const shopping=live.isMayhem&&!visible&&gameView?.active?coach.shop:[];
   return {
     sim: Boolean(simName || simLevelup),
     visible,
-    overlayActive: overlayShouldShow({ sim: Boolean(simName || simLevelup), visible, skillHighlight }),
+    coach, shopping, appearance:settings.appearance,
+    overlayActive: shopping.length>0 || overlayShouldShow({ sim: Boolean(simName || simLevelup), visible, skillHighlight }),
     championName: championNameOf({ rows: stats.champions }, championId) || championId,
     level: simName || simLevelup ? live.level || 7 : live.level || 0,
     notes,
@@ -575,7 +618,7 @@ function synergyPayload() {
 function overlayStateKey(state) {
   return JSON.stringify({
     visible: state.visible,
-    notes: state.notes,
+    notes: state.notes, shopping:state.shopping,appearance:state.appearance,
     cardFrame: state.cardFrame,
     nudge: state.nudge,
     skillHighlight: state.skillHighlight,
@@ -842,6 +885,10 @@ async function pollLive() {
       );
       updateScout(next);
       const liveNext = next.live;
+      if(wasInGame&&!liveNext.inGame&&["InProgress","Reconnect","GameStart"].includes(next.phase)&&++missingLive<5){
+        resetOffer();sendState();return;
+      }
+      missingLive=0;
       const newGame = live.inGame && liveNext.gameTime + 8 < (live.gameTime || 0);
       const newChampion = live.championName && liveNext.championName && live.championName !== liveNext.championName;
       live = liveNext;
@@ -854,6 +901,7 @@ async function pollLive() {
       champSelect = next.champSelect || null;
       benchOptions = next.benchOptions || [];
       if (liveMatch.currentRoster) roster = liveMatch.currentRoster() || roster;
+      if (newGame || newChampion || champSelectSwap || (liveNext.inGame && !wasInGame && next.gameId && lastGameId && next.gameId!==lastGameId)) resetGame(liveNext.championName);
       lastGameId = next.gameId || lastGameId;
       if (matchRecorder && liveNext.inGame) {
         const fromLive = readLiveAugments(liveNext, stats.catalog.list);
@@ -861,7 +909,7 @@ async function pollLive() {
           if (!session.taken.includes(augmentId)) session.taken.push(augmentId);
         }
         matchRecorder.remember({
-          live: liveNext,
+          live: {...liveNext,review:session.taken.map(id=>choices.get(id)).filter(Boolean)},
           build: championBuild,
           taken: takenCards(),
           gameMode: (next.mode && next.mode.label) || liveNext.gameMode,
@@ -872,11 +920,11 @@ async function pollLive() {
         const auth = clientConnected ? await findClientAuth() : null;
         await matchRecorder.finish({
           gameId: lastGameId,
-          readEndOfGame: auth ? () => readEndOfGameWin((method, apiPath) => lcuRequest(auth, method, apiPath)) : null,
+          readEndOfGame: auth ? () => readEndOfGameWin((method, apiPath) => lcuRequest(auth, method, apiPath),true) : null,
         });
       }
       wasInGame = Boolean(liveNext.inGame);
-      if (newGame || newChampion || champSelectSwap) resetGame(liveNext.championName);
+      if (next.phase==="EndOfGame") choices.clear();
       if (!liveNext.isMayhem) resetOffer();
       const mayhemChamp = currentChampionId();
       if (champSelectSwap) {
@@ -894,6 +942,7 @@ async function pollLive() {
       live = next;
     }
   } catch (error) {
+    if(wasInGame&&++missingLive<5){resetOffer();sendState();return;}
     if (error && error.timedOut && roster && !roster.waiting) {
       if (liveMatch && typeof liveMatch.currentRoster === "function") {
         roster = liveMatch.currentRoster() || roster;
@@ -929,6 +978,7 @@ async function refreshOcr() {
     gameActive: Boolean(gameView?.active),
   }) || ocrBusy) return;
   ocrBusy = true;
+  const started=Date.now();metrics.scans++;
   try {
     const revision = offerRevision;
     const mask = pendingTitles;
@@ -948,6 +998,7 @@ async function refreshOcr() {
     lastOcrSlots = result.slots;
     const found = result.slots.map((slot) => slot.augmentId).filter(Boolean);
     retryRead = result.present && found.length < 3;
+    if(retryRead)metrics.partial++;
     if (!result.present || found.length === 0) {
       session.offerIds = ["", "", ""];
       cardFrame = result.present ? cardFrame : null;
@@ -977,8 +1028,11 @@ async function refreshOcr() {
     }
   } catch (error) {
     ocrNote = "Card reading isn't available";
+    metrics.errors++;
     log(`OCR failed: ${error.message}`);
   } finally {
+    metrics.latency=Date.now()-started;
+    scanLog.push([Date.now(),metrics.latency,ocrNote]);if(scanLog.length>30)scanLog.shift();
     ocrBusy = false;
     sendState();
   }
@@ -1124,6 +1178,7 @@ async function removeCurrentItemSets() {
 function loadFunIndex() {
   const data = readFunBuilds();
   const itemsFile = stats.itemsFile;
+  itemNames=Object.fromEntries(itemsFile.rows.filter(i=>i.gameItemId&&i.name?.en).map(i=>[i.gameItemId,i.name.en]));
   destinyGuide = createDestinyGuide(itemsFile.rows, stats.champions);
   const championsFile = { rows: stats.champions || [] };
   const descriptions = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "bundled", "descriptions.json"), "utf8"));
@@ -1626,6 +1681,11 @@ function registerIpc() {
   });
   ipcMain.on("desktop-ready", () => {
     desktopReady = true;
+    const token=argValue("--confirm-start");
+    if(token&&!simDesktop&&/^[a-f0-9]{32}$/.test(token))setTimeout(()=>{
+      if(desktop&&!desktop.isDestroyed()&&!desktop.webContents.isCrashed())
+        require("./portableCheck").confirm(app.getPath("userData"),token);
+    },12000);
     sendState({ desktop: "boot" });
     if (screenshotPath && simDesktop) {
       setTimeout(captureAndQuit, 4500);
@@ -1634,8 +1694,9 @@ function registerIpc() {
   ipcMain.on("desktop-tab", (_event, tab) => {
     if (tab === "live" || tab === "builds" || tab === "overlay" || tab === "settings" || tab === "history") desktopTab = tab;
   });
+  ipcMain.handle("local-report",localReport);
   ipcMain.handle("save-settings", (_event, patch) => {
-    const next = { ...settings, ...(patch || {}), nudge: settings.nudge };
+    const next = { ...settings, ...(patch || {}), nudge: patch?.nudge || settings.nudge };
     if (patch && patch.hudNudge) next.hudNudge = { ...settings.hudNudge, ...patch.hudNudge };
     settings = normalizeSettings(next);
     saveSettings();
@@ -1653,6 +1714,7 @@ function registerIpc() {
   });
   ipcMain.handle("install-update", async () => {
     if (!updater) return updateState;
+    if(live.inGame||champSelect)return {...updateState,message:"Wait until after the game to install."};
     updateState = await updater.downloadAndInstall();
     sendState();
     return updateState;
@@ -1800,6 +1862,7 @@ async function boot() {
   loadFunIndex();
   matchRecorder = createMatchRecorder({ userDataDir: app.getPath("userData") });
   updater = createUpdater({
+    busy:()=>Boolean(live.inGame||champSelect),
     currentVersion: app.getVersion(),
     userDataDir: app.getPath("userData"),
     onChange: (next) => {
@@ -1837,6 +1900,7 @@ async function boot() {
   if (!headless) {
     createTray();
     createDesktop(true, desktopTab);
+    if(!simDesktop)globalShortcut.register("CommandOrControl+Shift+F9",localReport);
     if (!simDesktop) globalShortcut.register("CommandOrControl+Shift+L", () => {
       scoutMuted = !scoutMuted;
       if (scoutMuted) scoutWindow.close();
@@ -1871,7 +1935,14 @@ async function boot() {
 
 if (process.platform === "win32") app.setAppUserModelId("com.mayhemnotes.app");
 
-if (!headless && !simDesktop && !simLevelup && !app.requestSingleInstanceLock()) {
+if(argValue("--watch-start")&&process.env.PORTABLE_EXECUTABLE_FILE){
+  const check=require("./portableCheck");
+  app.whenReady().then(()=>check.watch(app.getPath("userData"),argValue("--watch-start"),async()=>{
+    if(!app.requestSingleInstanceLock())return;
+    app.releaseSingleInstanceLock();
+    await check.launch(process.env.PORTABLE_EXECUTABLE_FILE,[]);
+  })).catch(e=>log(e.message)).finally(()=>app.quit());
+} else if (!headless && !simDesktop && !simLevelup && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(boot).catch((error) => {

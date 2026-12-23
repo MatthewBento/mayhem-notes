@@ -84,6 +84,7 @@ function normalizeMatch(raw, options = {}) {
   const remakeFlag = raw.remake === true || String(raw.endOfGameResult || "").toLowerCase().includes("abort");
   const remake = remakeFlag || (duration != null && duration < REMAKE_SECONDS);
   return {
+    teamId: raw.teamId || null,
     gameId: raw.gameId || raw.matchId || "",
     gameCreation: asNumber(raw.gameCreation ?? raw.matchCreationTime) || 0,
     duration,
@@ -112,6 +113,7 @@ function parseLcuMatchHistory(payload, options = {}) {
     const stats = participant.stats || participant;
     const normalized = normalizeMatch(
       {
+        teamId: participant.teamId,
         gameId: game.gameId,
         gameCreation: game.gameCreation,
         gameDuration: game.gameDuration,

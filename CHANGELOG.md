@@ -1,5 +1,15 @@
 # Mayhem Notes changelog
 
+## 0.6.0 (local test build, based on 0.4.10)
+
+- Adjust published grades for selected build, inventory, listed pairings and personal outcomes. S++ requires a top-tier pairing. F marks kit conflicts. Three distinct graded C-or-lower offers trigger a reroll hint.
+- Display team gaps, bench options, defensive purchase trends and quest item checklists under Match notes. Death shopping shows individually affordable alternatives from the selected build. It cannot verify free inventory slots or shop availability.
+- Add recent champion records, repeated teammate signals and prior encounters when League supplies match and team IDs. Shared games do not confirm a premade group.
+- History summarizes known outcomes from the last 40 local matches by champion, selected build and augment. Six known outcomes are needed for a personal grade adjustment. Reviews depend on complete recognized offers and recorded picks. Damage depends on client availability.
+- Overlay includes two calibration previews, title size, opacity, accent, compact layout, patch and cache status, process metrics and OCR counts. Ctrl+Shift+F9 saves a local diagnostic report without uploading it.
+- Portable updates test a separate profile first. A startup monitor attempts to reopen the previous portable executable after 90 seconds if the new desktop never confirms readiness and the single-instance lock is available. No installer downgrade or data rollback.
+- Tested with unit tests and simulated screens. Live League behavior and an actual release upgrade still need testing.
+
 ## 0.4.10 (local integration)
 
 - Show team-aware rank and recent form during champion select and loading.

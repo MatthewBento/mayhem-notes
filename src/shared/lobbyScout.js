@@ -342,6 +342,8 @@ function scoutPlayer(player, history, options = {}) {
     form,
     tags,
     historyGames: counted.length,
+    champion: championStats(counted,player),
+    confidence: form.games>=10?"10 games":form.games>=6?"Moderate sample":"Limited sample",
     source: source.source || "lcu",
   };
 }
@@ -433,6 +435,19 @@ function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
       gameMode,
       gameModeRaw: roster.gameModeRaw,
     });
+  }
+  for(const p of players){
+    if(p.hidden||p.anonymous||!p.puuid||p.scout.status!=="ok")continue;
+    const matches=id=>{const h=historiesByPuuid[id];return Array.isArray(h)?h:h?.matches||[]};
+    const ids=new Map(matches(p.puuid).filter(m=>m.gameId&&m.teamId&&!m.remake).map(m=>[String(m.gameId),m.teamId]));
+    p.scout.shared=[];
+    for(const q of players){
+      if(q===p||q.hidden||q.anonymous||!q.puuid||(!q.you&&q.team!==p.team))continue;
+      const common=matches(q.puuid).filter(m=>m.teamId&&!m.remake&&ids.has(String(m.gameId)));
+      const together=common.filter(m=>ids.get(String(m.gameId))===m.teamId);
+      if(q.you&&common.length)p.scout.shared.push("Met "+common.length+"× · you won "+common.filter(m=>m.win===true).length);
+      else if(together.length>=3)p.scout.shared.push(together.length+" shared games with "+q.championName+" · possible duo");
+    }
   }
   roster.scout = lobbySummary(players, roster);
   roster.scoutAverage = average;

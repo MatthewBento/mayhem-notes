@@ -162,24 +162,43 @@ function createUpdater(options = {}) {
     }
   }
 
+  async function switchPortable(file){
+    try{
+      setState({status:"downloading",message:"Testing update in a separate profile…"});
+      await require("./portableCheck").probe(file,path.dirname(file));
+      if(!app.isPackaged)return setState({status:"downloaded",message:"Portable startup test passed."});
+      if(options.busy?.())return setState({status:"downloaded",message:"Wait until after the game to switch."});
+      const previous=process.env.PORTABLE_EXECUTABLE_FILE;
+      const token=require("crypto").randomBytes(16).toString("hex");
+      if(previous){
+        if(path.resolve(previous)===path.resolve(file))throw Error("Update path collision");
+        await require("./portableCheck").launch(previous,["--watch-start",token]);
+      }
+      app.relaunch({execPath:file,args:previous?["--confirm-start",token]:[]});
+      app.quit();
+      return snapshot();
+    }catch(error){
+      return setState({status:"error",localFile:null,message:"Update failed its startup test. Kept the running version."});
+    }
+  }
   async function downloadAndInstall() {
     if (!state.available) return snapshot();
     if (kind === "portable" || kind === "dev" || !app.isPackaged) {
       if (state.localFile && fs.existsSync(state.localFile)) {
-        await shell.openPath(state.localFile);
-        return setState({ status: "downloaded", message: "Opened the downloaded portable file." });
+        return switchPortable(state.localFile);
       }
       if (!state.downloadUrl) {
         if (state.pageUrl) await shell.openExternal(state.pageUrl);
         return setState({ message: "Opened the GitHub release page." });
       }
-      const dest = path.join(options.userDataDir || app.getPath("userData"), "updates", state.assetName || "MayhemNotes-update.exe");
+      const dest = path.join(options.userDataDir || app.getPath("userData"), "updates", path.basename(state.assetName || "MayhemNotes-update.exe"));
+      if(process.env.PORTABLE_EXECUTABLE_FILE&&path.resolve(dest)===path.resolve(process.env.PORTABLE_EXECUTABLE_FILE))
+        return setState({status:"error",message:"Update path is already in use."});
       setState({ status: "downloading", message: "Downloading the portable update…" });
       try {
         await downloadFile(state.downloadUrl, dest);
         setState({ status: "downloaded", localFile: dest, message: "Download finished. Open the new portable file to switch over." });
-        await shell.openPath(dest);
-        return snapshot();
+        return switchPortable(dest);
       } catch (error) {
         if (state.pageUrl) await shell.openExternal(state.pageUrl);
         return setState({ status: "error", message: error.message || "Couldn't download the portable update." });

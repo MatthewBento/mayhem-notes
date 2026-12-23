@@ -52,7 +52,11 @@ function createMatchRecorder(options = {}) {
     const readEnd = input.readEndOfGame || options.readEndOfGame;
     if (win == null && typeof readEnd === "function") {
       try {
-        win = await readEnd();
+        const end = await readEnd();
+        if(end && typeof end==="object"){
+          win=end.win;
+          if(Number.isFinite(end.damage))lastLive={...lastLive,damage:end.damage};
+        }else win=end;
       } catch (_error) {
         win = null;
       }
@@ -91,11 +95,17 @@ function createMatchRecorder(options = {}) {
   };
 }
 
-async function readEndOfGameWin(request) {
+async function readEndOfGameWin(request, details=false) {
   if (typeof request !== "function") return null;
   try {
     const block = await request("GET", "/lol-end-of-game/v1/eog-stats-block");
     if (!block || typeof block !== "object") return null;
+    if(details){
+      const local=block.localPlayer||block.teams?.flatMap(t=>t.players||[]).find(p=>p.isLocalPlayer||p.localPlayer);
+      const stats=local?.stats||{};
+      const damage=stats.totalDamageDealtToChampions??stats.TOTAL_DAMAGE_DEALT_TO_CHAMPIONS;
+      return {win:await readEndOfGameWin(async()=>block)??(typeof stats.WIN==="number"?stats.WIN>0:null),damage:damage==null?null:Number(damage)};
+    }
     if (typeof block.localPlayer?.stats?.win === "boolean") return block.localPlayer.stats.win;
     const players = []
       .concat(block.teams || [])

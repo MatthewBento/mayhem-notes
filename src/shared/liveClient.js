@@ -60,6 +60,8 @@ function interpretLiveData(payload) {
     isMayhem: mode.toUpperCase() === MAYHEM_MODE,
     championName: (self && self.championName) || "",
     level: Number(active.level ?? (self && self.level) ?? 0) || 0,
+    gold: Number.isFinite(active.currentGold) ? Math.floor(active.currentGold) : null,
+    damage: scores.totalDamageDealtToChampions ?? self?.totalDamageDealtToChampions ?? null,
     dead: Boolean(self && (self.isDead || self.dead)),
     gameTime: Number(gameData.gameTime) || 0,
     gameVersion: gameData.gameVersion || "",

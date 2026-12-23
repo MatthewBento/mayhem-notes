@@ -31,6 +31,12 @@ function normalizeSettings(saved) {
       x: Math.round(Number(hudNudge.x) || 0),
       y: Math.round(Number(hudNudge.y) || 0),
     },
+    appearance: {
+      size:Math.min(18,Math.max(11,Number(source.appearance?.size)||14)),
+      opacity:Math.min(100,Math.max(45,Number(source.appearance?.opacity)||100)),
+      accent:/^#[a-f0-9]{6}$/i.test(source.appearance?.accent)?source.appearance.accent:"#ffda75",
+      compact:source.appearance?.compact===true
+    },
     autoHud: source.autoHud !== false,
     hudScale: Number.isFinite(scale) ? Math.min(150, Math.max(40, Math.round(scale))) : 100,
     showScoutPanel: source.showScoutPanel !== false,
@@ -51,6 +57,8 @@ function publicSettings(settings) {
     autoImportLoadout: next.autoImportLoadout,
     showScoutPanel: next.showScoutPanel,
     showSkillLevelUp: next.showSkillLevelUp,
+    appearance: next.appearance,
+    nudge: next.nudge,
     autoHud: next.autoHud,
     hudScale: next.hudScale,
     hudNudge: next.hudNudge,

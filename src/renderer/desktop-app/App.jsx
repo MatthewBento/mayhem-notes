@@ -1,3 +1,4 @@
+import Companion from "./Companion.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Binoculars,
@@ -295,6 +296,7 @@ export default function App() {
               <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{ui.importPlan.message}</p>
             ) : null}
 
+            <Companion state={overlay} mode="live"/>
             <BenchStrip
               roster={roster}
               mode={ui.mode}
@@ -337,7 +339,7 @@ export default function App() {
           </section>
         )}
 
-        {tab === "history" && <HistoryView matches={ui.matchHistory || []} />}
+        {tab === "history" && <><Companion state={overlay} mode="history"/><HistoryView matches={ui.matchHistory || []} /></>}
 
         {tab === "builds" && (
           <BuildsView
@@ -595,6 +597,8 @@ function HistoryView({ matches }) {
               </div>
               <div className="champ-meta">
                 {kdaLabel(match)}
+                {match.damage!=null&&" · "+match.damage+" champion damage"}
+                {match.review?.map(r=><div key={r.name}>{r.grade} · {r.name} {r.alternative?" · Passed on "+r.alternative:""} {r.reason}</div>)}
                 {match.funBuildName ? ` · ${match.funBuildName}` : ""}
                 {(match.augments || []).length ? ` · ${(match.augments || []).map((row) => row.name).join(", ")}` : ""}
               </div>
@@ -818,6 +822,8 @@ function PlayerRow({ player }) {
         {scout.form?.games
           ? `${scout.form.shortText} ${(scout.form.results || []).join(" ")}`
           : scout.reason || "—"}
+        {scout.champion?.games>0&&<div>{scout.champion.wins}W–{scout.champion.losses}L on champion · {scout.confidence}{scout.champion.games>=6&&scout.champion.games>=scout.historyGames*.6?" · Frequent pick":""}</div>}
+        {scout.shared?.map(s=><div key={s}>{s}</div>)}
         {scout.form && <span> · {scout.form.scope} · {scout.form.kda?.toFixed(2) ?? "—"} KDA</span>}
         {(scout.tags || []).map((tag) => (
           <span key={tag.id} className="augment-pill" style={{ marginLeft: 6 }} title={tag.proof}>
@@ -1010,6 +1016,7 @@ function OverlayView({ overlay, cards, setCards, settings, persist }) {
   return (
     <div className="page">
       <h1>Overlay</h1>
+      <Companion mode="tools" state={state} settings={settings} persist={persist}/>
       <p className="champ-meta">Notes above the three augment cards</p>
       <p className="champ-meta">{state.banner || ""}</p>
       <div className="guide-layout" style={{ padding: "16px 0 0" }}>
