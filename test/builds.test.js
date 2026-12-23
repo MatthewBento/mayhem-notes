@@ -174,18 +174,18 @@ test("safe rune writer updates a Mayhem Notes page and never deletes when full",
 test("item set merge keeps user sets and only swaps Mayhem Notes uids", () => {
   const userSets = [
     { uid: "user-jinx", title: "My Jinx" },
-    { uid: "mayhem-notes-222-standard", title: "Mayhem Notes: Standard" },
+    { uid: "mayhem-notes-222-standard", title: "MN: Standard" },
     { uid: "preset-sr", title: "Sorcery" },
   ];
   const next = buildItemSet({
     champId: 222,
     buildSlug: "standard",
-    title: "Mayhem Notes: Standard",
+    title: "MN: Standard",
     map: "HA",
     items: { starter: [1038, 2003], final: [3032, 3085, 3031, 3006, 3036, 3033], situational: [3072] },
   });
   assert.equal(next.uid, "mayhem-notes-222-standard");
-  assert.equal(next.title, "Mayhem Notes: Standard");
+  assert.equal(next.title, "MN: Standard");
   assert.equal(next.blocks.find((block) => block.type === "Final Build").items.length, 6);
   const merged = mergeItemSets(userSets, next);
   assert.equal(merged.length, 3);

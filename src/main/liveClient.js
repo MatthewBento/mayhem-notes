@@ -15,13 +15,21 @@ function fetchLivePayload(options = {}) {
     return Promise.reject(new Error("Live client host must be local"));
   }
   return new Promise((resolve, reject) => {
+    const timeoutMs = options.timeout || 800;
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hardTimer);
+      fn(value);
+    };
     const request = https.get(
       {
         host,
         port,
         path: requestPath,
         rejectUnauthorized: false,
-        timeout: options.timeout || 800,
+        timeout: timeoutMs,
         headers: { Accept: "application/json" },
       },
       (response) => {
@@ -30,21 +38,31 @@ function fetchLivePayload(options = {}) {
         response.on("end", () => {
           const raw = Buffer.concat(chunks).toString("utf8");
           if (response.statusCode && response.statusCode >= 400) {
-            reject(new Error(`Live client HTTP ${response.statusCode}`));
+            finish(reject, new Error(`Live client HTTP ${response.statusCode}`));
             return;
           }
           try {
-            resolve(JSON.parse(raw));
+            finish(resolve, JSON.parse(raw));
           } catch (error) {
-            reject(error);
+            finish(reject, error);
           }
         });
+        response.on("error", (error) => finish(reject, error));
       },
     );
+    const hardTimer = setTimeout(() => {
+      request.destroy();
+      const error = new Error("Live client timed out");
+      error.timedOut = true;
+      finish(reject, error);
+    }, timeoutMs + 200);
     request.on("timeout", () => {
-      request.destroy(new Error("Live client timed out"));
+      request.destroy();
+      const error = new Error("Live client timed out");
+      error.timedOut = true;
+      finish(reject, error);
     });
-    request.on("error", reject);
+    request.on("error", (error) => finish(reject, error));
   });
 }
 

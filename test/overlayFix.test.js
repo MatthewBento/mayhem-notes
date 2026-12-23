@@ -161,7 +161,13 @@ test("overlay renderer keeps nudge, manual fallback, and skill highlight wiring"
   const html = fs.readFileSync(path.join(root, "src/renderer/overlay.html"), "utf8");
   const js = fs.readFileSync(path.join(root, "src/renderer/overlay.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "src/renderer/overlay.css"), "utf8");
-  const desktop = fs.readFileSync(path.join(root, "src/renderer/desktop.html"), "utf8");
+  const desktop = [
+    "src/renderer/desktop-app/App.jsx",
+    "src/renderer/desktop.html",
+  ]
+    .filter((file) => fs.existsSync(path.join(root, file)))
+    .map((file) => fs.readFileSync(path.join(root, file), "utf8"))
+    .join("\n");
   assert.match(html, /overlayLayout\.js/);
   assert.match(html, /skill-highlight/);
   assert.match(js, /overlayPillAnchor/);

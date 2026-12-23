@@ -99,6 +99,13 @@ function lcuRequest(auth, method, apiPath, body, timeout = 2500) {
       headers["Content-Type"] = "application/json";
       headers["Content-Length"] = payload.length;
     }
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hardTimer);
+      fn(value);
+    };
     const request = https.request(
       {
         host: LCU_HOST,
@@ -118,25 +125,35 @@ function lcuRequest(auth, method, apiPath, body, timeout = 2500) {
             const error = new Error(`LCU HTTP ${response.statusCode}`);
             error.statusCode = response.statusCode;
             error.body = raw;
-            reject(error);
+            finish(reject, error);
             return;
           }
           if (!raw) {
-            resolve(null);
+            finish(resolve, null);
             return;
           }
           try {
-            resolve(JSON.parse(raw));
+            finish(resolve, JSON.parse(raw));
           } catch (_error) {
-            resolve(raw);
+            finish(resolve, raw);
           }
         });
+        response.on("error", (error) => finish(reject, error));
       },
     );
+    const hardTimer = setTimeout(() => {
+      request.destroy();
+      const error = new Error("League client timed out");
+      error.timedOut = true;
+      finish(reject, error);
+    }, Math.max(250, Number(timeout) || 2500) + 150);
     request.on("timeout", () => {
-      request.destroy(new Error("League client timed out"));
+      request.destroy();
+      const error = new Error("League client timed out");
+      error.timedOut = true;
+      finish(reject, error);
     });
-    request.on("error", reject);
+    request.on("error", (error) => finish(reject, error));
     if (payload) request.write(payload);
     request.end();
   });
@@ -185,6 +202,29 @@ async function readMatchHistory(auth, puuid, begIndex = 0, endIndex = 19) {
   return lcuGet(auth, path, 2200);
 }
 
+async function readSummonerByRiotId(auth, gameName, tagLine) {
+  const name = String(gameName || "").trim();
+  const tag = String(tagLine || "").trim();
+  if (!name) return null;
+  const attempts = [];
+  if (tag) {
+    attempts.push(`/lol-summoner/v1/summoners?name=${encodeURIComponent(`${name}#${tag}`)}`);
+    attempts.push(
+      `/lol-summoner/v1/alias/lookup?gameName=${encodeURIComponent(name)}&tagLine=${encodeURIComponent(tag)}`,
+    );
+  }
+  attempts.push(`/lol-summoner/v1/summoners?name=${encodeURIComponent(name)}`);
+  for (const requestPath of attempts) {
+    try {
+      const payload = await lcuGet(auth, requestPath, 1600);
+      if (payload && (payload.puuid || payload.accountId || payload.summonerId)) return payload;
+    } catch (_error) {
+      /* try the next lookup path */
+    }
+  }
+  return null;
+}
+
 module.exports = {
   clientDirectory: () => clientDir,
   LCU_HOST,
@@ -197,4 +237,5 @@ module.exports = {
   readChampSelect,
   readRankedStats,
   readMatchHistory,
+  readSummonerByRiotId,
 };

@@ -17,6 +17,7 @@ const { loadStats } = require("./dataSync");
 const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
 const { createLiveMatch } = require("./liveMatch");
+const { withTimeout } = require("./lobbyHistory");
 const { watchCards, gameWindow, applyClickThrough } = require("./gameWindow");
 const { findSkillAnchor } = require("../shared/skillAnchor");
 const { measureHud } = require("../shared/hudMeasure");
@@ -555,7 +556,8 @@ function createDesktop(show, tab) {
       nodeIntegration: false,
     },
   });
-  desktop.loadFile(path.join(__dirname, "..", "renderer", "desktop.html"));
+  const builtDesktop = path.join(__dirname, "..", "renderer", "dist", "index.html");
+  desktop.loadFile(fs.existsSync(builtDesktop) ? builtDesktop : path.join(__dirname, "..", "renderer", "desktop.html"));
   desktop.once("ready-to-show", () => {
     if (show) desktop.show();
   });
@@ -672,7 +674,11 @@ async function pollLive() {
   if (simDesktop) return;
   try {
     if (liveMatch) {
-      const next = await liveMatch.poll();
+      const next = await withTimeout(
+        Promise.resolve().then(() => liveMatch.poll()),
+        7000,
+        "Live poll timed out",
+      );
       const liveNext = next.live;
       const newGame = live.inGame && liveNext.gameTime + 8 < (live.gameTime || 0);
       const newChampion = live.championName && liveNext.championName && live.championName !== liveNext.championName;
@@ -681,6 +687,7 @@ async function pollLive() {
       championBuild = next.championBuild || null;
       clientConnected = Boolean(next.clientConnected);
       champSelect = next.champSelect || null;
+      if (liveMatch.currentRoster) roster = liveMatch.currentRoster() || roster;
       if (newGame || newChampion) resetGame(liveNext.championName);
       if (!liveNext.isMayhem) resetOffer();
       const mayhemChamp = currentChampionId();
@@ -694,16 +701,22 @@ async function pollLive() {
       const next = await fetchLiveClientData();
       live = next;
     }
-  } catch (_error) {
-    if (live.inGame) resetGame("");
-    live = { inGame: false, isMayhem: false, items: [], abilities: {} };
-    roster = {
-      waiting: true,
-      inGame: false,
-      message: "Waiting for a League game — start a match or custom game and players will appear here",
-    };
-    championBuild = null;
-    champSelect = null;
+  } catch (error) {
+    if (error && error.timedOut && roster && !roster.waiting) {
+      if (liveMatch && typeof liveMatch.currentRoster === "function") {
+        roster = liveMatch.currentRoster() || roster;
+      }
+    } else {
+      if (live.inGame) resetGame("");
+      live = { inGame: false, isMayhem: false, items: [], abilities: {} };
+      roster = {
+        waiting: true,
+        inGame: false,
+        message: "Waiting for a League game — start a match or custom game and players will appear here",
+      };
+      championBuild = null;
+      champSelect = null;
+    }
   }
   await updateWindow();
   sendState();
@@ -907,7 +920,9 @@ function loadScoutHistories(fileName) {
 }
 
 function applyScout(nextRoster, histories) {
-  return attachLobbyScout(nextRoster, histories || loadScoutHistories("desktop-scout.json"));
+  return attachLobbyScout(nextRoster, histories || loadScoutHistories("desktop-scout.json"), {
+    gameMode: (nextRoster && (nextRoster.gameModeRaw || nextRoster.gameMode)) || "",
+  });
 }
 
 function loadDesktopLiveFixture() {
@@ -1277,6 +1292,15 @@ async function boot() {
     getChampionPage: () => championPage,
     getItemsByName: () => itemsByName,
     getSettings: () => settings,
+    onLobbyUpdate: (next) => {
+      if (!next) return;
+      if (next.live) live = next.live;
+      if (next.roster) roster = next.roster;
+      if (Object.prototype.hasOwnProperty.call(next, "championBuild")) championBuild = next.championBuild || championBuild;
+      clientConnected = Boolean(next.clientConnected);
+      if (Object.prototype.hasOwnProperty.call(next, "champSelect")) champSelect = next.champSelect || null;
+      sendState();
+    },
   });
   loadLookups(app.getPath("userData")).catch(() => {});
   if (simDesktop) applySimDesktop();

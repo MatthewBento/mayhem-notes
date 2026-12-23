@@ -81,7 +81,9 @@ function matchLcuPlayer(livePlayer, lcuRows) {
 
 function buildPlayerRow(livePlayer, options) {
   const lcu = options.lcuMatch || null;
-  const puuid = (lcu && lcu.puuid) || livePlayer.puuid || "";
+  const lookupKey = identityKey(livePlayer);
+  const lookedUp = (lookupKey && options.puuidByIdentity && options.puuidByIdentity[lookupKey]) || "";
+  const puuid = (lcu && lcu.puuid) || livePlayer.puuid || lookedUp || "";
   const merged = {
     ...livePlayer,
     puuid,
@@ -176,7 +178,16 @@ function champSelectPlayerRow(player, options) {
     player && (player.gameName || player.riotIdGameName),
     player && (player.tagLine || player.riotIdTagLine),
   );
-  const puuid = (player && player.puuid) || "";
+  const lookupKey = identityKey({
+    riotId: player && player.riotId,
+    riotIdGameName: player && (player.gameName || player.riotIdGameName),
+    riotIdTagLine: player && (player.tagLine || player.riotIdTagLine),
+    gameName: player && player.gameName,
+    tagLine: player && player.tagLine,
+    summonerName: player && player.summonerName,
+  });
+  const lookedUp = (lookupKey && options.puuidByIdentity && options.puuidByIdentity[lookupKey]) || "";
+  const puuid = (player && player.puuid) || lookedUp || "";
   const ranks = (!hidden && !anonymous && puuid && options.ranksByPuuid && options.ranksByPuuid[puuid]) || null;
   const region = shortRegion(options.region);
   const links = hidden || anonymous ? { opgg: "", ugg: "", log: "" } : profileUrls(region, ids.name, ids.tag);
@@ -214,19 +225,33 @@ function champSelectPlayerRow(player, options) {
   };
 }
 
+function champSelectEnemyRevealed(player) {
+  if (!player || typeof player !== "object") return false;
+  if (isAnonymousChampSelectPlayer(player)) return true;
+  const ids = splitRiotId(
+    player.riotId,
+    player.gameName || player.riotIdGameName,
+    player.tagLine || player.riotIdTagLine,
+  );
+  const named = Boolean((ids.name && ids.tag && ids.name.toLowerCase() !== "unknown") || (player.summonerName && String(player.summonerName).trim()));
+  const picked = Number(player.championId || player.championPickIntent) > 0;
+  return named || picked;
+}
+
 function interpretChampSelectRoster(session, options = {}) {
   if (!session || !Array.isArray(session.myTeam)) return emptyRoster(options);
   const region = shortRegion(options.region);
   const myTeam = session.myTeam.map((player) =>
     champSelectPlayerRow(player, { ...options, side: "blue", localCellId: session.localPlayerCellId }),
   );
-  const theirTeam = (session.theirTeam || []).map((player) =>
-    champSelectPlayerRow(player, { ...options, side: "red", localCellId: session.localPlayerCellId }),
-  );
+  const theirTeam = (session.theirTeam || [])
+    .filter(champSelectEnemyRevealed)
+    .map((player) => champSelectPlayerRow(player, { ...options, side: "red", localCellId: session.localPlayerCellId }));
   return {
     inGame: true,
     waiting: false,
     champSelect: true,
+    enemiesKnown: theirTeam.length > 0,
     gameMode: options.gameModeLabel || "League",
     gameModeRaw: options.gameModeRaw || "",
     patch: options.patch || "26.24",
@@ -268,5 +293,6 @@ module.exports = {
   lcuPlayers,
   interpretRoster,
   interpretChampSelectRoster,
+  champSelectEnemyRevealed,
   emptyRoster,
 };

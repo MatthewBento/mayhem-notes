@@ -1,5 +1,13 @@
 # Mayhem Notes changelog
 
+## Unreleased
+
+- Rebuilt the desktop companion in the approved Obsidian Pro Companion layout, with a wider unclipped sidebar and the same real Data Dragon / arammayhem.com sources.
+- Shortened shop item set titles to `MN: <Build>`.
+- Players tab scouting now times out stuck League client requests, fills wins and losses progressively, and no longer freezes on `Loading recent games` after champ select becomes a live game.
+- Champ select hides the Enemy Team panel until enemy players are actually revealed.
+- Off-champion warnings use spoken wording and stay off in ARAM and ARAM Mayhem.
+
 ## 0.4.6
 
 - Added 534 six-item options across all 173 champions from arammayhem.com patch 26.24. Refresh from the active champion page and use the bundled snapshot offline. Of these, 442 match a published three-item core. Other purchase orders are estimates.

@@ -140,7 +140,14 @@ test("flags an off-champion pick only after 10 recent games", () => {
     player({ championName: "Yasuo", championId: "Yasuo" }),
     history([...pool, match(true, { championName: "Leona", gameCreation: 1 })]),
   );
-  assert.ok(long.tags.some((row) => row.proof === "0/10 recent on Yasuo"));
+  assert.ok(long.tags.some((row) => row.proof === "No recent games on Yasuo in the last 10"));
+  assert.doesNotMatch(long.tags.map((row) => row.label + row.proof).join(" "), /0\/10/);
+  const aram = scoutPlayer(
+    player({ championName: "Yasuo", championId: "Yasuo" }),
+    history([...pool, match(true, { championName: "Leona", gameCreation: 1 })]),
+    { gameMode: "KIWI" },
+  );
+  assert.equal(aram.tags.some((row) => row.id === "off-champ"), false);
 });
 
 test("flags a weak champion record at or below 33% over 3 or more games", () => {
@@ -302,10 +309,10 @@ test("live sim fixture produces every requested callout type from real sample nu
   for (const [puuid, row] of Object.entries(scoutFile.histories)) {
     histories[puuid] = { status: "ok", matches: parseNormalizedHistory(row) };
   }
-  attachLobbyScout(roster, histories);
+  attachLobbyScout(roster, histories, { gameMode: roster.gameModeRaw || "KIWI" });
   const ids = [...roster.blue, ...roster.red].flatMap((row) => (row.scout.tags || []).map((tag) => tag.id));
   assert.ok(ids.includes("loss-streak"));
-  assert.ok(ids.includes("off-champ"));
+  assert.equal(ids.includes("off-champ"), false);
   assert.ok(ids.includes("win-streak"));
   assert.ok(ids.includes("high-rank"));
   assert.ok(ids.includes("specialist"));

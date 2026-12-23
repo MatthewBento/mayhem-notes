@@ -166,6 +166,18 @@ function lobbyAverageScore(players) {
   return scores.reduce((sum, value) => sum + value, 0) / scores.length;
 }
 
+function randomChampionMode(mode) {
+  const value = String(mode || "").toLowerCase();
+  return (
+    value === "aram" ||
+    value === "kiwi" ||
+    value === "mayhem" ||
+    value === "custom-aram" ||
+    value === "custom-mayhem" ||
+    value.includes("aram")
+  );
+}
+
 function scoutPlayer(player, history, options = {}) {
   const availability = scoutAvailability(player);
   const champName = pickedChampion(player) ? player.championName : "";
@@ -180,9 +192,18 @@ function scoutPlayer(player, history, options = {}) {
   }
   const source = history && typeof history === "object" ? history : {};
   if (!history) {
+    if (options.pending) {
+      return {
+        status: "pending",
+        reason: "Loading recent games",
+        form: null,
+        tags: rankTags(player, options),
+        historyGames: 0,
+      };
+    }
     return {
-      status: "pending",
-      reason: "Loading recent games",
+      status: "unavailable",
+      reason: player && player.puuid ? "History unavailable" : "History unavailable · waiting for player ID",
       form: null,
       tags: rankTags(player, options),
       historyGames: 0,
@@ -227,15 +248,15 @@ function scoutPlayer(player, history, options = {}) {
     );
   }
 
-  if (champName && counted.length >= MIN_OFF_CHAMP_POOL) {
+  if (champName && counted.length >= MIN_OFF_CHAMP_POOL && !randomChampionMode(options.gameMode || options.gameModeRaw)) {
     const onChamp = championStats(counted, player);
     if (onChamp.games === 0) {
       tags.push(
         tag(
           "off-champ",
           "warn",
-          `0/${counted.length} on ${champName}`,
-          `0/${counted.length} recent on ${champName}`,
+          `No recent games on ${champName}`,
+          `No recent games on ${champName} in the last ${counted.length}`,
         ),
       );
     }
@@ -379,13 +400,25 @@ function lobbySummary(players, roster) {
   };
 }
 
-function attachLobbyScout(roster, historiesByPuuid = {}) {
+function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
   if (!roster || roster.waiting) return roster;
   const players = [...(roster.blue || []), ...(roster.red || [])];
   const average = lobbyAverageScore(players);
+  const pendingIds = options.pendingPuuids instanceof Set ? options.pendingPuuids : new Set(options.pendingPuuids || []);
+  const resolvingIds = Boolean(options.resolvingIds);
+  const gameMode = options.gameMode || roster.gameModeRaw || roster.gameMode || "";
   for (const player of players) {
     const history = player.puuid ? historiesByPuuid[player.puuid] : null;
-    player.scout = scoutPlayer(player, history, { lobbyAverageScore: average });
+    const pending = Boolean(
+      (player.puuid && pendingIds.has(player.puuid)) ||
+        (!player.puuid && resolvingIds && !player.hidden && !player.anonymous),
+    );
+    player.scout = scoutPlayer(player, history, {
+      lobbyAverageScore: average,
+      pending: pending && !history,
+      gameMode,
+      gameModeRaw: roster.gameModeRaw,
+    });
   }
   roster.scout = lobbySummary(players, roster);
   roster.scoutAverage = average;
@@ -407,4 +440,5 @@ module.exports = {
   lobbySummary,
   attachLobbyScout,
   rankScoreFromPlayer,
+  randomChampionMode,
 };
