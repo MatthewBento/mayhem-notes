@@ -1,8 +1,9 @@
 # Mayhem Notes changelog
 
-## Unreleased
+## 0.6.4
 
-- Restore the original shop items when switching back to a saved build while League is still saving another build.
+- Add local per-champion, per-mode personal notes in desktop champ select, shown beside the guide ([#26](https://github.com/MatthewBento/mayhem-notes/pull/26)).
+- Restore the original shop items when switching back to a saved build while League is still saving another build ([#25](https://github.com/MatthewBento/mayhem-notes/pull/25)).
 
 ## 0.6.3
 
