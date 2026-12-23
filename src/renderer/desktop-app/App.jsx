@@ -18,7 +18,7 @@ import localHistoryApi from "../../shared/localHistory.js";
 
 const DDRAGON = "16.24.1";
 const { createUiState, applyDesktopPayload } = desktopStateApi;
-const { liveGuideModel, livePanels, playerCount, modePatchTimer } = liveGuideApi;
+const { liveGuideModel, livePanels, playerCount, modePatchTimer, normalizeLiveView } = liveGuideApi;
 const { updateBannerCopy } = updatesApi;
 const { kdaLabel, resultLabel, winningAugmentSummary } = localHistoryApi;
 
@@ -96,7 +96,6 @@ export default function App() {
   const [ui, setUi] = useState(() => createUiState());
   const [overlay, setOverlay] = useState(null);
   const [tab, setTab] = useState("live");
-  const [liveView, setLiveView] = useState("guide");
   const [query, setQuery] = useState("");
   const [shopStatus, setShopStatus] = useState("");
   const [importStatus, setImportStatus] = useState("");
@@ -113,7 +112,6 @@ export default function App() {
       setUi((current) => {
         const next = applyDesktopPayload(current, payload);
         if (next.tabChanged || (!current.booted && next.tab)) setTab(next.tab);
-        if (next.liveView) setLiveView(next.liveView);
         return next;
       });
     });
@@ -154,6 +152,13 @@ export default function App() {
     () => liveGuideModel({ build, roster, live: ui.liveGuide, liveFunBuilds: ui.liveFunBuilds }),
     [build, roster, ui.liveGuide, ui.liveFunBuilds],
   );
+  const liveView = ui.liveView || "guide";
+
+  function chooseLiveView(next) {
+    const view = normalizeLiveView(next);
+    setUi((current) => ({ ...current, liveView: view }));
+  }
+
   const panels = livePanels(liveView);
   const count = playerCount(roster);
   const patch = ui.patch || roster.patch || "26.24";
@@ -245,7 +250,7 @@ export default function App() {
                     type="button"
                     className={`seg-btn${liveView === "guide" ? " active" : ""}`}
                     data-live-view="guide"
-                    onClick={() => setLiveView("guide")}
+                    onClick={() => chooseLiveView("guide")}
                   >
                     Build Guide
                   </button>
@@ -253,7 +258,7 @@ export default function App() {
                     type="button"
                     className={`seg-btn${liveView === "players" ? " active" : ""}`}
                     data-live-view="players"
-                    onClick={() => setLiveView("players")}
+                    onClick={() => chooseLiveView("players")}
                   >
                     Players ({count})
                   </button>
