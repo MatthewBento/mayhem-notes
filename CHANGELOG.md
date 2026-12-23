@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.7
+
+- Checks GitHub Releases on launch and from Settings, then shows a quiet update banner. Setup builds can download and install; Portable builds download the new file and open it.
+- Champ select has a one-click Import runes & spells action for the current champion and mode, plus an optional auto-import toggle. League refusals show inline, including a full rune page list or a locked spell phase.
+- During ARAM Mayhem, mark the augments you already took to see remaining pairings from published combos and Fun Builds. Nothing here invents rankings or win rates.
+- Finished games save locally with champion, mode, result, KDA, items, and any augments or Fun Build used. Match History shows recent games and which of those actually won.
+- When the enemy team is known, compact callouts flag heavy healing, magic damage, physical damage, tanks, and hard crowd control from champion kits and Data Dragon traits.
 - Fun Builds uses a full-height split pane: the champion list and build detail scroll independently, and each card shows the arammayhem.com rating, a readable write-up, augment tiles, and a Core Items grid.
 - Champ select to live game keeps already-fetched teammate ranks and match history, then fills all 10 players from LCU gameflow PUUIDs. Loading-screen polls no longer wipe the lobby back to Waiting, and later Live Client polls do not blank resolved ranks or recent games.
 - ARAM and ARAM Mayhem champ select swaps, including bench swaps with empty `actions`, immediately refresh the champion header, build tabs, items, Fun Builds, and skill order.

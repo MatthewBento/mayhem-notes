@@ -41,6 +41,13 @@ function bootDesktopPayload(state) {
     champSelect: (state && state.champSelect) || null,
     benchOptions: (state && state.benchOptions) || [],
     mode: (state && state.mode) || null,
+    update: (state && state.update) || null,
+    matchHistory: (state && state.matchHistory) || [],
+    synergy: (state && state.synergy) || null,
+    takenAugments: (state && state.takenAugments) || [],
+    appVersion: (state && state.appVersion) || "",
+    importPlan: (state && state.importPlan) || null,
+    counterTips: (state && state.counterTips) || [],
   };
   if (state && state.forceTab) payload.forceTab = true;
   if (state && state.refreshCatalog) payload.refreshCatalog = true;
@@ -60,6 +67,13 @@ function liveDesktopPayload(state) {
     champSelect: (state && state.champSelect) || null,
     benchOptions: (state && state.benchOptions) || [],
     mode: (state && state.mode) || null,
+    update: (state && state.update) || null,
+    matchHistory: (state && state.matchHistory) || [],
+    synergy: (state && state.synergy) || null,
+    takenAugments: (state && state.takenAugments) || [],
+    appVersion: (state && state.appVersion) || "",
+    importPlan: (state && state.importPlan) || null,
+    counterTips: (state && state.counterTips) || [],
   };
 }
 
@@ -87,6 +101,13 @@ function createUiState() {
     benchOptions: [],
     benchOptionsKey: "",
     mode: null,
+    update: null,
+    matchHistory: [],
+    synergy: null,
+    takenAugments: [],
+    appVersion: "",
+    importPlan: null,
+    counterTips: [],
     clientConnected: false,
     patch: "",
     tabChanged: false,
@@ -126,6 +147,13 @@ function applyDesktopPayload(ui, payload) {
     benchOptions: current.benchOptions || [],
     benchOptionsKey: current.benchOptionsKey,
     mode: current.mode,
+    update: current.update,
+    matchHistory: current.matchHistory || [],
+    synergy: current.synergy,
+    takenAugments: current.takenAugments || [],
+    appVersion: current.appVersion || "",
+    importPlan: current.importPlan,
+    counterTips: current.counterTips || [],
     clientConnected: current.clientConnected,
     patch: current.patch,
     tabChanged: false,
@@ -237,6 +265,26 @@ function applyDesktopPayload(ui, payload) {
   if (payload && Object.prototype.hasOwnProperty.call(payload, "clientConnected")) {
     next.clientConnected = Boolean(payload.clientConnected);
     if (next.clientConnected !== current.clientConnected) next.settingsChanged = true;
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "update")) {
+    next.update = payload.update || null;
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "matchHistory")) {
+    next.matchHistory = payload.matchHistory || [];
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "synergy")) {
+    next.synergy = payload.synergy || null;
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "takenAugments")) {
+    next.takenAugments = payload.takenAugments || [];
+  }
+  if (payload && payload.appVersion) next.appVersion = payload.appVersion;
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "importPlan")) {
+    next.importPlan = payload.importPlan || null;
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "counterTips")) {
+    next.counterTips = payload.counterTips || [];
   }
 
   return next;

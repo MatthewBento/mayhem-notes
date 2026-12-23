@@ -13,7 +13,9 @@ Zero ads. No account. No telemetry. Open source.
 - **ARAM: Mayhem Augment Overlay** — Displays compact champion-specific **S–D** grade pills above the in-game augment cards, with pick rates and a gold top-pick highlight. Also flags matching **Fun Builds** and guides **Weapon of Destiny** item upgrades. The overlay stays click-through and never takes the mouse.
 - **Curated Fun Builds** — Browse source-backed Patch 26.24 Fun Builds by champion or augment and push any build straight to your in-game shop as a compact `MN: <Build>` item set.
 - **In-Game Skill Level-Up Hints** — Lightweight HUD indicator highlighting the next skill in your chosen path, with automatic League HUD scale detection and manual nudge controls.
-- **Opt-In Client Imports** — Auto-importing runes, summoner spells, and item sets all start **off**. Your existing rune pages and item sets are never deleted.
+- **Opt-In Client Imports** — Auto-importing runes, summoner spells, and item sets all start **off**. Your existing rune pages and item sets are never deleted. Champ select also has a one-click Import runes & spells action for the current champion and mode.
+- **Match History** — Finished games stay on this PC with champion, mode, result, KDA, items, and any augments or Fun Build you used.
+- **Updates** — Mayhem Notes checks GitHub Releases on launch and from Settings. Setup can install in place; Portable downloads the new file.
 
 ---
 
@@ -77,6 +79,11 @@ Useful scripts:
 - `electron . --sim-desktop champselect` — Preview champ-select scouting, including an anonymous teammate
 - `electron . --sim-desktop mayhem-select` — Preview ARAM Mayhem champ select with current-champion and bench win rates
 - `electron . --sim-desktop velkoz` — Preview the Vel'Koz Mayhem build guide and published Q-max skill order
+- `electron . --sim-desktop import` — Preview champ-select rune and spell import
+- `electron . --sim-desktop synergy` — Preview live augment synergy callouts
+- `electron . --sim-desktop counters` — Preview enemy team counter callouts
+- `electron . --sim-desktop history` — Preview local match history
+- `electron . --sim-desktop update` — Preview the update banner and Settings check
 - `npm run dist:win` — Build the Windows Setup installer and Portable `.exe` into `dist/`
 
 ---

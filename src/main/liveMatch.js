@@ -163,6 +163,8 @@ function createLiveMatch(options = {}) {
       champSelect,
       benchOptions,
       mode: modeInfo,
+      gameId: matchGameId(matchKey),
+      phase: (lastSession && lastSession.phase) || "",
     };
   }
 
@@ -798,7 +800,7 @@ function createLiveMatch(options = {}) {
     championBuild.shopStatus = await syncShop(request, settings?.autoAddItemSets ? championBuild : null,
       champId, map, options.userDataDir);
     if (key === lastAutoKey) return;
-    if (settings && settings.autoImportRunes && championBuild.allowRunes && championBuild.runes) {
+    if (settings && (settings.autoImportRunes || settings.autoImportLoadout) && championBuild.allowRunes && championBuild.runes) {
       try {
         await applyRunes(request, championBuild.runes, { championName: championBuild.championName });
       } catch (_error) {
@@ -807,7 +809,7 @@ function createLiveMatch(options = {}) {
     }
     if (
       settings &&
-      settings.autoImportSpells &&
+      (settings.autoImportSpells || settings.autoImportLoadout) &&
       snapshot &&
       !snapshot.locked &&
       championBuild.allowSpells &&

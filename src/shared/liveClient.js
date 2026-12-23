@@ -48,6 +48,12 @@ function interpretLiveData(payload) {
           count: item.count || 1,
         }))
     : [];
+  const scores = (self && self.scores) || {};
+  const augments = []
+    .concat((self && (self.augments || self.cherryAugments || self.playerAugments)) || [])
+    .concat(payload.augments || [])
+    .map((entry) => (typeof entry === "string" ? entry : entry && (entry.name || entry.augmentName || entry.id)))
+    .filter(Boolean);
   return {
     inGame: true,
     gameMode: mode,
@@ -62,6 +68,10 @@ function interpretLiveData(payload) {
     inventoryKnown: Array.isArray(self?.items),
     abilities: abilityRanks(active.abilities),
     summonerName: active.summonerName || active.riotIdGameName || "",
+    kills: Number.isFinite(Number(scores.kills)) ? Number(scores.kills) : null,
+    deaths: Number.isFinite(Number(scores.deaths)) ? Number(scores.deaths) : null,
+    assists: Number.isFinite(Number(scores.assists)) ? Number(scores.assists) : null,
+    augments,
   };
 }
 
