@@ -6,7 +6,8 @@ import {
   ChevronRight,
   Compass,
   History,
-  Layers,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
 } from "lucide-react";
@@ -27,7 +28,17 @@ const DDRAGON = "16.24.1";
 const { createUiState, applyDesktopPayload } = desktopStateApi;
 const { liveGuideModel, livePanels, playerCount, modePatchTimer, normalizeLiveView } = liveGuideApi;
 const { updateBannerCopy } = updatesApi;
-const { kdaLabel, resultLabel, winningAugmentSummary } = localHistoryApi;
+const { kdaLabel, resultLabel } = localHistoryApi;
+
+const SIDEBAR_PREF_KEY = "mayhem-sidebar-collapsed";
+
+function readSidebarCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_PREF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function portraitUrl(championId) {
   if (!championId) return "";
@@ -103,12 +114,12 @@ export default function App() {
   const [ui, setUi] = useState(() => createUiState());
   const [overlay, setOverlay] = useState(null);
   const [tab, setTab] = useState("live");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readSidebarCollapsed());
   const [query, setQuery] = useState("");
   const [shopStatus, setShopStatus] = useState("");
   const [importStatus, setImportStatus] = useState("");
   const [itemSetStatus, setItemSetStatus] = useState("");
   const [updateStatus, setUpdateStatus] = useState("");
-  const [cards, setCards] = useState(["", "", ""]);
   const searchRef = useRef(null);
   const readyRef = useRef(false);
 
@@ -150,6 +161,19 @@ export default function App() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_PREF_KEY, sidebarCollapsed ? "1" : "0");
+    } catch {
+      /* private browsing */
+    }
+    document.documentElement.dataset.sidebar = sidebarCollapsed ? "collapsed" : "expanded";
+  }, [sidebarCollapsed]);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((current) => !current);
+  }
+
   const roster = ui.roster || { waiting: true };
   const build = ui.championBuild;
   const you = youPlayer(roster);
@@ -180,8 +204,8 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+      <aside className="sidebar" aria-label="Main navigation">
         <div className="brand">
           <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
             <path fill="currentColor" d="M3 27 7 5l9 11 9-11 4 22-6-4-1-8-6 7-6-7-1 8Z" />
@@ -197,7 +221,6 @@ export default function App() {
             ["live", "Live Game", Binoculars],
             ["builds", "Fun Builds", Compass],
             ["history", "History", History],
-            ["overlay", "Overlay", Layers],
             ["settings", "Settings", Settings],
           ].map(([id, label, IconCmp]) => (
             <button
@@ -205,13 +228,24 @@ export default function App() {
               type="button"
               className={`nav-btn${tab === id ? " active" : ""}`}
               data-tab={id}
+              title={label}
+              aria-label={label}
               onClick={() => openTab(id)}
             >
-              <IconCmp size={16} strokeWidth={1.8} />
-              {label}
+              <IconCmp size={18} strokeWidth={1.8} aria-hidden="true" />
+              <span className="nav-label">{label}</span>
             </button>
           ))}
         </nav>
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={toggleSidebar}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
         <div className="sidebar-foot">
           <button
             type="button"
@@ -224,7 +258,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={`main${tab === "builds" ? " main-fill" : ""}`}>
+      <main className={`main view-${tab}${tab === "builds" || tab === "history" ? " main-fill" : ""}`}>
         <UpdateBanner
           update={ui.update}
           onInstall={async () => {
@@ -318,9 +352,7 @@ export default function App() {
             {panels.showGuide && (
               <div id="live-guide">
                 {roster.waiting && !build?.ok ? (
-                  <div className="waiting">
-                    Waiting for a League game — start a match or custom game and players will appear here
-                  </div>
+                  <div className="waiting">Start a match to see your build guide here.</div>
                 ) : (
                   <GuideView
                     key={champId || champName || "guide"}
@@ -341,10 +373,7 @@ export default function App() {
             {panels.showPlayers && (
               <div id="live-players">
                 {!roster.inGame || roster.waiting ? (
-                  <div className="waiting">
-                    {roster.message ||
-                      "Waiting for a League game — start a match or custom game and players will appear here"}
-                  </div>
+                  <div className="waiting">{roster.message || "Start a match to scout players."}</div>
                 ) : (
                   <PlayersView roster={roster} />
                 )}
@@ -353,7 +382,9 @@ export default function App() {
           </section>
         )}
 
-        {tab === "history" && <><Companion state={overlay} mode="history"/><HistoryView matches={ui.matchHistory || []} /></>}
+        {tab === "history" && (
+          <HistoryView matches={ui.matchHistory || []} coach={overlay?.coach} />
+        )}
 
         {tab === "builds" && (
           <BuildsView
@@ -369,10 +400,6 @@ export default function App() {
             onChampion={(name) => setUi((current) => ({ ...current, selectedChampion: name }))}
             onAugment={(name) => setUi((current) => ({ ...current, selectedAugment: name }))}
           />
-        )}
-
-        {tab === "overlay" && (
-          <OverlayView overlay={overlay} cards={cards} setCards={setCards} settings={ui.settings} persist={persist} />
         )}
 
         {tab === "settings" && (
@@ -668,7 +695,7 @@ function SynergyPanel({ synergy, takenAugments }) {
   return (
     <article className="panel" style={{ marginTop: 16 }}>
       <div className="kicker">Augments this game</div>
-      <p className="champ-meta">Tap an augment when you take it. Pairings come from published combos and Fun Builds.</p>
+      <p className="champ-meta">Tap augments you take to see published pairings.</p>
       <div className="augment-row" style={{ marginTop: 10 }}>
         {taken.length ? taken.map((augment) => (
           <button
@@ -705,64 +732,81 @@ function SynergyPanel({ synergy, takenAugments }) {
           ))}
         </div>
       ) : (
-        <p className="champ-meta" style={{ marginTop: 10 }}>{synergy?.emptyText || "Mark the augments you already took to see published pairings."}</p>
+        <p className="champ-meta" style={{ marginTop: 10 }}>{synergy?.emptyText || "Mark taken augments to see pairings."}</p>
       )}
     </article>
   );
 }
 
-function HistoryView({ matches }) {
-  const summary = winningAugmentSummary(matches);
+function HistoryView({ matches, coach }) {
+  const rows = matches || [];
+  const rates = coach?.rates || [];
   return (
-    <div className="page">
-      <h1>Match history</h1>
-      <p className="champ-meta">Games stay on this PC. Wins list the augments and Fun Builds you actually finished with.</p>
-      {summary.wins ? (
-        <section className="panel" style={{ marginTop: 16 }}>
-          <div className="kicker">What won for you</div>
-          {summary.topBuilds.length ? (
-            <p className="champ-meta" style={{ marginTop: 8 }}>
-              Fun Builds: {summary.topBuilds.map((row) => `${row.name} (${row.wins})`).join(" · ")}
-            </p>
-          ) : null}
-          {summary.topAugments.length ? (
-            <p className="champ-meta" style={{ marginTop: 6 }}>
-              Augments: {summary.topAugments.map((row) => `${row.name} (${row.wins})`).join(" · ")}
-            </p>
-          ) : (
-            <p className="champ-meta" style={{ marginTop: 8 }}>No augment wins recorded yet.</p>
-          )}
-        </section>
+    <div className="history-page">
+      <header className="history-head">
+        <h1>Match history</h1>
+        <p className="champ-meta">Saved on this PC after each game.</p>
+      </header>
+      {rates.length ? (
+        <details className="companion-panel history-personal">
+          <summary>Personal results · last 40 games</summary>
+          <ul className="personal-rates">
+            {rates.map((row) => (
+              <li key={row.label}>
+                {row.label} · {Math.round((row.wins / row.games) * 100)}% · {row.wins}/{row.games}W
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
-      <section className="panel" style={{ marginTop: 12 }}>
-        {(matches || []).length ? matches.map((match) => (
-          <div className="history-row" key={match.id}>
-            <Icon src={portraitUrl(match.championId || match.championName)} name={match.championName} className="portrait" />
-            <div className="history-copy">
-              <div className="history-title">
-                {match.championName} · {match.gameMode}
-                <span className={`history-result${match.win === true ? " win" : match.win === false ? " loss" : ""}`}>
-                  {resultLabel(match)}
-                </span>
+      <div className="history-list">
+        {rows.length ? (
+          rows.map((match) => (
+            <article className="history-card" key={match.id}>
+              <Icon
+                src={portraitUrl(match.championId || match.championName)}
+                name={match.championName}
+                className="portrait"
+              />
+              <div className="history-copy">
+                <div className="history-title">
+                  <span>
+                    {match.championName} · {match.gameMode}
+                  </span>
+                  <span className={`history-result${match.win === true ? " win" : match.win === false ? " loss" : ""}`}>
+                    {resultLabel(match)}
+                  </span>
+                </div>
+                <p className="champ-meta history-meta">
+                  {kdaLabel(match)}
+                  {match.damage != null ? ` · ${match.damage} dmg` : ""}
+                  {match.funBuildName ? ` · ${match.funBuildName}` : ""}
+                  {(match.augments || []).length
+                    ? ` · ${(match.augments || []).map((row) => row.name).join(", ")}`
+                    : ""}
+                </p>
+                {match.review?.length ? (
+                  <div className="history-reviews">
+                    {match.review.map((r) => (
+                      <div key={r.name} className="champ-meta">
+                        {r.grade} · {r.name}
+                        {r.alternative ? ` · Passed on ${r.alternative}` : ""} {r.reason}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-              <div className="champ-meta">
-                {kdaLabel(match)}
-                {match.damage!=null&&" · "+match.damage+" champion damage"}
-                {match.review?.map(r=><div key={r.name}>{r.grade} · {r.name} {r.alternative?" · Passed on "+r.alternative:""} {r.reason}</div>)}
-                {match.funBuildName ? ` · ${match.funBuildName}` : ""}
-                {(match.augments || []).length ? ` · ${(match.augments || []).map((row) => row.name).join(", ")}` : ""}
+              <div className="history-items">
+                {(match.items || []).slice(0, 6).map((item) => (
+                  <Icon key={`${match.id}-${item.id || item.name}`} src={itemUrl(item.id)} name={item.name} />
+                ))}
               </div>
-            </div>
-            <div className="history-items">
-              {(match.items || []).slice(0, 6).map((item) => (
-                <Icon key={`${match.id}-${item.id || item.name}`} src={itemUrl(item.id)} name={item.name} />
-              ))}
-            </div>
-          </div>
-        )) : (
-          <p className="champ-meta">No finished games yet. The next match you complete will land here.</p>
+            </article>
+          ))
+        ) : (
+          <div className="waiting history-empty">Finish a game and it will show up here.</div>
         )}
-      </section>
+      </div>
     </div>
   );
 }
@@ -863,7 +907,7 @@ function BenchStrip({ roster, mode, options }) {
     <div className="bench-strip" id="champ-select-bench">
       <div className="bench-strip-head">
         <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
-        <p className="champ-meta">Win rates for your current champion and every bench option.</p>
+        <p className="champ-meta">Win rates for your pick and bench champions.</p>
       </div>
       <div className="bench-row">
         {options.map((option) => (
@@ -890,66 +934,73 @@ function BenchStrip({ roster, mode, options }) {
 function PlayersView({ roster }) {
   const blocks = teamBlocks(roster);
   const flags = roster.scout?.flags || [];
+  const status = roster.scout?.status || roster.status || "";
   return (
-    <div style={{ padding: "16px 20px 24px" }}>
-      <div className="panel" style={{ marginBottom: 16 }}>
+    <div className="lobby-page">
+      <header className="lobby-head">
+        <p className="lobby-status">{status || roster.scout?.emptyText || "Scouting lobby"}</p>
         {flags.length ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            <span className="kicker">Lobby flags</span>
+          <div className="lobby-flags">
             {flags.map((flag) => (
-              <span key={flag.side+flag.text} className="augment-pill" style={{color:scoutColor(flag.tone)}}>
-                {flag.side==="ally" ? "Ally" : "Enemy"} · {flag.label} · {flag.text}
+              <span key={flag.side + flag.text} className={`lobby-flag tone-${flag.tone || "good"}`}>
+                {flag.side === "ally" ? "Ally" : "Enemy"} · {flag.label}
               </span>
             ))}
           </div>
-        ) : (
-          <span className="champ-meta">{roster.scout?.emptyText || "No major threats detected"}</span>
-        )}
-      </div>
-      <div className={`teams${blocks.length === 1 ? " single" : ""}`} style={{ padding: 0 }}>
+        ) : null}
+      </header>
+      <div className={`lobby-teams${blocks.length === 1 ? " single" : ""}`}>
         {blocks.map((block) => (
-          <section className="panel" key={block.side}>
-            <div className="kicker">
-              {block.title} · {block.players.length} player{block.players.length === 1 ? "" : "s"}
-            </div>
-            {block.players.map((player) => (
-              <PlayerRow key={`${player.puuid || player.riotId || player.championName}-${player.championName}`} player={player} />
-            ))}
+          <section className="lobby-team panel" key={block.side}>
+            <h2 className="lobby-team-title">
+              {block.title}
+              <span className="lobby-team-count">{block.players.length}</span>
+            </h2>
+            <FlatPlayerList players={block.players} />
           </section>
         ))}
       </div>
-      <p className="champ-meta" style={{ marginTop: 14 }}>
-        Ranks and recent match history come from your League client. Remakes under 5 minutes are left out of streaks and
-        win rates. Streamer Mode and anonymous champ-select names stay unavailable, so those rows never show guessed stats.
-        LoG is League of Graphs.
+      <p className="champ-meta lobby-foot">
+        Ranks from the League client. Hidden names stay blank in Streamer Mode.
       </p>
     </div>
   );
 }
 
-function scoutColor(tone) { return ({threat:"#ff9299",warn:"#ffcf80",rank:"#ffcf80",specialist:"#d7b2ff",good:"#60ead4"})[tone]; }
+function FlatPlayerList({ players }) {
+  return (
+    <ul className="player-list">
+      {players.map((player) => (
+        <li key={`${player.puuid || player.riotId || player.championName}-${player.championName}`}>
+          <PlayerRow player={player} />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function PlayerRow({ player }) {
   const scout = player.scout || {};
+  const identity = player.hidden
+    ? "Hidden · Streamer Mode"
+    : player.anonymous
+      ? "Anonymous"
+      : player.riotId || "Unknown";
   return (
-    <div>
-      <div className="player-row">
-        <div style={{ display: "flex", gap: 10, alignItems: "center", minWidth: 0 }}>
-          <Icon src={portraitUrl(player.championId)} name={player.championName} className="portrait" />
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600 }}>{player.championName || "Unknown champion"}</div>
-            <div className="champ-meta">
-              {player.hidden
-                ? "Name hidden (Streamer Mode)"
-                : player.anonymous
-                  ? "Anonymous (champ select)"
-                  : player.riotId || "Unknown player"}
-              {player.you ? " · You" : ""}
-            </div>
+    <article className={`player-card${player.you ? " you" : ""}`}>
+      <div className="player-card-main">
+        <Icon src={portraitUrl(player.championId)} name={player.championName} className="portrait" />
+        <div className="player-card-copy">
+          <div className="player-name">
+            {player.championName || "Unknown"}
+            {player.you ? <span className="you-chip">You</span> : null}
+          </div>
+          <div className="champ-meta">{identity}</div>
+          <div className="player-rank-line">
+            <span>Solo {player.solo || "—"}</span>
+            <span>Flex {player.flex || "—"}</span>
           </div>
         </div>
-        <div className="player-rank">Solo · {player.solo || "—"}</div>
-        <div className="player-rank">Flex · {player.flex || "—"}</div>
         <div className="player-links">
           {[
             ["OP.GG", player.links?.opgg],
@@ -959,7 +1010,7 @@ function PlayerRow({ player }) {
             <button
               key={label}
               type="button"
-              className="seg-btn"
+              className="link-chip"
               disabled={!player.linksEnabled || !url}
               onClick={() => window.mayhem.openExternal(url)}
             >
@@ -972,16 +1023,28 @@ function PlayerRow({ player }) {
         {scout.form?.games
           ? `${scout.form.shortText} ${(scout.form.results || []).join(" ")}`
           : scout.reason || "—"}
-        {scout.champion?.games>0&&<div>{scout.champion.wins}W–{scout.champion.losses}L on champion · {scout.confidence}{scout.champion.games>=6&&scout.champion.games>=scout.historyGames*.6?" · Frequent pick":""}</div>}
-        {scout.shared?.map(s=><div key={s}>{s}</div>)}
-        {scout.form && <span> · {scout.form.scope} · {scout.form.kda?.toFixed(2) ?? "—"} KDA</span>}
+        {scout.champion?.games > 0 ? (
+          <div>
+            {scout.champion.wins}W–{scout.champion.losses}L on champ · {scout.confidence}
+            {scout.champion.games >= 6 && scout.champion.games >= scout.historyGames * 0.6 ? " · Frequent" : ""}
+          </div>
+        ) : null}
+        {scout.shared?.map((s) => (
+          <div key={s}>{s}</div>
+        ))}
+        {scout.form ? (
+          <span>
+            {" "}
+            · {scout.form.scope} · {scout.form.kda?.toFixed(2) ?? "—"} KDA
+          </span>
+        ) : null}
         {(scout.tags || []).map((tag) => (
-          <span key={tag.id} className="augment-pill" style={{ marginLeft: 6 }} title={tag.proof}>
+          <span key={tag.id} className="scout-tag" title={tag.proof}>
             {tag.label}
           </span>
         ))}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -1161,184 +1224,18 @@ function BuildCard({ build }) {
   );
 }
 
-function OverlayView({ overlay, cards, setCards, settings, persist }) {
-  const state = overlay || {};
-  return (
-    <div className="page">
-      <h1>Overlay</h1>
-      <Companion mode="tools" state={state} settings={settings} persist={persist}/>
-      <p className="champ-meta">Notes above the three augment cards</p>
-      <p className="champ-meta">{state.banner || ""}</p>
-      <div className="guide-layout" style={{ padding: "16px 0 0" }}>
-        <div>
-          <section className="panel">
-            <div className="kicker">Three cards</div>
-            <p className="champ-meta">Type the three names if the cards aren't read. Ctrl+Shift+M opens this tab.</p>
-            {cards.map((value, index) => (
-              <input
-                key={index}
-                id={`card-${index}`}
-                className="search"
-                style={{ marginTop: 8 }}
-                value={value}
-                placeholder={["Left card", "Middle card", "Right card"][index]}
-                onChange={(event) => {
-                  const next = cards.slice();
-                  next[index] = event.target.value;
-                  setCards(next);
-                }}
-              />
-            ))}
-            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <button type="button" className="btn-gold" id="show" onClick={() => window.mayhem.setOffer(cards)}>
-                Show these notes
-              </button>
-              <button type="button" className="seg-btn" id="clear" onClick={() => window.mayhem.clearOffer()}>
-                Hide notes
-              </button>
-            </div>
-          </section>
-          <section className="panel" style={{ marginTop: 12 }}>
-            <div className="kicker">Mark what you took</div>
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              {[0, 1, 2].map((index) => (
-                <button
-                  key={index}
-                  type="button"
-                  className="seg-btn"
-                  data-mark={index}
-                  onClick={() => window.mayhem.markTaken(cards[index] || state.notes?.[index]?.name || "")}
-                >
-                  Took {["left", "middle", "right"][index]}
-                </button>
-              ))}
-            </div>
-            {(state.taken || []).map((card) => (
-              <div key={card.augmentId} className="setting-row">
-                <span>
-                  {card.name} · {card.detail}
-                </span>
-                <button type="button" className="seg-btn" onClick={() => window.mayhem.removeTaken(card.augmentId)}>
-                  Remove
-                </button>
-              </div>
-            ))}
-          </section>
-          <section className="panel" style={{ marginTop: 12 }}>
-            <div className="kicker">Position</div>
-            <p className="champ-meta">Nudge the notes if they miss the cards. Use Borderless, not exclusive fullscreen.</p>
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              {[
-                ["Up", "0,-8"],
-                ["Down", "0,8"],
-                ["Left", "-8,0"],
-                ["Right", "8,0"],
-              ].map(([label, value]) => (
-                <button
-                  key={label}
-                  type="button"
-                  className="seg-btn"
-                  data-nudge={value}
-                  onClick={() => {
-                    const [dx, dy] = value.split(",").map(Number);
-                    window.mayhem.nudge(dx, dy);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </section>
-          <section className="panel" style={{ marginTop: 12 }}>
-            <div className="kicker">HUD skill bar</div>
-            <p className="champ-meta">Nudge the Q/W/E/R level-up highlight so it sits on League's ability bar.</p>
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              {[
-                ["Up", "0,-4"],
-                ["Down", "0,4"],
-                ["Left", "-4,0"],
-                ["Right", "4,0"],
-              ].map(([label, value]) => (
-                <button
-                  key={label}
-                  type="button"
-                  className="seg-btn"
-                  data-hud-nudge={value}
-                  onClick={() => {
-                    const [dx, dy] = value.split(",").map(Number);
-                    window.mayhem.hudNudge(dx, dy);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="setting-row">
-              <span>Detect League HUD size</span>
-              <Switch
-                on={settings?.autoHud !== false}
-                label="Detect League HUD size"
-                onToggle={() => persist({ autoHud: !(settings?.autoHud !== false) })}
-              />
-            </div>
-            <div className="champ-meta" id="hud-source">
-              {state.hud?.source || ""}
-            </div>
-          </section>
-        </div>
-        <div>
-          <section className="panel" id="readout">
-            {(state.notes || []).map((note, index) => (
-              <div key={index} style={{ marginBottom: 12 }}>
-                <b>{note.name || note.label}</b>
-                <div className="champ-meta">
-                  {[note.destiny?.label, note.destiny?.name, note.grade, note.gradeSource, note.label, note.badge]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </div>
-                <ul>
-                  {(note.lines || []).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </section>
-          <section className="panel" style={{ marginTop: 12 }}>
-            <div className="kicker">This game</div>
-            <p className="champ-meta" id="live">
-              {state.abilities
-                ? `Skilled so far: ${["Q", "W", "E", "R"]
-                    .filter((key) => state.abilities[key] != null)
-                    .map((key) => `${key}${state.abilities[key]}`)
-                    .join(" ")}`
-                : "Skill ranks and items show here once a game is running."}
-            </p>
-          </section>
-          <section className="panel" style={{ marginTop: 12 }}>
-            <div className="kicker">Stats</div>
-            <p className="champ-meta">{state.descriptionsNote || ""}</p>
-            <p className="champ-meta">{[state.status?.line1, state.status?.line2].filter(Boolean).join(" · ")}</p>
-          </section>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion, updateStatus, setUpdateStatus }) {
   const next = settings || {};
   return (
     <div className="page">
       <h1>Settings</h1>
-      <p className="champ-meta">League client writes stay off until you turn them on</p>
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="kicker">Updates</div>
         <div className="setting-row">
           <div>
             <div>Mayhem Notes {appVersion || update?.currentVersion || ""}</div>
             <div className="champ-meta">
-              {update?.message || "Checks GitHub Releases when the app opens, and whenever you ask."}
+              {update?.message || "Checked when you open the app or tap below."}
             </div>
           </div>
           <button
@@ -1386,7 +1283,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         <div className="setting-row">
           <div>
             <div>Auto-import runes and spells</div>
-            <div className="champ-meta">Write the published rune page and summoner spells in champ select.</div>
+            <div className="champ-meta">Apply runes and spells in champ select.</div>
           </div>
           <Switch
             on={next.autoImportLoadout === true}
@@ -1434,7 +1331,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
       <section className="panel" style={{ marginTop: 12 }}>
         <div className="kicker">In-game overlay</div>
         <div className="setting-row">
-          <div>Lobby scouting<div className="champ-meta">Show ranks and recent form in champion select and loading. Ctrl + Shift + L toggles this lobby.</div></div>
+          <div>Lobby scouting<div className="champ-meta">Floating rank panel in champ select and loading. Ctrl+Shift+L toggles it.</div></div>
           <Switch label="Lobby scouting" on={next.showScoutPanel !== false} onToggle={()=>persist({showScoutPanel:next.showScoutPanel===false})}/>
         </div>
         <div className="setting-row">

@@ -11,7 +11,7 @@ const {
   readSummonerByRiotId,
   lcuRequest,
 } = require("./lcu");
-const { interpretLiveData, trustLiveClientForPhase } = require("../shared/liveClient");
+const { interpretLiveData, trustLiveClientForPhase, shouldFetchLiveClient } = require("../shared/liveClient");
 const {
   interpretRoster,
   interpretChampSelectRoster,
@@ -34,6 +34,8 @@ const {
   isFreshChampSelectFetch,
   champSelectLobbyKey,
   champSelectLobbyChanged,
+  champSelectSessionActive,
+  reconcileGameflowSession,
 } = require("../shared/champSelectSync");
 const { ROLE_TO_OPGG } = require("../shared/buildParser");
 const { loadExternalBuild, loadLookups, championFromNumeric, championFromId } = require("./externalBuilds");
@@ -528,6 +530,28 @@ function createLiveMatch(options = {}) {
 
   function rebuildRosterFromCache() {
     rememberSessionIdentities(lastSession);
+    if (
+      champSelectSessionActive(lastSelectSession) &&
+      !(lastLive && lastLive.inGame && trustLiveClientForPhase(lastSession, lastLive))
+    ) {
+      const champByNumeric = { ...(lastLookups.champsByNumeric || {}) };
+      for (const player of [...(lastSelectSession.myTeam || []), ...(lastSelectSession.theirTeam || [])]) {
+        const numericId =
+          playerChampionNumericId(player, lastSelectSession) ||
+          Number(player && (player.championId || player.championPickIntent)) ||
+          0;
+        if (numericId && !champByNumeric[numericId]) champByNumeric[numericId] = resolveChampion(numericId);
+      }
+      return interpretChampSelectRoster(lastSelectSession, {
+        region,
+        patch: options.patch || "26.24",
+        ranksByPuuid,
+        champByNumeric,
+        gameModeLabel: modeInfo.label,
+        gameModeRaw: modeInfo.gameMode,
+        puuidByIdentity,
+      });
+    }
     if (lastLive && lastLive.inGame && lastLivePayload && trustLiveClientForPhase(lastSession, lastLive)) {
       const roster = interpretRoster(lastLivePayload, {
         region,
@@ -948,16 +972,10 @@ function createLiveMatch(options = {}) {
   }
 
   async function poll() {
-    let payload = null;
-    try {
-      payload = await withTimeout(Promise.resolve().then(() => fetchLive()), 1200, "Live client timed out");
-    } catch (_error) {
-      payload = null;
-    }
-
     let auth = null;
-    let session = lastSession;
+    let session = null;
     let selectSession = lastSelectSession;
+    let gameflowFresh = false;
     try {
       auth = await withTimeout(Promise.resolve().then(() => findAuth()), 2000, "League client lookup timed out");
     } catch (_error) {
@@ -974,25 +992,43 @@ function createLiveMatch(options = {}) {
       }
       try {
         session = await withTimeout(Promise.resolve().then(() => getGameflow(auth)), 1800, "Gameflow timed out");
+        gameflowFresh = true;
       } catch (_error) {
-        session = lastSession;
+        session = null;
+        gameflowFresh = false;
       }
-      if (session && session.phase === "ChampSelect") {
-        selectSession = applyChampSelectResult(await readChampSelectSession(auth));
-      } else if (
-        payload ||
-        (session && (session.phase === "InProgress" || session.phase === "GameStart" || session.phase === "Reconnect"))
-      ) {
-        selectSession = lastSelectSession;
-      }
+      selectSession = applyChampSelectResult(await readChampSelectSession(auth));
     } else {
       session = null;
       selectSession = null;
     }
 
+    const provisionalSession = reconcileGameflowSession({
+      gameflow: session,
+      gameflowFresh,
+      champSelect: selectSession,
+      liveTrusted: false,
+      previous: lastSession,
+    });
+    let payload = null;
+    if (shouldFetchLiveClient(provisionalSession, selectSession)) {
+      try {
+        payload = await withTimeout(Promise.resolve().then(() => fetchLive()), 1200, "Live client timed out");
+      } catch (_error) {
+        payload = null;
+      }
+    }
+
     const liveParsed = payload ? interpretLiveData(payload) : { inGame: false, isMayhem: false, items: [], abilities: {} };
-    const liveTrusted = trustLiveClientForPhase(session, liveParsed);
+    const liveTrusted = trustLiveClientForPhase(provisionalSession, liveParsed);
     const live = liveTrusted ? liveParsed : { ...liveParsed, inGame: false };
+    session = reconcileGameflowSession({
+      gameflow: session,
+      gameflowFresh,
+      champSelect: selectSession,
+      liveTrusted,
+      previous: lastSession,
+    });
     const previousPhase = lastSession && lastSession.phase;
     const nextPhase = session && session.phase;
     if (

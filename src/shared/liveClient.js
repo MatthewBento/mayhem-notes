@@ -110,6 +110,25 @@ function trustLiveClientForPhase(session, live) {
   return false;
 }
 
+/** Skip port 2999 while champ select is open unless gameflow already moved in-game. */
+function shouldFetchLiveClient(session, champSelect) {
+  const phase = session && session.phase;
+  if (phase && STALE_LIVE_CLIENT_PHASES.has(phase)) return false;
+  const champActive =
+    champSelect &&
+    Array.isArray(champSelect.myTeam) &&
+    champSelect.myTeam.length > 0;
+  if (
+    champActive &&
+    phase !== "InProgress" &&
+    phase !== "GameStart" &&
+    phase !== "Reconnect"
+  ) {
+    return false;
+  }
+  return true;
+}
+
 module.exports = {
   MAYHEM_MODE,
   interpretLiveData,
@@ -117,4 +136,5 @@ module.exports = {
   STALE_LIVE_CLIENT_PHASES,
   ACTIVE_LIVE_CLIENT_PHASES,
   trustLiveClientForPhase,
+  shouldFetchLiveClient,
 };

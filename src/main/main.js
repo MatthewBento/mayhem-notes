@@ -1251,7 +1251,7 @@ function applySimDesktop() {
     buildMode = "augment";
     selectedAugment = "Mystic Punch";
   } else if (mode === "overlay") {
-    desktopTab = "overlay";
+    desktopTab = "live";
     loadFixture("singed");
     loadDesktopLiveFixture();
   } else if (mode === "settings") {
@@ -1693,7 +1693,8 @@ function registerIpc() {
     }
   });
   ipcMain.on("desktop-tab", (_event, tab) => {
-    if (tab === "live" || tab === "builds" || tab === "overlay" || tab === "settings" || tab === "history") desktopTab = tab;
+    const nextTab = tab === "overlay" ? "live" : tab;
+    if (nextTab === "live" || nextTab === "builds" || nextTab === "settings" || nextTab === "history") desktopTab = nextTab;
   });
   ipcMain.handle("local-report",localReport);
   ipcMain.handle("save-settings", (_event, patch) => {
@@ -1921,7 +1922,7 @@ async function boot() {
       scoutMuted = !scoutMuted;
       if (scoutMuted) scoutWindow.close();
     });
-    globalShortcut.register("CommandOrControl+Shift+M", () => createDesktop(true, "overlay"));
+    globalShortcut.register("CommandOrControl+Shift+M", () => createDesktop(true, "live"));
     await refreshLive();
     pollTimer = setInterval(refreshLive, POLL_MS);
     scheduleOcr();
