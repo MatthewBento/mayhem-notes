@@ -1,5 +1,9 @@
 # Mayhem Notes changelog
 
+## 0.6.5
+
+- Fix Live Game lobby mismatch during champ select — ignore stale Riot Live Client Data (port 2999) during pre-game LCU phases and reset cached champ-select rosters/ranks/scout history on dodge or new lobby ([#28](https://github.com/MatthewBento/mayhem-notes/pull/28)).
+
 ## 0.6.4
 
 - Add local per-champion, per-mode personal notes in desktop champ select, shown beside the guide ([#26](https://github.com/MatthewBento/mayhem-notes/pull/26)).
