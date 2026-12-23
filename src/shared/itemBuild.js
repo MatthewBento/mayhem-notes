@@ -61,9 +61,25 @@ function slugify(value) {
     .slice(0, 48) || "build";
 }
 
-function itemSetTitle(buildName) {
-  const name = String(buildName || "Standard").replace(/\s+/g, " ").trim() || "Standard";
-  return `Mayhem Notes: ${name}`;
+function compactBuildName(buildName, champion) {
+  let name = String(buildName || "Standard").replace(/\s+/g, " ").trim() || "Standard";
+  name = name.replace(/^Mayhem Notes:\s*/i, "").replace(/^MN:\s*/i, "").trim();
+  name = name
+    .replace(/\s*[·•|]\s*(ARAM(?::?\s*Mayhem)?|Summoner's Rift|Custom(?:\s+\S+)*)\s*$/i, "")
+    .replace(/\s+(ARAM(?::?\s*Mayhem)?|Summoner's Rift)\s*$/i, "")
+    .trim();
+  const champ = String(champion || "").trim();
+  if (champ) {
+    const lower = name.toLowerCase();
+    const champLower = champ.toLowerCase();
+    if (lower.endsWith(" " + champLower)) name = name.slice(0, -(champ.length + 1)).trim();
+    else if (lower.endsWith(champLower) && name.length > champ.length) name = name.slice(0, -champ.length).trim();
+  }
+  return name || "Standard";
+}
+
+function itemSetTitle(buildName, champion) {
+  return `MN: ${compactBuildName(buildName, champion)}`;
 }
 
 function shortFunBuildName(title, champion) {
@@ -199,6 +215,7 @@ const itemBuildExports = {
   uniqueStarterItems,
   uniqueStarterIds,
   slugify,
+  compactBuildName,
   itemSetTitle,
   shortFunBuildName,
   assembleFinalBuild,

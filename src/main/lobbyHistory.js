@@ -3,19 +3,39 @@
 const { parseLcuMatchHistory, parseNormalizedHistory, HISTORY_LIMIT } = require("../shared/matchHistory");
 
 const CACHE_TTL_MS = 8 * 60 * 1000;
+const FAIL_TTL_MS = 20 * 1000;
 const MAX_CONCURRENCY = 3;
+const REQUEST_TIMEOUT_MS = 2600;
+
+function withTimeout(promise, ms, message) {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(message || "League client timed out");
+      error.timedOut = true;
+      reject(error);
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
 
 function createLobbyHistory(options = {}) {
   const cache = new Map();
   const inflight = new Map();
   const ttl = Number(options.ttlMs) > 0 ? Number(options.ttlMs) : CACHE_TTL_MS;
+  const failTtl = Number(options.failTtlMs) > 0 ? Number(options.failTtlMs) : FAIL_TTL_MS;
   const concurrency = Number(options.concurrency) > 0 ? Number(options.concurrency) : MAX_CONCURRENCY;
+  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : REQUEST_TIMEOUT_MS;
   const now = typeof options.now === "function" ? options.now : () => Date.now();
 
   function cached(puuid) {
     const row = cache.get(puuid);
     if (!row) return null;
-    if (now() - row.fetchedAt > ttl) {
+    const age = now() - row.fetchedAt;
+    const limit = row.value && row.value.status === "unavailable" ? failTtl : ttl;
+    if (age > limit) {
       cache.delete(puuid);
       return null;
     }
@@ -54,7 +74,11 @@ function createLobbyHistory(options = {}) {
           cache.set(puuid, { fetchedAt: now(), value });
           return value;
         }
-        const payload = await options.readMatchHistory(auth, puuid);
+        const payload = await withTimeout(
+          Promise.resolve().then(() => options.readMatchHistory(auth, puuid)),
+          timeoutMs,
+          "History unavailable · client timed out",
+        );
         if (!payload) {
           const value = { status: "unavailable", reason: "History unavailable", matches: [], source: "lcu" };
           cache.set(puuid, { fetchedAt: now(), value });
@@ -71,7 +95,12 @@ function createLobbyHistory(options = {}) {
         return value;
       } catch (error) {
         const statusCode = error && error.statusCode;
-        const reason = statusCode === 429 ? "History unavailable · client busy" : "History unavailable";
+        const timedOut = Boolean(error && error.timedOut) || /timed out/i.test(String(error && error.message));
+        const reason = statusCode === 429
+          ? "History unavailable · client busy"
+          : timedOut
+            ? "History unavailable · client timed out"
+            : "History unavailable";
         const value = { status: "unavailable", reason, matches: [], source: "lcu" };
         cache.set(puuid, { fetchedAt: now(), value });
         return value;
@@ -83,11 +112,18 @@ function createLobbyHistory(options = {}) {
     return job;
   }
 
-  async function refresh(auth, players, champByNumeric) {
+  async function refresh(auth, players, champByNumeric, hooks = {}) {
     const visible = (players || []).filter((player) => player && player.puuid && !player.hidden && !player.anonymous);
     const histories = {};
     await mapPool(visible, async (player) => {
       histories[player.puuid] = await loadOne(auth, player, champByNumeric);
+      if (typeof hooks.onPlayer === "function") {
+        try {
+          hooks.onPlayer(player.puuid, histories[player.puuid]);
+        } catch (_error) {
+          /* renderer updates must not break scouting */
+        }
+      }
     });
     return histories;
   }
@@ -112,11 +148,32 @@ function createLobbyHistory(options = {}) {
     return out;
   }
 
-  return { refresh, seed, snapshot, cached, CACHE_TTL_MS: ttl, MAX_CONCURRENCY: concurrency };
+  function pendingPuuids() {
+    return new Set(inflight.keys());
+  }
+
+  function isFetching(puuid) {
+    return Boolean(puuid && inflight.has(puuid));
+  }
+
+  return {
+    refresh,
+    seed,
+    snapshot,
+    cached,
+    pendingPuuids,
+    isFetching,
+    CACHE_TTL_MS: ttl,
+    MAX_CONCURRENCY: concurrency,
+    REQUEST_TIMEOUT_MS: timeoutMs,
+  };
 }
 
 module.exports = {
   CACHE_TTL_MS,
+  FAIL_TTL_MS,
   MAX_CONCURRENCY,
+  REQUEST_TIMEOUT_MS,
+  withTimeout,
   createLobbyHistory,
 };

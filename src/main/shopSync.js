@@ -30,7 +30,7 @@ function itemSetFromChoice(choice, champId, map, mode) {
     champId,
     buildSlug: choice.slug || slugify(choice.name || "Standard"),
     buildName: choice.name || "Standard",
-    title: itemSetTitle(choice.shopName || choice.name || "Standard"),
+    title: itemSetTitle(choice.shopName || choice.name || "Standard", choice.champion || choice.championName),
     map,
     items,
   });
@@ -63,7 +63,7 @@ function createShopSync() {
       const result = await addItemSet(request, { userDataDir, itemSets });
       if (!result.ok) throw new Error(result.message);
       retryAt = Infinity;
-      status = "Saved for " + (build.championName || build.championId) + " · Shop → Item Sets → Mayhem Notes";
+      status = "Saved for " + (build.championName || build.championId) + " · Shop → Item Sets → MN:";
     } catch (error) {
       retryAt = Date.now() + 15000;
       status = "Item sets unconfirmed · Retrying in 15s. " + error.message;

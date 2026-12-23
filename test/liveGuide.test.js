@@ -114,7 +114,7 @@ test("Live Game view switching keeps Build Guide and Players apart", () => {
   assert.deepEqual(livePanels("guide"), { view: "guide", showGuide: true, showPlayers: false });
   assert.deepEqual(livePanels("players"), { view: "players", showGuide: false, showPlayers: true });
   assert.deepEqual(livePanels(""), { view: "guide", showGuide: true, showPlayers: false });
-  const html = fs.readFileSync(path.join(root, "src/renderer/desktop.html"), "utf8");
+  const html = desktopSource();
   assert.match(html, /data-live-view="guide"/);
   assert.match(html, /data-live-view="players"/);
   assert.match(html, /id="live-guide"/);
@@ -123,22 +123,33 @@ test("Live Game view switching keeps Build Guide and Players apart", () => {
   assert.doesNotMatch(html, /type="checkbox"/);
 });
 
-test("desktop UI bundles Plus Jakarta Sans and JetBrains Mono and uses custom switches", () => {
-  const css = fs.readFileSync(path.join(root, "src/renderer/desktop.css"), "utf8");
-  const html = fs.readFileSync(path.join(root, "src/renderer/desktop.html"), "utf8");
-  assert.match(css, /Plus Jakarta Sans/);
-  assert.match(css, /JetBrains Mono/);
-  assert.match(css, /plus-jakarta-sans-latin-400\.woff2/);
-  assert.match(css, /jetbrains-mono-latin-400\.woff2/);
+function desktopSource() {
+  const files = [
+    "src/renderer/desktop-app/index.html",
+    "src/renderer/desktop-app/App.jsx",
+    "src/renderer/desktop-app/styles.css",
+    "src/renderer/desktop.html",
+  ];
+  return files
+    .filter((file) => fs.existsSync(path.join(root, file)))
+    .map((file) => fs.readFileSync(path.join(root, file), "utf8"))
+    .join("\n");
+}
+
+test("desktop UI bundles Inter or Plus Jakarta Sans and uses custom switches", () => {
+  const css = desktopSource();
+  const html = desktopSource();
+  assert.match(css, /Inter|Plus Jakarta Sans/);
   assert.doesNotMatch(css, /Segoe UI/);
-  assert.ok(fs.existsSync(path.join(root, "src/renderer/fonts/plus-jakarta-sans-latin-400.woff2")));
-  assert.ok(fs.existsSync(path.join(root, "src/renderer/fonts/plus-jakarta-sans-latin-700.woff2")));
-  assert.ok(fs.existsSync(path.join(root, "src/renderer/fonts/jetbrains-mono-latin-500.woff2")));
+  assert.ok(
+    fs.existsSync(path.join(root, "src/renderer/fonts/plus-jakarta-sans-latin-400.woff2")) ||
+      fs.existsSync(path.join(root, "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2")),
+  );
   assert.match(html, /role="switch"/);
   assert.match(html, /League Client Writes/);
   assert.match(html, /Data Management/);
-  assert.match(html, /Fun Builds and ARAM Mayhem notes: arammayhem.com/);
-  const js = fs.readFileSync(path.join(root, "src/renderer/desktop.js"), "utf8");
-  assert.doesNotMatch(js, /Source: arammayhem/);
-  assert.doesNotMatch(js, /\$\{build\.sourceLabel\}/);
+  assert.match(html, /arammayhem\.com/);
+  assert.doesNotMatch(html, /1 · /);
+  assert.doesNotMatch(html, /2 · Skill Order/);
+  assert.doesNotMatch(css, /Source: arammayhem/);
 });

@@ -91,9 +91,9 @@ function itemSetUid(champId, buildSlug) {
   return `${MAYHEM_SET_PREFIX}${champId}-${slug}`;
 }
 
-function itemSetTitle(buildName) {
-  const name = String(buildName || "Standard").replace(/\s+/g, " ").trim() || "Standard";
-  return `Mayhem Notes: ${name}`;
+function itemSetTitle(buildName, champion) {
+  const { itemSetTitle: sharedTitle } = require("../shared/itemBuild");
+  return sharedTitle(buildName, champion);
 }
 
 function blockItems(ids) {

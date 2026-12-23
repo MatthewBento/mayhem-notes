@@ -6,8 +6,9 @@
   "description": "Personal ARAM Mayhem overlay. Notes above the three augment cards, from published data.",
   "main": "src/main/main.js",
   "scripts": {
-    "prestart": "node scripts/window-helper.js",
-    "predist:win": "node scripts/window-helper.js",
+    "build:desktop": "vite build",
+    "prestart": "node scripts/window-helper.js && npm run build:desktop",
+    "predist:win": "node scripts/window-helper.js && npm run build:desktop",
     "start": "electron .",
     "sim": "electron . --sim jinx",
     "sim:desktop": "electron . --sim-desktop live",
@@ -20,8 +21,16 @@
     "tesseract.js": "^5.1.1"
   },
   "devDependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.4.0",
     "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.5"
   },
   "build": {
     "appId": "com.mayhemnotes.app",
@@ -36,9 +45,14 @@
       "fixtures/**/*",
       "package.json"
     ],
-    "asarUnpack": ["node_modules/**/*"],
+    "asarUnpack": [
+      "node_modules/**/*"
+    ],
     "extraResources": [
-      { "from": "build/GameWindow.exe", "to": "GameWindow.exe" },
+      {
+        "from": "build/GameWindow.exe",
+        "to": "GameWindow.exe"
+      },
       {
         "from": "bundled/tessdata",
         "to": "tessdata"
@@ -46,8 +60,18 @@
     ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "signAndEditExecutable": false
     },
