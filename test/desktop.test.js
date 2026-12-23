@@ -318,3 +318,29 @@ test("periodic roster updates do not reset tab, build mode, or selection", () =>
   assert.equal(early.tab, "live");
   assert.ok(early.funBuilds);
 });
+
+test("periodic live updates keep the Players/Build toggle the user chose", () => {
+  const boot = bootDesktopPayload({
+    tab: "live",
+    patch: "26.24",
+    roster: { inGame: true, timer: "07:42" },
+    liveView: "guide",
+  });
+  let ui = applyDesktopPayload(createUiState(), boot);
+  assert.equal(ui.liveView, "guide");
+
+  ui.liveView = "players";
+  ui = applyDesktopPayload(ui, liveDesktopPayload({
+    patch: "26.24",
+    roster: { inGame: true, timer: "07:45" },
+  }));
+  assert.equal(ui.liveView, "players");
+  assert.equal(ui.roster.timer, "07:45");
+
+  ui = applyDesktopPayload(ui, liveDesktopPayload({
+    patch: "26.24",
+    roster: { inGame: true, timer: "07:48" },
+  }));
+  assert.equal(ui.liveView, "players");
+  assert.equal(ui.roster.timer, "07:48");
+});
