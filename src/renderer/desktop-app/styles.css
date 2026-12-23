@@ -145,6 +145,17 @@ button, input { font: inherit; }
   background: #0b0d11;
 }
 
+.main-fill {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.main-fill > .waiting {
+  flex: 1;
+}
+
 .live-hero {
   position: relative;
   display: flex;
@@ -457,6 +468,230 @@ button, input { font: inherit; }
 }
 .bench-tier.missing { color: #6d7684; }
 .list-row.active { background: rgba(229, 184, 88, 0.08); border-radius: 10px; }
+
+.fun-builds-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 16px;
+}
+
+.fun-builds-head h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.fun-builds-toolbar {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0 14px;
+}
+
+.fun-builds-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.fun-builds-search svg {
+  position: absolute;
+  left: 10px;
+  top: 11px;
+  color: #6d7684;
+  pointer-events: none;
+}
+
+.fun-builds-search .search {
+  padding-left: 32px;
+}
+
+.fun-builds-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 268px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.fun-builds-list,
+.fun-builds-detail {
+  min-height: 0;
+  overflow: auto;
+  background: #12151c;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+}
+
+.fun-builds-list {
+  padding: 8px;
+}
+
+.fun-builds-detail {
+  padding: 16px 16px 18px;
+}
+
+.fun-builds-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.fun-builds-row:hover { background: rgba(255, 255, 255, 0.04); }
+
+.fun-builds-row .portrait,
+.fun-builds-row .portrait-fallback {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.fun-builds-row-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fun-builds-row-count {
+  color: #9aa3b2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fun-builds-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.fun-builds-detail-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.fun-builds-detail-head .portrait,
+.fun-builds-detail-head .portrait-fallback {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.fun-builds-empty {
+  margin: 12px 8px;
+}
+
+.fun-build-card {
+  padding: 16px 0 18px;
+  border-top: 1px solid var(--color-line);
+}
+
+.fun-build-card:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.fun-build-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fun-build-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fun-build-heading h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.fun-build-tag {
+  color: #9aa3b2;
+  font-size: 12px;
+}
+
+.fun-build-tier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid rgba(229, 184, 88, 0.55);
+  border-radius: 6px;
+  color: #e5b858;
+  background: rgba(229, 184, 88, 0.08);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.fun-build-why {
+  margin: 10px 0 0;
+  color: #c5ced8;
+  line-height: 1.55;
+  max-width: 72ch;
+}
+
+.fun-build-section .section-label {
+  margin-top: 16px;
+}
+
+.fun-augment-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fun-augment-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: #171b24;
+  color: #eef2f6;
+}
+
+.fun-augment-tile img,
+.fun-augment-tile .portrait-fallback {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.fun-augment-tile span {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.fun-build-status {
+  margin-top: 10px;
+}
 
 .switch {
   width: 40px;
