@@ -47,6 +47,11 @@ const {
 } = require("../shared/funBuilds");
 const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
 const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shared/settings");
+const { importPlan, combineImportResults, importFailureMessage } = require("../shared/runeImport");
+const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
+const { createUpdater } = require("./updater");
+const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
+const { enemyCounterTips } = require("../shared/enemyCounters");
 const { findClientAuth, lcuRequest } = require("./lcu");
 const { applyRunes, applySpells, addItemSet, removeMayhemItemSets, buildItemSet, itemSetTitle } = require("./lcuWriter");
 const { championFromId, loadLookups } = require("./externalBuilds");
@@ -133,6 +138,11 @@ const session = {
 };
 
 let settings = normalizeSettings(DEFAULT_SETTINGS);
+let updater = null;
+let matchRecorder = null;
+let updateState = null;
+let wasInGame = false;
+let lastGameId = "";
 
 function argValue(flag) {
   const index = process.argv.indexOf(flag);
@@ -505,6 +515,13 @@ function desktopPayload(kind) {
       champSelect,
       benchOptions,
       mode,
+      update: updateState,
+      matchHistory: matchRecorder ? matchRecorder.list() : [],
+      synergy: synergyPayload(),
+      takenAugments: takenCards(),
+      appVersion: app.getVersion(),
+      importPlan: currentImportPlan(),
+      counterTips: enemyCounterTips(roster, { items: live?.items }),
     });
   }
   return liveDesktopPayload({
@@ -518,6 +535,36 @@ function desktopPayload(kind) {
     champSelect,
     benchOptions,
     mode,
+    update: updateState,
+    matchHistory: matchRecorder ? matchRecorder.list() : [],
+    synergy: synergyPayload(),
+    takenAugments: takenCards(),
+    appVersion: app.getVersion(),
+    importPlan: currentImportPlan(),
+    counterTips: enemyCounterTips(roster, { items: live?.items }),
+  });
+}
+
+function currentImportPlan() {
+  return importPlan(visibleChampionBuild(), desktopMode(), champSelect || (roster && roster.champSelect ? { locked: false } : null));
+}
+
+function synergyPayload() {
+  const mode = desktopMode();
+  const mayhem = Boolean((mode && mode.isMayhem) || live.isMayhem);
+  if (!mayhem) return null;
+  const who = liveChampionIdentity();
+  return synergyCallouts({
+    taken: takenCards(),
+    combos: (stats && stats.combos) || [],
+    funIndex,
+    catalogById: (stats && stats.catalog && stats.catalog.byId) || {},
+    championId: who.championId,
+    championName: who.championName,
+    offer: (session.offerIds || []).filter(Boolean).map((augmentId) => ({
+      augmentId,
+      name: (stats.catalog.byId[augmentId] && stats.catalog.byId[augmentId].name) || augmentId,
+    })),
   });
 }
 
@@ -776,6 +823,28 @@ async function pollLive() {
       champSelect = next.champSelect || null;
       benchOptions = next.benchOptions || [];
       if (liveMatch.currentRoster) roster = liveMatch.currentRoster() || roster;
+      lastGameId = next.gameId || lastGameId;
+      if (matchRecorder && liveNext.inGame) {
+        const fromLive = readLiveAugments(liveNext, stats.catalog.list);
+        for (const augmentId of fromLive) {
+          if (!session.taken.includes(augmentId)) session.taken.push(augmentId);
+        }
+        matchRecorder.remember({
+          live: liveNext,
+          build: championBuild,
+          taken: takenCards(),
+          gameMode: (next.mode && next.mode.label) || liveNext.gameMode,
+          gameId: next.gameId,
+        });
+      }
+      if (wasInGame && !liveNext.inGame && matchRecorder) {
+        const auth = clientConnected ? await findClientAuth() : null;
+        await matchRecorder.finish({
+          gameId: lastGameId,
+          readEndOfGame: auth ? () => readEndOfGameWin((method, apiPath) => lcuRequest(auth, method, apiPath)) : null,
+        });
+      }
+      wasInGame = Boolean(liveNext.inGame);
       if (newGame || newChampion || champSelectSwap) resetGame(liveNext.championName);
       if (!liveNext.isMayhem) resetOffer();
       const mayhemChamp = currentChampionId();
@@ -799,6 +868,10 @@ async function pollLive() {
         roster = liveMatch.currentRoster() || roster;
       }
     } else {
+      if (wasInGame && matchRecorder) {
+        await matchRecorder.finish({ gameId: lastGameId });
+        wasInGame = false;
+      }
       if (live.inGame) resetGame("");
       live = { inGame: false, isMayhem: false, items: [], abilities: {} };
       roster = {
@@ -918,6 +991,28 @@ async function applyCurrentSpells() {
     { spell1Id: championBuild.spells[0].id, spell2Id: championBuild.spells[1].id },
     { locked: Boolean(champSelect && champSelect.locked) },
   );
+}
+
+async function importCurrentLoadout() {
+  const plan = importPlan(championBuild, desktopMode(), champSelect || (roster && roster.champSelect ? champSelect || { locked: false } : null));
+  if (!plan.ok) return { ok: false, message: plan.message };
+  if (simDesktop) {
+    return {
+      ok: true,
+      message: plan.hasSpells
+        ? "Runes are on your Mayhem Notes page. Summoner spells are set."
+        : "Runes are on your Mayhem Notes page.",
+    };
+  }
+  let runeResult = null;
+  let spellResult = null;
+  try {
+    if (plan.hasRunes) runeResult = await applyCurrentRunes();
+    if (plan.hasSpells) spellResult = await applyCurrentSpells();
+  } catch (error) {
+    return { ok: false, message: importFailureMessage(error) };
+  }
+  return combineImportResults(runeResult, spellResult, plan);
 }
 
 async function addCurrentItemSet(payload) {
@@ -1059,6 +1154,86 @@ function applySimDesktop() {
     desktopTab = "settings";
     loadDesktopLiveFixture();
     clientConnected = true;
+  } else if (mode === "update") {
+    desktopTab = "settings";
+    loadDesktopLiveFixture();
+    clientConnected = true;
+    updateState = {
+      kind: "setup",
+      currentVersion: app.getVersion(),
+      available: true,
+      checking: false,
+      status: "available",
+      latestVersion: "0.4.8",
+      message: "Mayhem Notes 0.4.8 is out.",
+      downloadUrl: "https://github.com/MatthewBento/mayhem-notes/releases",
+      pageUrl: "https://github.com/MatthewBento/mayhem-notes/releases",
+    };
+  } else if (mode === "import" || mode === "champ-import") {
+    desktopTab = "live";
+    liveView = "guide";
+    loadSrChampSelectFixture();
+  } else if (mode === "synergy") {
+    desktopTab = "live";
+    liveView = "guide";
+    loadDesktopLiveFixture();
+    session.taken = ["ethereal_weapon"];
+    session.offerIds = ["tap_dancer", "mystic_punch", "earthwake"];
+    live.isMayhem = true;
+    roster.gameMode = "ARAM Mayhem";
+  } else if (mode === "counters") {
+    desktopTab = "live";
+    liveView = "guide";
+    loadDesktopLiveFixture();
+  } else if (mode === "history") {
+    desktopTab = "history";
+    loadDesktopLiveFixture();
+    if (matchRecorder) {
+      matchRecorder.seed([
+        {
+          id: "sim-1",
+          endedAt: Date.now() - 3600000,
+          championId: "Singed",
+          championName: "Singed",
+          gameMode: "ARAM Mayhem",
+          win: true,
+          kills: 8,
+          deaths: 3,
+          assists: 14,
+          items: [{ id: 3153, name: "Blade of The Ruined King" }, { id: 3071, name: "Black Cleaver" }],
+          augments: [{ augmentId: "ethereal_weapon", name: "Ethereal Weapon" }, { augmentId: "tap_dancer", name: "Tap Dancer" }],
+          funBuildName: "On-Hit Poison",
+        },
+        {
+          id: "sim-2",
+          endedAt: Date.now() - 7200000,
+          championId: "Jinx",
+          championName: "Jinx",
+          gameMode: "ARAM",
+          win: false,
+          kills: 4,
+          deaths: 9,
+          assists: 11,
+          items: [{ id: 3031, name: "Infinity Edge" }],
+          augments: [],
+          funBuildName: "",
+        },
+        {
+          id: "sim-3",
+          endedAt: Date.now() - 10800000,
+          championId: "Ahri",
+          championName: "Ahri",
+          gameMode: "Summoner's Rift",
+          win: true,
+          kills: 11,
+          deaths: 2,
+          assists: 7,
+          items: [{ id: 3089, name: "Rabadon's Deathcap" }],
+          augments: [],
+          funBuildName: "",
+        },
+      ]);
+    }
   } else if (mode === "roster") {
     desktopTab = "live";
     liveView = "guide";
@@ -1304,6 +1479,26 @@ function loadChampSelectFixture() {
   championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-build.json"), "utf8"));
   championBuild.championName = "Ahri";
   championBuild.championId = "Ahri";
+  champSelect = { championNumericId: 103, locked: false };
+  clientConnected = true;
+}
+
+function loadSrChampSelectFixture() {
+  loadChampSelectFixture();
+  const build = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-yi-build.json"), "utf8"));
+  championBuild = {
+    ...build,
+    ok: true,
+    mode: "sr",
+    championId: "MasterYi",
+    championName: "Master Yi",
+    allowRunes: Boolean(build.runes),
+    allowSpells: Boolean(build.spells && build.spells.length === 2),
+  };
+  live.championName = "Master Yi";
+  roster.champSelect = true;
+  roster.gameMode = "Summoner's Rift";
+  champSelect = { championNumericId: 11, locked: false };
   clientConnected = true;
 }
 
@@ -1389,7 +1584,7 @@ function registerIpc() {
     }
   });
   ipcMain.on("desktop-tab", (_event, tab) => {
-    if (tab === "live" || tab === "builds" || tab === "overlay" || tab === "settings") desktopTab = tab;
+    if (tab === "live" || tab === "builds" || tab === "overlay" || tab === "settings" || tab === "history") desktopTab = tab;
   });
   ipcMain.handle("save-settings", (_event, patch) => {
     const next = { ...settings, ...(patch || {}), nudge: settings.nudge };
@@ -1401,6 +1596,30 @@ function registerIpc() {
   });
   ipcMain.handle("apply-runes", async () => applyCurrentRunes());
   ipcMain.handle("apply-spells", async () => applyCurrentSpells());
+  ipcMain.handle("import-loadout", async () => importCurrentLoadout());
+  ipcMain.handle("check-updates", async () => {
+    if (!updater) return updateState;
+    updateState = await updater.check();
+    sendState();
+    return updateState;
+  });
+  ipcMain.handle("install-update", async () => {
+    if (!updater) return updateState;
+    updateState = await updater.downloadAndInstall();
+    sendState();
+    return updateState;
+  });
+  ipcMain.handle("toggle-taken", (_event, name) => {
+    const match = resolveTyped(name);
+    if (!match) return viewState();
+    if (session.taken.includes(match.augmentId)) {
+      session.taken = session.taken.filter((id) => id !== match.augmentId);
+    } else {
+      session.taken.push(match.augmentId);
+    }
+    sendState();
+    return viewState();
+  });
   ipcMain.handle("add-item-set", async (_event, payload) => addCurrentItemSet(payload || {}));
   ipcMain.handle("select-build", async (_event, payload) => {
     const selected = liveMatch && typeof liveMatch.selectBuild === "function"
@@ -1519,6 +1738,16 @@ async function boot() {
   if (simName) loadFixture(simName);
   if (simLevelup) loadLevelupFixture();
   loadFunIndex();
+  matchRecorder = createMatchRecorder({ userDataDir: app.getPath("userData") });
+  updater = createUpdater({
+    currentVersion: app.getVersion(),
+    userDataDir: app.getPath("userData"),
+    onChange: (next) => {
+      updateState = next;
+      sendState();
+    },
+  });
+  updateState = updater.snapshot();
   liveMatch = createLiveMatch({
     patch: (stats && stats.statsPatch) || "26.24",
     catalog: { champions: stats.champions || [] },
@@ -1551,6 +1780,12 @@ async function boot() {
     await refreshLive();
     pollTimer = setInterval(refreshLive, POLL_MS);
     scheduleOcr();
+    if (!simDesktop) {
+      updater.check().then((next) => {
+        updateState = next;
+        sendState();
+      }).catch(() => {});
+    }
     setInterval(() => {
       loadStats(app.getPath("userData"))
         .then((next) => {

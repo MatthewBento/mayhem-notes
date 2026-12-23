@@ -714,6 +714,39 @@ button, input { font: inherit; }
 }
 .switch.on .switch-knob { left: 21px; }
 
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 24px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(229, 184, 88, 0.28);
+  border-radius: 12px;
+  background: rgba(229, 184, 88, 0.06);
+}
+.update-title { font-weight: 600; }
+.counter-tip { margin: 8px 0 0; color: #d5dbe3; line-height: 1.45; }
+.synergy-list { margin-top: 8px; }
+.taken-add { margin-top: 10px; }
+.augment-pill.taken { cursor: pointer; }
+.history-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-line);
+}
+.history-row:first-child { border-top: 0; }
+.history-row .portrait, .history-row .portrait-fallback { width: 36px; height: 36px; border-radius: 10px; }
+.history-title { font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.history-result { color: #9aa3b2; font-weight: 600; font-size: 12px; }
+.history-result.win { color: #e5b858; }
+.history-result.loss { color: #c5ced8; }
+.history-items { display: flex; gap: 4px; }
+.history-items img, .history-items .portrait-fallback { width: 22px; height: 22px; border-radius: 6px; }
+
 .setting-row {
   display: flex;
   align-items: center;

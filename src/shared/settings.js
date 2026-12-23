@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = {
   autoImportRunes: false,
   autoImportSpells: false,
   autoAddItemSets: false,
+  autoImportLoadout: false,
 };
 
 function asBool(value) {
@@ -32,9 +33,10 @@ function normalizeSettings(saved) {
     autoHud: source.autoHud !== false,
     hudScale: Number.isFinite(scale) ? Math.min(150, Math.max(40, Math.round(scale))) : 100,
     showSkillLevelUp: source.showSkillLevelUp !== false,
-    autoImportRunes: asBool(source.autoImportRunes),
-    autoImportSpells: asBool(source.autoImportSpells),
+    autoImportRunes: asBool(source.autoImportRunes) || asBool(source.autoImportLoadout),
+    autoImportSpells: asBool(source.autoImportSpells) || asBool(source.autoImportLoadout),
     autoAddItemSets: asBool(source.autoAddItemSets),
+    autoImportLoadout: asBool(source.autoImportLoadout) || (asBool(source.autoImportRunes) && asBool(source.autoImportSpells)),
   };
 }
 
@@ -44,6 +46,7 @@ function publicSettings(settings) {
     autoImportRunes: next.autoImportRunes,
     autoImportSpells: next.autoImportSpells,
     autoAddItemSets: next.autoAddItemSets,
+    autoImportLoadout: next.autoImportLoadout,
     showSkillLevelUp: next.showSkillLevelUp,
     autoHud: next.autoHud,
     hudScale: next.hudScale,

@@ -14,6 +14,14 @@
 - Champ select hides the Enemy Team panel until enemy players are actually revealed.
 - Off-champion warnings use spoken wording and stay off in ARAM and ARAM Mayhem.
 
+## 0.4.7
+
+- Checks GitHub Releases on launch and from Settings, then shows a quiet update banner. Setup builds can download and install; Portable builds download the new file and open it.
+- Champ select has a one-click Import runes & spells action for the current champion and mode, plus an optional auto-import toggle. League refusals show inline, including a full rune page list or a locked spell phase.
+- During ARAM Mayhem, mark the augments you already took to see remaining pairings from published combos and Fun Builds. Nothing here invents rankings or win rates.
+- Finished games save locally with champion, mode, result, KDA, items, and any augments or Fun Build used. Match History shows recent games and which of those actually won.
+- When the enemy team is known, compact callouts flag heavy healing, magic damage, physical damage, tanks, and hard crowd control from champion kits and Data Dragon traits.
+
 ## 0.4.6
 
 - Added 534 six-item options across all 173 champions from arammayhem.com patch 26.24. Refresh from the active champion page and use the bundled snapshot offline. Of these, 442 match a published three-item core. Other purchase orders are estimates.

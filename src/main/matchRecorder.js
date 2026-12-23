@@ -1,0 +1,118 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const { loadLocalHistory, upsertLocalMatch, snapshotFromLive } = require("../shared/localHistory");
+
+function historyFile(userDataDir) {
+  return path.join(userDataDir, "local-matches.json");
+}
+
+function readHistory(userDataDir) {
+  try {
+    return loadLocalHistory(JSON.parse(fs.readFileSync(historyFile(userDataDir), "utf8")));
+  } catch (_error) {
+    return [];
+  }
+}
+
+function writeHistory(userDataDir, matches) {
+  fs.mkdirSync(userDataDir, { recursive: true });
+  const file = historyFile(userDataDir);
+  const temp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, JSON.stringify({ matches: loadLocalHistory(matches) }, null, 2));
+  fs.renameSync(temp, file);
+}
+
+function createMatchRecorder(options = {}) {
+  let lastLive = null;
+  let lastBuild = null;
+  let lastTaken = [];
+  let lastMode = "";
+  let lastGameId = "";
+  let recordedId = "";
+  let matches = options.userDataDir ? readHistory(options.userDataDir) : [];
+
+  function remember(input = {}) {
+    if (input.live && input.live.inGame) {
+      lastLive = input.live;
+      lastBuild = input.build || lastBuild;
+      lastTaken = input.taken || lastTaken;
+      lastMode = input.gameMode || lastMode;
+      lastGameId = input.gameId || lastGameId;
+    }
+  }
+
+  async function finish(input = {}) {
+    if (!lastLive || !lastLive.inGame) return matches;
+    const gameId = String(input.gameId || lastGameId || "");
+    const id = gameId ? `game-${gameId}` : `game-${lastLive.championName}-${Math.round(lastLive.gameTime || 0)}`;
+    if (recordedId === id) return matches;
+    let win = input.win;
+    const readEnd = input.readEndOfGame || options.readEndOfGame;
+    if (win == null && typeof readEnd === "function") {
+      try {
+        win = await readEnd();
+      } catch (_error) {
+        win = null;
+      }
+    }
+    const snapshot = snapshotFromLive({
+      live: lastLive,
+      build: lastBuild,
+      taken: lastTaken,
+      gameMode: lastMode,
+      gameId,
+      win,
+    });
+    if (!snapshot) return matches;
+    snapshot.id = id;
+    matches = upsertLocalMatch(matches, snapshot);
+    recordedId = id;
+    if (options.userDataDir) writeHistory(options.userDataDir, matches);
+    lastLive = null;
+    return matches;
+  }
+
+  function seed(rows) {
+    matches = loadLocalHistory(rows);
+    return matches;
+  }
+
+  return {
+    remember,
+    finish,
+    seed,
+    list: () => matches.slice(),
+    reload: () => {
+      if (options.userDataDir) matches = readHistory(options.userDataDir);
+      return matches.slice();
+    },
+  };
+}
+
+async function readEndOfGameWin(request) {
+  if (typeof request !== "function") return null;
+  try {
+    const block = await request("GET", "/lol-end-of-game/v1/eog-stats-block");
+    if (!block || typeof block !== "object") return null;
+    if (typeof block.localPlayer?.stats?.win === "boolean") return block.localPlayer.stats.win;
+    const players = []
+      .concat(block.teams || [])
+      .flatMap((team) => team.players || []);
+    const local = players.find((player) => player && (player.isLocalPlayer || player.localPlayer));
+    if (local && typeof local.stats?.WIN === "number") return local.stats.WIN > 0;
+    if (typeof block.gameEndedInEarlySurrender === "boolean" && block.gameEndedInEarlySurrender) return null;
+    if (block.localPlayer && typeof block.localPlayer.win === "boolean") return block.localPlayer.win;
+  } catch (_error) {
+    return null;
+  }
+  return null;
+}
+
+module.exports = {
+  createMatchRecorder,
+  readHistory,
+  writeHistory,
+  readEndOfGameWin,
+};

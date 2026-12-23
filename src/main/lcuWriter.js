@@ -51,17 +51,25 @@ async function applyRunes(request, runes, options = {}) {
   const body = pageBody(name, runes);
   const existing = findMayhemPage(pages);
   let pageId = 0;
-  if (existing && existing.id) {
-    await request("PUT", `/lol-perks/v1/pages/${existing.id}`, body);
-    pageId = Number(existing.id);
-  } else if (inventory.canAddCustomPage === true) {
-    const created = await request("POST", "/lol-perks/v1/pages", body);
-    pageId = Number(created && created.id);
-  } else {
-    return { ok: false, message: "Your rune pages are full. Free up a page in League first." };
+  try {
+    if (existing && existing.id) {
+      await request("PUT", `/lol-perks/v1/pages/${existing.id}`, body);
+      pageId = Number(existing.id);
+    } else if (inventory.canAddCustomPage === true) {
+      const created = await request("POST", "/lol-perks/v1/pages", body);
+      pageId = Number(created && created.id);
+    } else {
+      return { ok: false, message: "Your rune pages are full. Free up a page in League first." };
+    }
+  } catch (error) {
+    return { ok: false, message: (error && error.message) || "League wouldn't write the rune page." };
   }
   if (!pageId) return { ok: false, message: "League did not return a rune page id." };
-  await request("PUT", "/lol-perks/v1/currentpage", pageId);
+  try {
+    await request("PUT", "/lol-perks/v1/currentpage", pageId);
+  } catch (error) {
+    return { ok: false, message: (error && error.message) || "League wouldn't switch to the new rune page." };
+  }
   return { ok: true, message: "Runes applied.", pageId };
 }
 
@@ -78,7 +86,11 @@ async function applySpells(request, spells, options = {}) {
     await request("PATCH", "/lol-champ-select/v1/session/my-selection", { spell1Id, spell2Id });
     return { ok: true, message: "Summoner spells applied." };
   } catch (error) {
-    return { ok: false, message: error.message || "Couldn't change summoner spells." };
+    const text = String((error && error.message) || "");
+    if (/lock/i.test(text) || /phase/i.test(text)) {
+      return { ok: false, message: "Spells can only change before lock-in." };
+    }
+    return { ok: false, message: text || "League wouldn't change summoner spells." };
   }
 }
 

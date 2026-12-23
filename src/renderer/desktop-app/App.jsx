@@ -4,6 +4,7 @@ import {
   Box,
   ChevronRight,
   Compass,
+  History,
   Layers,
   Search,
   Settings,
@@ -11,12 +12,14 @@ import {
 import desktopStateApi from "../../shared/desktopState.js";
 import liveGuideApi from "../../shared/liveGuide.js";
 import searchBuilds from "../../shared/buildSearch.js";
-import matchAdviceApi from "../../shared/matchAdvice.js";
+import updatesApi from "../../shared/updates.js";
+import localHistoryApi from "../../shared/localHistory.js";
 
 const DDRAGON = "16.24.1";
 const { createUiState, applyDesktopPayload } = desktopStateApi;
 const { liveGuideModel, livePanels, playerCount, modePatchTimer } = liveGuideApi;
-const { matchAdvice } = matchAdviceApi;
+const { updateBannerCopy } = updatesApi;
+const { kdaLabel, resultLabel, winningAugmentSummary } = localHistoryApi;
 
 function portraitUrl(championId) {
   if (!championId) return "";
@@ -95,7 +98,9 @@ export default function App() {
   const [liveView, setLiveView] = useState("guide");
   const [query, setQuery] = useState("");
   const [shopStatus, setShopStatus] = useState("");
+  const [importStatus, setImportStatus] = useState("");
   const [itemSetStatus, setItemSetStatus] = useState("");
+  const [updateStatus, setUpdateStatus] = useState("");
   const [cards, setCards] = useState(["", "", ""]);
   const searchRef = useRef(null);
   const readyRef = useRef(false);
@@ -178,6 +183,7 @@ export default function App() {
           {[
             ["live", "Live Game", Binoculars],
             ["builds", "Fun Builds", Compass],
+            ["history", "History", History],
             ["overlay", "Overlay", Layers],
             ["settings", "Settings", Settings],
           ].map(([id, label, IconCmp]) => (
@@ -206,6 +212,13 @@ export default function App() {
       </aside>
 
       <main className={`main${tab === "builds" ? " main-fill" : ""}`}>
+        <UpdateBanner
+          update={ui.update}
+          onInstall={async () => {
+            const result = await window.mayhem?.installUpdate();
+            setUpdateStatus(result?.message || "");
+          }}
+        />
         {tab === "live" && (
           <section>
             <header className="live-hero">
@@ -244,6 +257,18 @@ export default function App() {
                     Players ({count})
                   </button>
                 </div>
+                {ui.importPlan?.canImport ? (
+                  <button
+                    type="button"
+                    className="btn-gold"
+                    onClick={async () => {
+                      const result = await window.mayhem.importLoadout();
+                      setImportStatus(result?.message || "");
+                    }}
+                  >
+                    Import runes & spells
+                  </button>
+                ) : null}
                 {build?.ok ? (
                   <button
                     type="button"
@@ -265,6 +290,10 @@ export default function App() {
             </header>
 
             {shopStatus ? <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{shopStatus}</p> : null}
+            {importStatus ? <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{importStatus}</p> : null}
+            {roster.champSelect && ui.importPlan && !ui.importPlan.canImport && ui.importPlan.message ? (
+              <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{ui.importPlan.message}</p>
+            ) : null}
 
             <BenchStrip
               roster={roster}
@@ -285,6 +314,9 @@ export default function App() {
                     model={model}
                     live={ui.liveGuide}
                     roster={roster}
+                    synergy={ui.synergy}
+                    takenAugments={ui.takenAugments}
+                    counterTips={ui.counterTips}
                   />
                 )}
               </div>
@@ -304,6 +336,8 @@ export default function App() {
             )}
           </section>
         )}
+
+        {tab === "history" && <HistoryView matches={ui.matchHistory || []} />}
 
         {tab === "builds" && (
           <BuildsView
@@ -332,6 +366,10 @@ export default function App() {
             persist={persist}
             itemSetStatus={itemSetStatus}
             setItemSetStatus={setItemSetStatus}
+            update={ui.update}
+            appVersion={ui.appVersion}
+            updateStatus={updateStatus}
+            setUpdateStatus={setUpdateStatus}
           />
         )}
       </main>
@@ -339,11 +377,29 @@ export default function App() {
   );
 }
 
-function GuideView({ build, model, live, roster }) {
+function UpdateBanner({ update, onInstall }) {
+  const copy = updateBannerCopy(update);
+  if (!copy) return null;
+  return (
+    <div className="update-banner">
+      <div>
+        <div className="update-title">{copy.title}</div>
+        <div className="champ-meta">{copy.detail}</div>
+      </div>
+      {copy.action ? (
+        <button type="button" className="btn-gold" onClick={onInstall}>
+          {copy.action}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function GuideView({ build, model, live, roster, synergy, takenAugments, counterTips }) {
   if (!build || !build.ok) {
     return <div className="waiting">{build?.message || "No verified build is listed for this champion yet."}</div>;
   }
-  const tips = matchAdvice(roster, live?.items);
+  const tips = counterTips || [];
   const tipTitle = `${(build.buildName || build.title || "Build").toUpperCase()} ${build.championName || ""} TIP`.trim();
   return (
     <>
@@ -402,20 +458,24 @@ function GuideView({ build, model, live, roster }) {
             </div>
             {model.showRunes ? <RunesBlock model={model} /> : null}
           </article>
+          {tips.length ? (
+            <article className="panel" style={{ marginTop: 16 }}>
+              <div className="kicker">Enemy team</div>
+              {tips.map((tip) => (
+                <p key={tip.id || tip.title} className="counter-tip">
+                  <b>{tip.title}</b> · {tip.enemies.join(", ")}. {tip.detail}
+                </p>
+              ))}
+            </article>
+          ) : null}
+          {model.mayhem ? (
+            <SynergyPanel synergy={synergy} takenAugments={takenAugments} catalogHint={build.championName} />
+          ) : null}
           <article className="panel" style={{ marginTop: 16 }}>
             <div className="kicker">Skill Order</div>
             {model.skills.maxOrder ? <p style={{ margin: "8px 0 12px", fontWeight: 600 }}>{model.skills.maxOrder}</p> : null}
             <SkillGrid skills={model.skills} />
           </article>
-          {tips.length ? (
-            <article className="panel" style={{ marginTop: 16 }}>
-              {tips.map((tip) => (
-                <p key={tip.title} style={{ margin: "0 0 8px" }}>
-                  <b>{tip.title}</b> · {tip.enemies.join(", ")} {tip.detail}
-                </p>
-              ))}
-            </article>
-          ) : null}
         </div>
         <aside className="panel">
           <div className="kicker">Other Fun Builds for {build.championName || "this champion"}</div>
@@ -447,6 +507,109 @@ function GuideView({ build, model, live, roster }) {
         </aside>
       </div>
     </>
+  );
+}
+
+function SynergyPanel({ synergy, takenAugments }) {
+  const taken = takenAugments || [];
+  const callouts = (synergy && synergy.callouts) || [];
+  return (
+    <article className="panel" style={{ marginTop: 16 }}>
+      <div className="kicker">Augments this game</div>
+      <p className="champ-meta">Tap an augment when you take it. Pairings come from published combos and Fun Builds.</p>
+      <div className="augment-row" style={{ marginTop: 10 }}>
+        {taken.length ? taken.map((augment) => (
+          <button
+            key={augment.augmentId}
+            type="button"
+            className="augment-pill taken"
+            onClick={() => window.mayhem.toggleTaken(augment.name)}
+          >
+            {augment.name}
+          </button>
+        )) : (
+          <span className="champ-meta">None marked yet.</span>
+        )}
+      </div>
+      <div className="taken-add">
+        <input
+          className="search"
+          placeholder="Add an augment you took"
+          aria-label="Add an augment you took"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && event.currentTarget.value.trim()) {
+              window.mayhem.toggleTaken(event.currentTarget.value.trim());
+              event.currentTarget.value = "";
+            }
+          }}
+        />
+      </div>
+      {callouts.length ? (
+        <div className="synergy-list">
+          {callouts.map((callout) => (
+            <p key={`${callout.kind}-${callout.name}-${callout.withName}`} className="counter-tip">
+              {callout.text}
+            </p>
+          ))}
+        </div>
+      ) : (
+        <p className="champ-meta" style={{ marginTop: 10 }}>{synergy?.emptyText || "Mark the augments you already took to see published pairings."}</p>
+      )}
+    </article>
+  );
+}
+
+function HistoryView({ matches }) {
+  const summary = winningAugmentSummary(matches);
+  return (
+    <div className="page">
+      <h1>Match history</h1>
+      <p className="champ-meta">Games stay on this PC. Wins list the augments and Fun Builds you actually finished with.</p>
+      {summary.wins ? (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <div className="kicker">What won for you</div>
+          {summary.topBuilds.length ? (
+            <p className="champ-meta" style={{ marginTop: 8 }}>
+              Fun Builds: {summary.topBuilds.map((row) => `${row.name} (${row.wins})`).join(" · ")}
+            </p>
+          ) : null}
+          {summary.topAugments.length ? (
+            <p className="champ-meta" style={{ marginTop: 6 }}>
+              Augments: {summary.topAugments.map((row) => `${row.name} (${row.wins})`).join(" · ")}
+            </p>
+          ) : (
+            <p className="champ-meta" style={{ marginTop: 8 }}>No augment wins recorded yet.</p>
+          )}
+        </section>
+      ) : null}
+      <section className="panel" style={{ marginTop: 12 }}>
+        {(matches || []).length ? matches.map((match) => (
+          <div className="history-row" key={match.id}>
+            <Icon src={portraitUrl(match.championId || match.championName)} name={match.championName} className="portrait" />
+            <div className="history-copy">
+              <div className="history-title">
+                {match.championName} · {match.gameMode}
+                <span className={`history-result${match.win === true ? " win" : match.win === false ? " loss" : ""}`}>
+                  {resultLabel(match)}
+                </span>
+              </div>
+              <div className="champ-meta">
+                {kdaLabel(match)}
+                {match.funBuildName ? ` · ${match.funBuildName}` : ""}
+                {(match.augments || []).length ? ` · ${(match.augments || []).map((row) => row.name).join(", ")}` : ""}
+              </div>
+            </div>
+            <div className="history-items">
+              {(match.items || []).slice(0, 6).map((item) => (
+                <Icon key={`${match.id}-${item.id || item.name}`} src={itemUrl(item.id)} name={item.name} />
+              ))}
+            </div>
+          </div>
+        )) : (
+          <p className="champ-meta">No finished games yet. The next match you complete will land here.</p>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -1002,18 +1165,76 @@ function OverlayView({ overlay, cards, setCards, settings, persist }) {
   );
 }
 
-function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus }) {
+function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion, updateStatus, setUpdateStatus }) {
   const next = settings || {};
   return (
     <div className="page">
       <h1>Settings</h1>
       <p className="champ-meta">League client writes stay off until you turn them on</p>
       <section className="panel" style={{ marginTop: 16 }}>
+        <div className="kicker">Updates</div>
+        <div className="setting-row">
+          <div>
+            <div>Mayhem Notes {appVersion || update?.currentVersion || ""}</div>
+            <div className="champ-meta">
+              {update?.message || "Checks GitHub Releases when the app opens, and whenever you ask."}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn-gold"
+            onClick={async () => {
+              const result = await window.mayhem.checkUpdates();
+              setUpdateStatus(result?.message || "");
+            }}
+          >
+            Check for updates
+          </button>
+        </div>
+        {update?.available ? (
+          <div className="setting-row">
+            <div>
+              <div>Mayhem Notes {update.latestVersion} is ready</div>
+              <div className="champ-meta">
+                {update.kind === "portable"
+                  ? "Download the new portable file and open it."
+                  : "Download and install the Setup update."}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-gold"
+              onClick={async () => {
+                const result = await window.mayhem.installUpdate();
+                setUpdateStatus(result?.message || "");
+              }}
+            >
+              {update.kind === "portable" ? "Download update" : "Download and install"}
+            </button>
+          </div>
+        ) : null}
+        {updateStatus ? <p className="champ-meta">{updateStatus}</p> : null}
+      </section>
+      <section className="panel" style={{ marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div className="kicker">League Client Writes</div>
           <span className="champ-meta" id="client-pill">
             {connected ? "League client connected" : "Waiting for League client"}
           </span>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div>Auto-import runes and spells</div>
+            <div className="champ-meta">Write the published rune page and summoner spells in champ select.</div>
+          </div>
+          <Switch
+            on={next.autoImportLoadout === true}
+            label="Auto-import runes and spells"
+            onToggle={() => {
+              const on = !(next.autoImportLoadout === true);
+              persist({ autoImportLoadout: on, autoImportRunes: on, autoImportSpells: on });
+            }}
+          />
         </div>
         <div className="setting-row">
           <div>

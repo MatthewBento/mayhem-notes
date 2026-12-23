@@ -1,0 +1,2904 @@
+{
+  "source": "Riot Data Dragon 16.24.1 champion tags and info ratings, plus kit traits for healing and hard crowd control.",
+  "patch": "16.24.1",
+  "rows": [
+    {
+      "championId": "Aatrox",
+      "name": "Aatrox",
+      "tags": [
+        "Fighter"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ahri",
+      "name": "Ahri",
+      "tags": [
+        "Mage",
+        "Assassin"
+      ],
+      "attack": 3,
+      "magic": 8,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Akali",
+      "name": "Akali",
+      "tags": [
+        "Assassin"
+      ],
+      "attack": 5,
+      "magic": 8,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Akshan",
+      "name": "Akshan",
+      "tags": [
+        "Marksman",
+        "Assassin"
+      ],
+      "attack": 0,
+      "magic": 0,
+      "defense": 0,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Alistar",
+      "name": "Alistar",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 6,
+      "magic": 5,
+      "defense": 9,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Ambessa",
+      "name": "Ambessa",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 0,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Amumu",
+      "name": "Amumu",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Anivia",
+      "name": "Anivia",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 1,
+      "magic": 10,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Annie",
+      "name": "Annie",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 10,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Aphelios",
+      "name": "Aphelios",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 6,
+      "magic": 1,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ashe",
+      "name": "Ashe",
+      "tags": [
+        "Marksman",
+        "Support"
+      ],
+      "attack": 7,
+      "magic": 2,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "AurelionSol",
+      "name": "Aurelion Sol",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Aurora",
+      "name": "Aurora",
+      "tags": [
+        "Mage",
+        "Assassin"
+      ],
+      "attack": 3,
+      "magic": 8,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Azir",
+      "name": "Azir",
+      "tags": [
+        "Mage",
+        "Marksman"
+      ],
+      "attack": 6,
+      "magic": 8,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Bard",
+      "name": "Bard",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 5,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Belveth",
+      "name": "Bel'Veth",
+      "tags": [
+        "Fighter"
+      ],
+      "attack": 4,
+      "magic": 7,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Blitzcrank",
+      "name": "Blitzcrank",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 4,
+      "magic": 5,
+      "defense": 8,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Brand",
+      "name": "Brand",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Braum",
+      "name": "Braum",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 3,
+      "magic": 4,
+      "defense": 9,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Briar",
+      "name": "Briar",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Caitlyn",
+      "name": "Caitlyn",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 8,
+      "magic": 2,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Camille",
+      "name": "Camille",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Cassiopeia",
+      "name": "Cassiopeia",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Chogath",
+      "name": "Cho'Gath",
+      "tags": [
+        "Tank",
+        "Mage"
+      ],
+      "attack": 3,
+      "magic": 7,
+      "defense": 7,
+      "ap": true,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Corki",
+      "name": "Corki",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 8,
+      "magic": 6,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Darius",
+      "name": "Darius",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 9,
+      "magic": 1,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Diana",
+      "name": "Diana",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 7,
+      "magic": 8,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Draven",
+      "name": "Draven",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 9,
+      "magic": 1,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "DrMundo",
+      "name": "Dr. Mundo",
+      "tags": [
+        "Tank",
+        "Fighter"
+      ],
+      "attack": 5,
+      "magic": 6,
+      "defense": 7,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ekko",
+      "name": "Ekko",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 5,
+      "magic": 7,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Elise",
+      "name": "Elise",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 6,
+      "magic": 7,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Evelynn",
+      "name": "Evelynn",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 7,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ezreal",
+      "name": "Ezreal",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 7,
+      "magic": 6,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Fiddlesticks",
+      "name": "Fiddlesticks",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Fiora",
+      "name": "Fiora",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 10,
+      "magic": 2,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Fizz",
+      "name": "Fizz",
+      "tags": [
+        "Assassin",
+        "Fighter"
+      ],
+      "attack": 6,
+      "magic": 7,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Galio",
+      "name": "Galio",
+      "tags": [
+        "Tank",
+        "Mage"
+      ],
+      "attack": 1,
+      "magic": 6,
+      "defense": 10,
+      "ap": true,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Gangplank",
+      "name": "Gangplank",
+      "tags": [
+        "Fighter"
+      ],
+      "attack": 7,
+      "magic": 4,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Garen",
+      "name": "Garen",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 7,
+      "magic": 1,
+      "defense": 7,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Gnar",
+      "name": "Gnar",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 6,
+      "magic": 5,
+      "defense": 5,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Gragas",
+      "name": "Gragas",
+      "tags": [
+        "Fighter",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 6,
+      "defense": 7,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Graves",
+      "name": "Graves",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Gwen",
+      "name": "Gwen",
+      "tags": [
+        "Fighter"
+      ],
+      "attack": 7,
+      "magic": 5,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Hecarim",
+      "name": "Hecarim",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 4,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Heimerdinger",
+      "name": "Heimerdinger",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Hwei",
+      "name": "Hwei",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 7,
+      "magic": 8,
+      "defense": 1,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Illaoi",
+      "name": "Illaoi",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Irelia",
+      "name": "Irelia",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 7,
+      "magic": 5,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ivern",
+      "name": "Ivern",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 3,
+      "magic": 7,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Janna",
+      "name": "Janna",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 3,
+      "magic": 7,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "JarvanIV",
+      "name": "Jarvan IV",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 6,
+      "magic": 3,
+      "defense": 8,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Jax",
+      "name": "Jax",
+      "tags": [
+        "Fighter"
+      ],
+      "attack": 7,
+      "magic": 7,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Jayce",
+      "name": "Jayce",
+      "tags": [
+        "Fighter",
+        "Marksman"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Jhin",
+      "name": "Jhin",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 10,
+      "magic": 6,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Jinx",
+      "name": "Jinx",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 9,
+      "magic": 4,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kaisa",
+      "name": "Kai'Sa",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kalista",
+      "name": "Kalista",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 8,
+      "magic": 4,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Karma",
+      "name": "Karma",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 1,
+      "magic": 8,
+      "defense": 7,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Karthus",
+      "name": "Karthus",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 10,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kassadin",
+      "name": "Kassadin",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 3,
+      "magic": 8,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Katarina",
+      "name": "Katarina",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 9,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kayle",
+      "name": "Kayle",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 6,
+      "magic": 7,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kayn",
+      "name": "Kayn",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 10,
+      "magic": 1,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kennen",
+      "name": "Kennen",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 6,
+      "magic": 7,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Khazix",
+      "name": "Kha'Zix",
+      "tags": [
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 3,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kindred",
+      "name": "Kindred",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 8,
+      "magic": 2,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Kled",
+      "name": "Kled",
+      "tags": [
+        "Fighter"
+      ],
+      "attack": 8,
+      "magic": 2,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "KogMaw",
+      "name": "Kog'Maw",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 8,
+      "magic": 5,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "KSante",
+      "name": "K'Sante",
+      "tags": [
+        "Tank",
+        "Fighter"
+      ],
+      "attack": 8,
+      "magic": 7,
+      "defense": 8,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Leblanc",
+      "name": "LeBlanc",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 1,
+      "magic": 10,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "LeeSin",
+      "name": "Lee Sin",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Leona",
+      "name": "Leona",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 4,
+      "magic": 3,
+      "defense": 8,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Lillia",
+      "name": "Lillia",
+      "tags": [
+        "Fighter",
+        "Mage"
+      ],
+      "attack": 0,
+      "magic": 10,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Lissandra",
+      "name": "Lissandra",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Locke",
+      "name": "Locke",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 6,
+      "magic": 2,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Lucian",
+      "name": "Lucian",
+      "tags": [
+        "Marksman",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Lulu",
+      "name": "Lulu",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 7,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Lux",
+      "name": "Lux",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Malphite",
+      "name": "Malphite",
+      "tags": [
+        "Tank",
+        "Mage"
+      ],
+      "attack": 5,
+      "magic": 7,
+      "defense": 9,
+      "ap": true,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Malzahar",
+      "name": "Malzahar",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Maokai",
+      "name": "Maokai",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 3,
+      "magic": 6,
+      "defense": 8,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "MasterYi",
+      "name": "Master Yi",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 10,
+      "magic": 2,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Mel",
+      "name": "Mel",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Milio",
+      "name": "Milio",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": false
+    },
+    {
+      "championId": "MissFortune",
+      "name": "Miss Fortune",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 8,
+      "magic": 5,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "MonkeyKing",
+      "name": "Wukong",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 2,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Mordekaiser",
+      "name": "Mordekaiser",
+      "tags": [
+        "Fighter",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 7,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Morgana",
+      "name": "Morgana",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 1,
+      "magic": 8,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Naafiri",
+      "name": "Naafiri",
+      "tags": [
+        "Assassin",
+        "Fighter"
+      ],
+      "attack": 9,
+      "magic": 0,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Nami",
+      "name": "Nami",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 7,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": true
+    },
+    {
+      "championId": "Nasus",
+      "name": "Nasus",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 7,
+      "magic": 6,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Nautilus",
+      "name": "Nautilus",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 4,
+      "magic": 6,
+      "defense": 6,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Neeko",
+      "name": "Neeko",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 1,
+      "magic": 9,
+      "defense": 1,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Nidalee",
+      "name": "Nidalee",
+      "tags": [
+        "Assassin",
+        "Mage"
+      ],
+      "attack": 5,
+      "magic": 7,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Nilah",
+      "name": "Nilah",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 4,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Nocturne",
+      "name": "Nocturne",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 2,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Nunu",
+      "name": "Nunu & Willump",
+      "tags": [
+        "Tank",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 7,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Olaf",
+      "name": "Olaf",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 9,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Orianna",
+      "name": "Orianna",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 4,
+      "magic": 9,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ornn",
+      "name": "Ornn",
+      "tags": [
+        "Tank"
+      ],
+      "attack": 5,
+      "magic": 3,
+      "defense": 9,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Pantheon",
+      "name": "Pantheon",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 3,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Poppy",
+      "name": "Poppy",
+      "tags": [
+        "Tank",
+        "Fighter"
+      ],
+      "attack": 6,
+      "magic": 2,
+      "defense": 7,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Pyke",
+      "name": "Pyke",
+      "tags": [
+        "Support",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 1,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Qiyana",
+      "name": "Qiyana",
+      "tags": [
+        "Assassin"
+      ],
+      "attack": 0,
+      "magic": 4,
+      "defense": 2,
+      "ap": false,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Quinn",
+      "name": "Quinn",
+      "tags": [
+        "Marksman",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 2,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Rakan",
+      "name": "Rakan",
+      "tags": [
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Rammus",
+      "name": "Rammus",
+      "tags": [
+        "Tank"
+      ],
+      "attack": 4,
+      "magic": 5,
+      "defense": 10,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "RekSai",
+      "name": "Rek'Sai",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 2,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Rell",
+      "name": "Rell",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 0,
+      "magic": 0,
+      "defense": 0,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Renata",
+      "name": "Renata Glasc",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Renekton",
+      "name": "Renekton",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 2,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Rengar",
+      "name": "Rengar",
+      "tags": [
+        "Assassin",
+        "Fighter"
+      ],
+      "attack": 7,
+      "magic": 2,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Riven",
+      "name": "Riven",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 1,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Rumble",
+      "name": "Rumble",
+      "tags": [
+        "Fighter",
+        "Mage"
+      ],
+      "attack": 3,
+      "magic": 8,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ryze",
+      "name": "Ryze",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 10,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Samira",
+      "name": "Samira",
+      "tags": [
+        "Marksman",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Sejuani",
+      "name": "Sejuani",
+      "tags": [
+        "Tank"
+      ],
+      "attack": 5,
+      "magic": 6,
+      "defense": 7,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Senna",
+      "name": "Senna",
+      "tags": [
+        "Support",
+        "Marksman"
+      ],
+      "attack": 7,
+      "magic": 6,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": false
+    },
+    {
+      "championId": "Seraphine",
+      "name": "Seraphine",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 0,
+      "magic": 0,
+      "defense": 0,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": true
+    },
+    {
+      "championId": "Sett",
+      "name": "Sett",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 1,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Shaco",
+      "name": "Shaco",
+      "tags": [
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 6,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Shen",
+      "name": "Shen",
+      "tags": [
+        "Tank"
+      ],
+      "attack": 3,
+      "magic": 3,
+      "defense": 9,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Shyvana",
+      "name": "Shyvana",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Singed",
+      "name": "Singed",
+      "tags": [
+        "Tank",
+        "Mage"
+      ],
+      "attack": 4,
+      "magic": 7,
+      "defense": 8,
+      "ap": true,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Sion",
+      "name": "Sion",
+      "tags": [
+        "Tank",
+        "Fighter"
+      ],
+      "attack": 5,
+      "magic": 3,
+      "defense": 9,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Sivir",
+      "name": "Sivir",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 9,
+      "magic": 1,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Skarner",
+      "name": "Skarner",
+      "tags": [
+        "Tank",
+        "Fighter"
+      ],
+      "attack": 7,
+      "magic": 5,
+      "defense": 8,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Smolder",
+      "name": "Smolder",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 8,
+      "magic": 5,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Sona",
+      "name": "Sona",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 5,
+      "magic": 8,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": false
+    },
+    {
+      "championId": "Soraka",
+      "name": "Soraka",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 7,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": false
+    },
+    {
+      "championId": "Swain",
+      "name": "Swain",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Sylas",
+      "name": "Sylas",
+      "tags": [
+        "Mage",
+        "Assassin"
+      ],
+      "attack": 3,
+      "magic": 8,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Syndra",
+      "name": "Syndra",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "TahmKench",
+      "name": "Tahm Kench",
+      "tags": [
+        "Tank",
+        "Support"
+      ],
+      "attack": 3,
+      "magic": 6,
+      "defense": 9,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Taliyah",
+      "name": "Taliyah",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 1,
+      "magic": 8,
+      "defense": 7,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Talon",
+      "name": "Talon",
+      "tags": [
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 1,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Taric",
+      "name": "Taric",
+      "tags": [
+        "Support",
+        "Tank"
+      ],
+      "attack": 4,
+      "magic": 5,
+      "defense": 8,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": false
+    },
+    {
+      "championId": "Teemo",
+      "name": "Teemo",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 5,
+      "magic": 7,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Thresh",
+      "name": "Thresh",
+      "tags": [
+        "Support",
+        "Tank"
+      ],
+      "attack": 5,
+      "magic": 6,
+      "defense": 6,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Tristana",
+      "name": "Tristana",
+      "tags": [
+        "Marksman",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 5,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Trundle",
+      "name": "Trundle",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 7,
+      "magic": 2,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Tryndamere",
+      "name": "Tryndamere",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 10,
+      "magic": 2,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "TwistedFate",
+      "name": "Twisted Fate",
+      "tags": [
+        "Mage",
+        "Marksman"
+      ],
+      "attack": 6,
+      "magic": 6,
+      "defense": 2,
+      "ap": true,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Twitch",
+      "name": "Twitch",
+      "tags": [
+        "Marksman",
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 3,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Udyr",
+      "name": "Udyr",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 4,
+      "defense": 7,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Urgot",
+      "name": "Urgot",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Varus",
+      "name": "Varus",
+      "tags": [
+        "Marksman",
+        "Mage"
+      ],
+      "attack": 7,
+      "magic": 4,
+      "defense": 3,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Vayne",
+      "name": "Vayne",
+      "tags": [
+        "Marksman",
+        "Assassin"
+      ],
+      "attack": 10,
+      "magic": 1,
+      "defense": 1,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Veigar",
+      "name": "Veigar",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 10,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Velkoz",
+      "name": "Vel'Koz",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 2,
+      "magic": 10,
+      "defense": 2,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Vex",
+      "name": "Vex",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 0,
+      "magic": 0,
+      "defense": 0,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Vi",
+      "name": "Vi",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Viego",
+      "name": "Viego",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 6,
+      "magic": 2,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Viktor",
+      "name": "Viktor",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 10,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Vladimir",
+      "name": "Vladimir",
+      "tags": [
+        "Mage",
+        "Fighter"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 6,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Volibear",
+      "name": "Volibear",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 7,
+      "magic": 4,
+      "defense": 7,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Warwick",
+      "name": "Warwick",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 9,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Xayah",
+      "name": "Xayah",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 10,
+      "magic": 1,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Xerath",
+      "name": "Xerath",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 1,
+      "magic": 10,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "XinZhao",
+      "name": "Xin Zhao",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Yasuo",
+      "name": "Yasuo",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 4,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Yone",
+      "name": "Yone",
+      "tags": [
+        "Fighter",
+        "Assassin"
+      ],
+      "attack": 8,
+      "magic": 4,
+      "defense": 4,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Yorick",
+      "name": "Yorick",
+      "tags": [
+        "Fighter",
+        "Tank"
+      ],
+      "attack": 6,
+      "magic": 4,
+      "defense": 6,
+      "ap": false,
+      "ad": false,
+      "tank": true,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Yunara",
+      "name": "Yunara",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 9,
+      "magic": 0,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Yuumi",
+      "name": "Yuumi",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 5,
+      "magic": 8,
+      "defense": 1,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": true,
+      "dedicatedHeal": true,
+      "hardCc": false
+    },
+    {
+      "championId": "Zaahen",
+      "name": "Zaahen",
+      "tags": [
+        "Fighter"
+      ],
+      "attack": 8,
+      "magic": 1,
+      "defense": 6,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Zac",
+      "name": "Zac",
+      "tags": [
+        "Tank",
+        "Fighter"
+      ],
+      "attack": 3,
+      "magic": 7,
+      "defense": 7,
+      "ap": true,
+      "ad": false,
+      "tank": true,
+      "healing": true,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Zed",
+      "name": "Zed",
+      "tags": [
+        "Assassin"
+      ],
+      "attack": 9,
+      "magic": 1,
+      "defense": 2,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Zeri",
+      "name": "Zeri",
+      "tags": [
+        "Marksman"
+      ],
+      "attack": 8,
+      "magic": 3,
+      "defense": 5,
+      "ap": false,
+      "ad": true,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Ziggs",
+      "name": "Ziggs",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 9,
+      "defense": 4,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Zilean",
+      "name": "Zilean",
+      "tags": [
+        "Support",
+        "Mage"
+      ],
+      "attack": 2,
+      "magic": 8,
+      "defense": 5,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": false
+    },
+    {
+      "championId": "Zoe",
+      "name": "Zoe",
+      "tags": [
+        "Mage"
+      ],
+      "attack": 1,
+      "magic": 8,
+      "defense": 7,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    },
+    {
+      "championId": "Zyra",
+      "name": "Zyra",
+      "tags": [
+        "Mage",
+        "Support"
+      ],
+      "attack": 4,
+      "magic": 8,
+      "defense": 3,
+      "ap": true,
+      "ad": false,
+      "tank": false,
+      "healing": false,
+      "dedicatedHeal": false,
+      "hardCc": true
+    }
+  ]
+}
