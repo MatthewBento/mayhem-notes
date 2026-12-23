@@ -53,9 +53,9 @@ const { createUpdater } = require("./updater");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { enemyCounterTips } = require("../shared/enemyCounters");
 const { findClientAuth, lcuRequest } = require("./lcu");
-const { applyRunes, applySpells, addItemSet, removeMayhemItemSets, buildItemSet, itemSetTitle } = require("./lcuWriter");
+const { applyRunes, applySpells, addItemSet, removeBlitzSets, removeMayhemItemSets } = require("./lcuWriter");
 const { championFromId, loadLookups } = require("./externalBuilds");
-const { slugify, shortFunBuildName, funBuildItems } = require("../shared/itemBuild");
+const { attachPlans } = require("./funPlan");
 const { allowsMayhemLiveData } = require("../shared/liveGuide");
 const { skillHighlightState } = require("../shared/skillLevel");
 const { overlayShouldShow } = require("../shared/overlayView");
@@ -180,9 +180,13 @@ function log(message) {
 }
 
 let rimWatch = null;
+let pendingTitles = 0;
+let retryRead = false;
 let offerRevision = 0;
 function resetOffer() {
   offerRevision++;
+  pendingTitles = 0;
+  retryRead = false;
   rimWatch?.kill();
   rimWatch = null;
   session.manual = false;
@@ -660,6 +664,7 @@ function createDesktop(show, tab) {
     return;
   }
   desktop = new BrowserWindow({
+    icon: path.join(__dirname, "..", "renderer", "mayhem.ico"),
     width: screenshotWidth >= 1040 ? screenshotWidth : 1360,
     height: 880,
     minWidth: 1040,
@@ -686,9 +691,9 @@ function createDesktop(show, tab) {
 }
 
 function createTray() {
-  const iconPath = path.join(__dirname, "..", "..", "build", "tray.png");
+  const iconPath = path.join(__dirname, "..", "renderer", "mayhem-tray.png");
   const image = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
-  tray = new Tray(image.isEmpty() ? nativeImage.createFromDataURL(FALLBACK_ICON) : image);
+  tray = new Tray(image.isEmpty() ? nativeImage.createFromPath(path.join(__dirname, "..", "renderer", "mayhem.png")).resize({width: 32}) : image);
   tray.setToolTip("Mayhem Notes");
   const menu = Menu.buildFromTemplate([
     { label: "Open Mayhem Notes", click: () => createDesktop(true) },
@@ -746,6 +751,8 @@ let gameView = null;
 let skillAnchor = null;
 let measuredScale = null;
 let lastSample = 0;
+let sampledPoint = "";
+let retryAnchor = false;
 
 function hudState() {
   const configured = gameView?.scale;
@@ -762,6 +769,7 @@ function hudState() {
 async function updateWindow() {
   if (!live.inGame) {
     gameView = null;
+    sampledPoint = "";
     measuredScale = null;
     skillAnchor = null;
     return;
@@ -775,16 +783,25 @@ async function updateWindow() {
       measuredScale = null;
       skillAnchor = null;
       lastSample = 0;
+      sampledPoint = "";
     }
     if (overlay && !overlay.isDestroyed() && shouldApplyBounds(overlay.getBounds(), bounds)) {
       overlay.setBounds(bounds);
     }
-    if (settings.autoHud && gameView.detected && currentSkillHighlight().visible && measuredScale == null && Date.now() - lastSample > 1500) {
+    const highlight = currentSkillHighlight();
+    const point = highlight.visible ? [live.championName, live.level, highlight.nextLevel, highlight.ability].join("/") : "";
+    if (!point) sampledPoint = "";
+    if (settings.autoHud && gameView.detected && point &&
+        (sampledPoint !== point || (retryAnchor && Date.now() - lastSample > 1500))) {
+      sampledPoint = point;
+      retryAnchor = true;
       lastSample = Date.now();
       const image = await captureGame(bounds);
       const { width, height } = image.getSize();
       const pixels = image.toBitmap();
-      skillAnchor = findSkillAnchor(pixels, width, height);
+      const anchor = findSkillAnchor(pixels, width, height);
+      retryAnchor = !anchor;
+      skillAnchor = anchor || skillAnchor;
       measuredScale = skillAnchor ? skillAnchor.stride / 49 * 100 : measureHud(pixels, width, height);
     }
   } catch (error) {
@@ -800,6 +817,19 @@ async function refreshLive() {
   try { await pollLive(); } finally { refreshing = false; }
 }
 
+const scoutWindow = require("./scoutWindow");
+let scoutMuted = false, scoutStarted = false;
+function updateScout(next) {
+  if (simDesktop || headless) return;
+  if (!next.phase || !["ChampSelect","GameStart","InProgress","Reconnect"].includes(next.phase)) scoutMuted=false;
+  if (next.phase === "ChampSelect" || ["Lobby","EndOfGame","GameStart"].includes(next.phase)) scoutStarted = false;
+  if (next.live?.inGame && next.live.gameTime > 0) scoutStarted = true;
+  scoutWindow.update(next,settings.showScoutPanel && !scoutMuted && !scoutStarted).catch(error=>{
+    scoutWindow.close();
+    log("Scouting panel: "+error.message);
+  });
+}
+
 async function pollLive() {
   if (simName && !simDesktop) return;
   if (simDesktop) return;
@@ -810,6 +840,7 @@ async function pollLive() {
         7000,
         "Live poll timed out",
       );
+      updateScout(next);
       const liveNext = next.live;
       const newGame = live.inGame && liveNext.gameTime + 8 < (live.gameTime || 0);
       const newChampion = live.championName && liveNext.championName && live.championName !== liveNext.championName;
@@ -900,15 +931,23 @@ async function refreshOcr() {
   ocrBusy = true;
   try {
     const revision = offerRevision;
-    const result = await readOfferFromScreen(stats.catalog.list, settings.nudge, gameView.bounds);
+    const mask = pendingTitles;
+    pendingTitles = 0;
+    retryRead = false;
+    const result = await readOfferFromScreen(stats.catalog.list, settings.nudge, gameView.bounds, mask, Boolean(rimWatch));
     if (revision !== offerRevision) { resetOfferCache(); return; }
     if (!gameView?.active || !live.isMayhem || session.manual) return;
-    if (result.unchanged) return;
-    rimWatch?.kill();
-    rimWatch = null;
+    if (result.retryFrame) { retryRead = true; return; }
+    if (pendingTitles && !result.confident) return;
+    if (result.unchanged && cardFrame === result.frame && rimWatch) return;
+    if (cardFrame !== result.frame || !result.confident) {
+      rimWatch?.kill();
+      rimWatch = null;
+    }
     cardFrame = result.frame || null;
     lastOcrSlots = result.slots;
     const found = result.slots.map((slot) => slot.augmentId).filter(Boolean);
+    retryRead = result.present && found.length < 3;
     if (!result.present || found.length === 0) {
       session.offerIds = ["", "", ""];
       cardFrame = result.present ? cardFrame : null;
@@ -916,13 +955,21 @@ async function refreshOcr() {
     } else if (result.confident) {
       session.offerIds = result.slots.map((slot) => slot.augmentId || "");
       ocrNote = `Read ${found.length} of 3 card titles`;
-      if (cardFrame) {
+      if (cardFrame && !rimWatch) {
         const watcher = watchCards(cardFrame, () => {
           if (rimWatch !== watcher || session.manual) return;
           resetOffer();
           sendState();
+        }, changed => {
+          if (rimWatch !== watcher || session.manual || !gameView?.active) return;
+          const queued = pendingTitles;
+          pendingTitles |= changed;
+          if (!queued && !ocrBusy) scheduleOcr();
         });
         rimWatch = watcher;
+        watcher?.once("close", () => {
+          if (rimWatch === watcher) rimWatch = null;
+        });
       }
     } else {
       session.offerIds = ["", "", ""];
@@ -939,12 +986,18 @@ async function refreshOcr() {
 
 function scheduleOcr() {
   if (ocrTimer) clearTimeout(ocrTimer);
-  const delay = ocrDelayMs({
+  const watching = gameView?.active && live.isMayhem && !session.manual;
+  let delay = ocrDelayMs({
     inGame: Boolean(live.inGame),
     isMayhem: Boolean(live.isMayhem),
     level: live.level,
     cardsVisible: session.offerIds.some(Boolean),
   });
+  if (watching) {
+    if (pendingTitles) delay = 35;
+    else if (retryRead) delay = 130;
+    else if (rimWatch) delay = 750; // Safety check while native title events are active.
+  }
   ocrTimer = setTimeout(async () => {
     await refreshOcr();
     scheduleOcr();
@@ -1023,19 +1076,13 @@ async function addCurrentItemSet(payload) {
     if (payload.from === "fun") {
       const build = funIndex && funIndex.byId && funIndex.byId[payload.buildId];
       if (!build) return { ok: false, message: "That fun build isn't in the catalog." };
-      const mapped = championFromId(build.championId);
-      const items = funBuildItems(build);
-      if (!items.length) return { ok: false, message: "That fun build has no listed items." };
-      const name = shortFunBuildName(build.title, build.champion);
+      const target = build.championId || championBuild?.championId;
+      if (!target) return {ok:false, message:"Select a champion in League before adding this general build."};
+      const champId = championFromId(target)?.numericId || require("../../bundled/shop.json").championIds[target];
+      if (!build.plan) return {ok:false, message:"No complete item plan is available."};
       return await addItemSet(client.request, {
         userDataDir: app.getPath("userData"),
-        itemSet: buildItemSet({
-          champId: mapped && mapped.numericId,
-          buildSlug: slugify(name),
-          title: itemSetTitle(name),
-          map: "HA",
-          items: { final: items.map((item) => item.id), situational: [] },
-        }),
+        itemSet: itemSetFromChoice(build.plan, champId, "HA", "mayhem"),
       });
     }
     if (!championBuild || !championBuild.ok) return { ok: false, message: "No item build to add." };
@@ -1087,6 +1134,7 @@ function loadFunIndex() {
     itemsByName: (itemsByName = indexItems(itemsFile)),
     champions: championMeta(championsFile),
   });
+  attachPlans(funIndex);
   if (stats && stats.statsPatch) funIndex.patch = stats.statsPatch;
 }
 
@@ -1657,6 +1705,18 @@ function registerIpc() {
     sendState();
     return settings.hudNudge;
   });
+  ipcMain.handle("remove-blitz-sets", async () => {
+    if (live.inGame) return {ok:false,message:"Wait until the match ends to remove item sets."};
+    try {
+      const client = await withClientRequest();
+      if (!client.ok) return client;
+      return await removeBlitzSets(client.request, {
+        clientDir:require("./lcu").clientDirectory(), userDataDir:app.getPath("userData"),
+      });
+    } catch (error) {
+      return {ok:false,message:error.message};
+    }
+  });
   ipcMain.handle("remove-item-sets", async () => removeCurrentItemSets());
   ipcMain.handle("open-external", async (_event, url) => {
     if (!allowedExternalUrl(url)) return false;
@@ -1749,6 +1809,7 @@ async function boot() {
   });
   updateState = updater.snapshot();
   liveMatch = createLiveMatch({
+    onSpellCheck: headless || simDesktop ? null : require("./spellReminder").check,
     patch: (stats && stats.statsPatch) || "26.24",
     catalog: { champions: stats.champions || [] },
     userDataDir: app.getPath("userData"),
@@ -1776,6 +1837,10 @@ async function boot() {
   if (!headless) {
     createTray();
     createDesktop(true, desktopTab);
+    if (!simDesktop) globalShortcut.register("CommandOrControl+Shift+L", () => {
+      scoutMuted = !scoutMuted;
+      if (scoutMuted) scoutWindow.close();
+    });
     globalShortcut.register("CommandOrControl+Shift+M", () => createDesktop(true, "overlay"));
     await refreshLive();
     pollTimer = setInterval(refreshLive, POLL_MS);
@@ -1804,8 +1869,7 @@ async function boot() {
   }
 }
 
-const FALLBACK_ICON =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFUlEQVR42mP8z8BQz0BFwDhqgGE0DAwMAA0PAQEsC0lRAAAAAElFTkSuQmCC";
+if (process.platform === "win32") app.setAppUserModelId("com.mayhemnotes.app");
 
 if (!headless && !simDesktop && !simLevelup && !app.requestSingleInstanceLock()) {
   app.quit();
@@ -1821,6 +1885,8 @@ app.on("window-all-closed", () => {
   if (headless) app.quit();
 });
 app.on("will-quit", () => {
+  scoutWindow.close();
+  require("./spellReminder").hide();
   rimWatch?.kill();
   globalShortcut.unregisterAll();
   if (pollTimer) clearInterval(pollTimer);

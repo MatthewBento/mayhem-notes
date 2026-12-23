@@ -3,7 +3,7 @@
 const IDLE_MS = 4000;
 const PRE_MS = 1200;
 const WATCH_MS = 350;
-const HOLD_MS = 750;
+const HOLD_MS = 420;
 
 function ocrDelayMs({ inGame = false, isMayhem = false, level = 0, cardsVisible = false } = {}) {
   if (!inGame || !isMayhem) return IDLE_MS;
@@ -41,6 +41,33 @@ function regionFingerprint(bitmap, width, height, regions) {
   return parts.join(":");
 }
 
+// Keep the original spacing and title crops through hover and reroll animations.
+// Reacquire after a resize or a materially different card layout.
+function stableFrame(previous, current) {
+  if (!previous || !current) return current;
+  return ["center","pitch","top"].every(k=>Math.abs(previous[k]-current[k]) < 0.025)
+    ? previous : current;
+}
+
+function titleHashes(bitmap, width, regions) {
+  return regions.map(r=>{
+    let hash = 2166136261;
+    for (let y = 0; y < r.height; y++) {
+      for (let x = 0; x < r.width; x++) {
+        const i = 4*((r.y+y)*width+r.x+x);
+        if (bitmap[i]>125 && bitmap[i+1]>155 && bitmap[i+2]>155)
+          hash = Math.imul(hash ^ (y*r.width+x),16777619);
+      }
+    }
+    return hash >>> 0;
+  });
+}
+
+function changedSlots(hashes, previous, slots, mask = 0) {
+  return hashes.map((hash,i)=>i).filter(i=>
+    (mask & (1<<i)) || hashes[i] !== previous?.[i] || !slots?.[i]?.augmentId);
+}
+
 function fingerprintsMatch(previous, next) {
   return Boolean(previous) && previous === next;
 }
@@ -61,6 +88,7 @@ function emptyOffer(frame = null) {
 }
 
 module.exports = {
+  stableFrame, titleHashes, changedSlots,
   IDLE_MS,
   PRE_MS,
   WATCH_MS,

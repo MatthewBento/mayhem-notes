@@ -103,8 +103,8 @@ function parseRankedStats(payload) {
   return {
     solo: formatRank(soloEntry),
     flex: formatRank(flexEntry),
-    soloTier: String(soloEntry.tier || "").toLowerCase(),
-    flexTier: String(flexEntry.tier || "").toLowerCase(),
+    soloTier: String(soloEntry.tier || soloEntry.rankedTier || "").toLowerCase(),
+    flexTier: String(flexEntry.tier || flexEntry.rankedTier || "").toLowerCase(),
     soloWins: soloRecord.wins,
     soloLosses: soloRecord.losses,
     flexWins: flexRecord.wins,

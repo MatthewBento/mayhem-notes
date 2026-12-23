@@ -4,6 +4,7 @@ const REMAKE_SECONDS = 300;
 const HISTORY_LIMIT = 20;
 
 function asNumber(value) {
+  if (value == null || value === "") return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -94,6 +95,7 @@ function normalizeMatch(raw, options = {}) {
     kills,
     deaths,
     assists,
+    gameMode: String(raw.gameMode || "").toUpperCase(),
     queueId: asNumber(raw.queueId) || 0,
   };
 }
@@ -114,6 +116,7 @@ function parseLcuMatchHistory(payload, options = {}) {
         gameCreation: game.gameCreation,
         gameDuration: game.gameDuration,
         queueId: game.queueId,
+        gameMode: game.gameMode,
         endOfGameResult: game.endOfGameResult,
         championId: participant.championId,
         championName: participant.championName,

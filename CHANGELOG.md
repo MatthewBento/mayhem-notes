@@ -1,5 +1,28 @@
 # Mayhem Notes changelog
 
+## 0.4.10 (local integration)
+
+- Show team-aware rank and recent form during champion select and loading.
+
+## 0.4.9 (local test build)
+
+- Show a click-through reminder during ARAM and Mayhem champion select when a tank is missing Flash or Mark. Accept either order and dismiss on correction, swap or lobby exit. No spell changes are made by the reminder.
+
+## 0.4.8 (local test build)
+
+- Use the gold M and teal diamond for the tray, taskbar and Windows executable.
+- Add Settings → Remove Blitz sets for one-time cleanup of account and local Recommended item sets. Back up before removal and match Blitz as a separate word.
+
+- Hold the measured suggestion layout through small hover animations and keep the box height fixed.
+- Monitor title lettering while cards are visible. A change schedules a quick scan of the affected slots, with periodic fallback if the Windows helper is unavailable.
+- Retry unreadable titles and tolerate one missed frame while the independent dismissal watcher is active.
+
+## 0.4.7 (local test build)
+
+- Recheck HUD alignment for each available point and use a static outline without the extra badge over League’s level-up arrow.
+- Route both manual and automatic Mayhem Fun Builds through the same component and six-item shop layout. Complete partial suggestions from champion builds and mark the result as suggested. Keep the first original UID to update older sets and disambiguate duplicate names.
+- Show Wooglet’s quest purchases before the combined reward. Test all bundled variants and the Corki HUD geometry.
+
 ## Unreleased
 
 - Fun Builds uses a full-height split pane: the champion list and build detail scroll independently, and each card shows the arammayhem.com rating, a readable write-up, augment tiles, and a Core Items grid.

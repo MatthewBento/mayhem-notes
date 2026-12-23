@@ -1,0 +1,27 @@
+"use strict";
+const {ipcRenderer} = require("electron");
+ipcRenderer.on("scout",(_,model)=>{
+  const node=(tag,text,cls="")=>{
+    const el=document.createElement(tag);
+    el.textContent=text;
+    el.className=cls;
+    return el;
+  };
+  document.querySelector("header span").textContent=model.selecting?"CHAMP SELECT":"LOADING";
+  for (const key of ["allies","enemies"]) {
+    const list=document.getElementById(key);
+    list.replaceChildren();
+    for(const p of model[key]){
+      const row=node("div","","row");
+      const name=node("strong",p.champion);
+      name.append(node("small",p.name));
+      const record=node("b",p.record);
+      record.append(node("small",p.scope));
+      const call=node("b",p.label,p.tone);
+      call.append(node("small",p.streak));
+      row.append(name,node("span",p.rank),record,node("span",p.kda),call);
+      list.append(row);
+    }
+    if(!model[key].length) list.append(node("div","Waiting for League to reveal players…","waiting"));
+  }
+});

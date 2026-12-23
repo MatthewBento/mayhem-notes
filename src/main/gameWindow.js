@@ -58,14 +58,23 @@ async function applyClickThrough(nativeHandle) {
   return true;
 }
 
-function watchCards(frame, onGone) {
+function watchCards(frame, onGone, onChanged) {
   if (process.platform !== "win32" || !fs.existsSync(helperPath())) return null;
   const args = [frame.center, frame.pitch, frame.top].map(n => String(Math.round(n * 10000)));
-  const child = execFile(helperPath(), ["watch", ...args], { windowsHide: true, timeout: 75000 },
-    (err, stdout) => {
-      if (!err && stdout.trim() === "gone") onGone();
-    });
+  const child = execFile(helperPath(), ["watch", ...args], {windowsHide:true, timeout:75000});
+  child.on("error", () => {}); // Periodic screen checks remain available.
+  require("readline").createInterface({input:child.stdout}).on("line", line => {
+    if (line === "gone") onGone();
+    else if (/^changed [1-7]$/.test(line)) onChanged(Number(line.slice(-1)));
+  });
   return child;
 }
 
-module.exports = { watchCards, gameWindow, applyClickThrough, hwndFromHandle };
+async function scoutBounds() {
+  if (process.platform !== "win32") return null;
+  const {stdout}=await run(helperPath(),["scout"],{windowsHide:true,timeout:1000});
+  const [x,y,width,height]=stdout.trim().split(/\s+/).map(Number);
+  return width>=640 && height>=480 ? screen.screenToDipRect(null,{x,y,width,height}) : null;
+}
+
+module.exports = { scoutBounds, watchCards, gameWindow, applyClickThrough, hwndFromHandle };

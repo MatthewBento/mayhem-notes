@@ -871,12 +871,34 @@ function renderBuildCard(build) {
   writeup.className = "writeup";
   writeup.textContent = build.whyItWorks || "";
   card.append(title, writeup, renderPills(build));
-  if ((build.items || []).length) {
+  if (build.plan) {
+    const path = document.createElement("details");
+    path.className = "fun-path";
+    const summary = document.createElement("summary");
+    summary.textContent = "View component order";
+    path.appendChild(summary);
+    for (const [index, step] of build.plan.steps.entries()) {
+      const line = document.createElement("div");
+      line.textContent = (index ? index + ". " : "Start · ") + step;
+      path.appendChild(line);
+    }
+    const final = document.createElement("div");
+    final.className = "pills final-plan";
+    const label = document.createElement("span");
+    label.className = "playstyle";
+    label.textContent = "Suggested final build";
+    final.appendChild(label);
+    for (const item of build.plan.items.final) {
+      const icon = imageOrFallback(itemUrl(item.id), item.name, "");
+      icon.title = item.name;
+      final.appendChild(icon);
+    }
+    card.append(final, path);
     const actions = document.createElement("div");
     actions.className = "card-actions";
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "Add item set";
+    button.textContent = build.championId ? "Add item set" : "Add to current champion";
     const status = document.createElement("span");
     status.className = "inline-status";
     button.addEventListener("click", async () => {
@@ -1145,6 +1167,12 @@ for (const button of document.querySelectorAll("[data-hud-nudge]")) {
   });
 }
 
+document.getElementById("remove-blitz-sets")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try { setInlineStatus(itemSetStatus, await window.mayhem.removeBlitzSets()); }
+  finally { button.disabled = false; }
+});
 const removeItemSets = document.getElementById("remove-item-sets");
 if (removeItemSets) {
   removeItemSets.addEventListener("click", async () => {

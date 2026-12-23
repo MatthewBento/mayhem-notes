@@ -60,6 +60,9 @@ function formSummary(matches, windowSize = 10) {
   const wins = rows.filter((row) => row.win).length;
   const losses = rows.length - wins;
   const deaths = rows.map((row) => row.deaths).filter((value) => value != null);
+  const complete = rows.filter(row=>[row.kills,row.deaths,row.assists].every(n=>Number.isFinite(n) && n>=0));
+  const total = key=>complete.reduce((sum,row)=>sum+row[key],0);
+  const kda = complete.length ? kdaValue(total("kills"),total("deaths"),total("assists")) : null;
   const deathAvg = deaths.length ? deaths.reduce((sum, value) => sum + value, 0) / deaths.length : null;
   return {
     games: rows.length,
@@ -68,6 +71,7 @@ function formSummary(matches, windowSize = 10) {
     results: rows.map((row) => (row.win ? "W" : "L")),
     text: rows.length ? `${recordText(wins, losses)} last ${rows.length}` : "",
     shortText: rows.length ? recordText(wins, losses) : "",
+    kda, kdaGames:complete.length,
     deathAvg,
     deathSamples: deaths.length,
   };
@@ -219,8 +223,13 @@ function scoutPlayer(player, history, options = {}) {
     };
   }
   const matches = Array.isArray(source.matches) ? source.matches : Array.isArray(history) ? history : [];
-  const counted = countedMatches(matches).slice(0, HISTORY_LIMIT);
+  const recent = countedMatches(matches).slice(0, HISTORY_LIMIT);
+  const mayhem = /kiwi|mayhem/i.test(options.gameMode || options.gameModeRaw || "");
+  const sameMode = recent.filter(row=>row.gameMode === "KIWI" || row.queueId === 2400);
+  const useMayhem = mayhem && sameMode.length >= MIN_FORM_GAMES;
+  const counted = useMayhem ? sameMode : recent;
   const form = formSummary(counted, 10);
+  form.scope = useMayhem ? "Mayhem" : "All modes";
   const tags = [];
   const streak = currentStreak(counted);
 
@@ -237,7 +246,14 @@ function scoutPlayer(player, history, options = {}) {
       ),
     );
   }
-  if (form.deathSamples >= MIN_FORM_GAMES && form.deathAvg != null && form.deathAvg >= HEAVY_DEATHS) {
+  if (form.kdaGames >= MIN_FORM_GAMES) {
+    const proof = formatKda(form.kda) + " KDA over " + form.kdaGames + " games";
+    if (form.kda <= 1.25) tags.push(tag("low-kda","threat","Low KDA",proof));
+    if (form.kda >= 4) tags.push(tag("high-kda","good","High KDA",proof));
+  }
+  // Deaths alone are weak evidence, particularly for engage tanks.
+  if (form.deathSamples >= MIN_FORM_GAMES && form.deathAvg >= HEAVY_DEATHS &&
+      form.kdaGames >= MIN_FORM_GAMES && form.kda < 2 && form.wins < form.losses) {
     tags.push(
       tag(
         "heavy-deaths",
@@ -349,55 +365,53 @@ function playerLabel(player) {
   return player.riotId || player.championName || "Unknown player";
 }
 
+function assess(player, side) {
+  const scout = player.scout || {};
+  const tags = scout.tags || [];
+  const get = id=>tags.find(t=>t.id===id);
+  if (player.you || player.hidden || player.anonymous || !side) return null;
+  const enemy = player.team !== side;
+  const strong = get("high-kda") || get("hot-form");
+  const weak = get("low-kda") || get("cold-form") || get("heavy-deaths");
+  const positive = [
+    [strong, enemy ? "Major threat" : "Carry potential"],
+    [get("win-streak"), "Win streak"], [get("specialist"), "Specialist"],
+    [get("high-rank"), "High rank"],
+  ];
+  const negative = [
+    [weak, enemy ? "Struggling" : "At risk"],
+    [get("loss-streak"), "Cold streak"], [get("weak-champ"), "Weak record"],
+    [get("off-champ"), "Off champion"],
+  ];
+  const match = (enemy ? positive.concat(negative) : negative.concat(positive)).find(([t])=>t);
+  if (!match) return null;
+  const [item,label] = match;
+  const danger = enemy === Boolean(positive.some(([t])=>t===item));
+  const tone = item.id==="high-rank" ? "rank" : item.id==="specialist" ? "specialist" :
+    danger ? (item.id.includes("streak") ? "warn" : "threat") : "good";
+  const proof = [item,get("win-streak"),get("loss-streak")].filter((t,i,a)=>t && a.indexOf(t)===i)
+    .map(t=>t.proof).join(" · ");
+  return {side:enemy?"enemy":"ally",tone,label,proof,
+    text:playerLabel(player)+" · "+proof};
+}
+
 function lobbySummary(players, roster) {
   const rows = Array.isArray(players) ? players : [];
-  const you = rows.find((player) => player.you);
-  const yourSide = you ? you.team : roster && roster.champSelect ? "blue" : "";
+  const yourSide = rows.find(p=>p.you)?.team || (roster?.champSelect ? "blue" : "");
   const flags = [];
   for (const player of rows) {
-    const scout = player.scout || {};
-    for (const item of scout.tags || []) {
-      const teammate = yourSide && player.team === yourSide;
-      const enemy = yourSide && player.team !== yourSide;
-      const threat = item.tone === "threat" || item.id === "off-champ" || item.id === "weak-champ";
-      const positive = item.tone === "good" || item.id === "high-rank";
-      if (teammate && threat) {
-        flags.push({
-          side: "ally",
-          tone: item.tone,
-          text: `${playerLabel(player)} · ${item.proof}`,
-        });
-      } else if (enemy && (positive || item.id === "specialist" || item.id === "win-streak" || item.id === "hot-form" || item.id === "high-rank")) {
-        flags.push({
-          side: "enemy",
-          tone: item.tone,
-          text: `${playerLabel(player)} · ${item.proof}`,
-        });
-      } else if (!yourSide && (threat || positive)) {
-        flags.push({
-          side: player.team || "",
-          tone: item.tone,
-          text: `${playerLabel(player)} · ${item.proof}`,
-        });
-      }
-    }
+    const assessment = assess(player,yourSide);
+    if (player.scout) player.scout.assessment = assessment;
+    if (assessment) flags.push(assessment);
   }
-  const unique = [];
-  const seen = new Set();
-  for (const flag of flags) {
-    if (seen.has(flag.text)) continue;
-    seen.add(flag.text);
-    unique.push(flag);
-  }
-  unique.sort((a, b) => {
-    const rank = (flag) => (flag.side === "ally" ? 0 : flag.side === "enemy" ? 1 : 2);
-    return rank(a) - rank(b);
-  });
-  return {
-    flags: unique.slice(0, 8),
-    notable: unique.length > 0,
-    emptyText: "No major threats detected",
-  };
+  const others = rows.filter(p=>!p.you);
+  const pending = others.some(p=>p.scout?.status==="pending");
+  const missing = others.filter(p=>!p.scout?.form?.games).length;
+  const status = pending ? "Checking recent games…" : !yourSide ? "Waiting for team assignments" :
+    missing ? "History unavailable for " + missing + " players" :
+    !others.length ? "Waiting for players" : "";
+  return {flags, notable:flags.some(f=>f.tone!=="good"), status,
+    emptyText:status || "No major threats detected"};
 }
 
 function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {

@@ -7,12 +7,13 @@ const { app, desktopCapturer, screen, nativeImage } = require("electron");
 const { resolveScan } = require("../shared/offerScan");
 const { titleRegions, scaleRegion } = require("../shared/layout");
 const { cardFrames } = require("../shared/cardFrames");
-const { regionFingerprint, fingerprintsMatch, emptyOffer } = require("../shared/offerDetect");
+const { stableFrame, titleHashes, changedSlots, fingerprintsMatch, emptyOffer } = require("../shared/offerDetect");
 
 let workerPromise = null;
 let workerFailed = "";
 let lastFingerprint = "";
 let lastResult = null;
+let missedFrame = false;
 
 function nodeModules(...parts) {
   const unpacked = path.join(process.resourcesPath || "", "app.asar.unpacked", "node_modules", ...parts);
@@ -122,29 +123,50 @@ async function scanRegions(worker, image, regions, pixelCoords = false) {
 function resetOfferCache() {
   lastFingerprint = "";
   lastResult = null;
+  missedFrame = false;
 }
 
 async function readOfferFromImage(image, catalog, nudge, options = {}) {
   const size = image.getSize();
   const bitmap = image.toBitmap();
-  const frame = cardFrames(bitmap, size.width, size.height);
+  const detectedFrame = cardFrames(bitmap, size.width, size.height);
+  const dimensions = size.width + "x" + size.height;
+  const previous = !options.force && lastResult?.dimensions === dimensions ? lastResult : null;
+  const frame = stableFrame(previous?.frame, detectedFrame);
   if (!frame) {
+    // Hover may temporarily break the three-rim detector. The native watcher
+    // can still dismiss the entire offer during this short grace period.
+    if (options.watching && previous && !missedFrame) {
+      missedFrame = true;
+      return { ...previous, retryFrame: true };
+    }
     resetOfferCache();
     return emptyOffer(null);
   }
-  const fingerprint = regionFingerprint(bitmap, size.width, size.height, frame.regions);
-  if (!options.force && fingerprintsMatch(lastFingerprint, fingerprint) && lastResult) {
-    return { ...lastResult, frame, fingerprint, unchanged: true, present: true };
+  missedFrame = false;
+  const hashes = titleHashes(bitmap, size.width, frame.regions);
+  const fingerprint = hashes.join(":");
+  const reuse = previous && frame === previous.frame ? previous : null;
+  const changed = changedSlots(hashes, reuse?.hashes, reuse?.slots, options.mask);
+  if (!changed.length && fingerprintsMatch(lastFingerprint, fingerprint)) {
+    return { ...reuse, unchanged: true };
   }
   const worker = await getWorker();
-  const primarySlots = await scanRegions(worker, image, frame.regions, true);
-  let detected = resolveScan(primarySlots, catalog);
-  if (!detected.confident) {
+  const readings = reuse ? reuse.readings.slice() : [];
+  const fresh = await scanRegions(worker, image, changed.map(i=>frame.regions[i]), true);
+  changed.forEach((index,i)=>{ readings[index] = fresh[i]; });
+  let detected = resolveScan(readings, catalog);
+  if (!detected.confident && !reuse) {
     const compactRegions = titleRegions(nudge).map(r => ({ ...r, y: r.y - 87, height: 36 }));
-    const compact = resolveScan(await scanRegions(worker, image, compactRegions), catalog);
-    if (compact.confident) detected = compact;
+    const fallback = await scanRegions(worker, image, compactRegions);
+    const compact = resolveScan(fallback, catalog);
+    if (compact.confident) {
+      detected = compact;
+      readings.splice(0, readings.length, ...fallback);
+    }
   }
   const result = {
+    dimensions, hashes, readings,
     ...detected,
     frame,
     fingerprint,
@@ -152,13 +174,13 @@ async function readOfferFromImage(image, catalog, nudge, options = {}) {
     unchanged: false,
   };
   lastFingerprint = fingerprint;
-  lastResult = result;
+  lastResult = detected.confident ? result : null;
   return result;
 }
 
-async function readOfferFromScreen(catalog, nudge, bounds) {
+async function readOfferFromScreen(catalog, nudge, bounds, mask = 0, watching = false) {
   const image = await captureGame(bounds);
-  return readOfferFromImage(image, catalog, nudge);
+  return readOfferFromImage(image, catalog, nudge, {mask, watching});
 }
 
 async function readOfferFromPng(file, catalog, nudge) {
