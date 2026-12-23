@@ -21,7 +21,7 @@ const {
   winningAugmentSummary,
   snapshotFromLive,
 } = require("../src/shared/localHistory");
-const { enemyCounterTips, loadChampionTraits } = require("../src/shared/enemyCounters");
+const { enemyCounterTips, loadChampionTraits, damageProfile } = require("../src/shared/enemyCounters");
 const { interpretLiveData } = require("../src/shared/liveClient");
 const { normalizeSettings } = require("../src/shared/settings");
 const { createMatchRecorder, readHistory } = require("../src/main/matchRecorder");
@@ -135,6 +135,9 @@ test("enemy counter tips follow champion traits and stay quiet without a known e
   assert.equal(traits.byKey.soraka.dedicatedHeal, true);
   assert.equal(traits.byKey.jinx.ad, true);
   assert.equal(traits.byKey.lux.ap, true);
+  assert.deepEqual(damageProfile(traits.byKey.missfortune), { ap: false, ad: true });
+  assert.deepEqual(damageProfile(traits.byKey.teemo), { ap: true, ad: false });
+  assert.deepEqual(damageProfile(traits.byKey.twistedfate), { ap: true, ad: true });
   const roster = {
     inGame: true,
     blue: [{ you: true, team: "blue", championId: "Singed", championName: "Singed" }],
@@ -150,6 +153,22 @@ test("enemy counter tips follow champion traits and stay quiet without a known e
   assert.ok(tips.some((tip) => tip.id === "heal" && tip.enemies.includes("Soraka")));
   assert.ok(tips.some((tip) => tip.id === "ap"));
   assert.ok(tips.some((tip) => tip.id === "cc"));
+  const mixed = enemyCounterTips({
+    inGame: true,
+    blue: [{ you: true, team: "blue", championId: "Singed", championName: "Singed" }],
+    red: [
+      { team: "red", championId: "Soraka", championName: "Soraka" },
+      { team: "red", championId: "Lux", championName: "Lux" },
+      { team: "red", championId: "MissFortune", championName: "Miss Fortune" },
+      { team: "red", championId: "MasterYi", championName: "Master Yi" },
+      { team: "red", championId: "Darius", championName: "Darius" },
+    ],
+  }, { traits });
+  const magic = mixed.find((tip) => tip.id === "ap");
+  const physical = mixed.find((tip) => tip.id === "ad");
+  assert.equal(magic, undefined);
+  assert.ok(physical && physical.enemies.includes("Miss Fortune"));
+  assert.equal(physical.enemies.includes("Lux"), false);
   assert.equal(tips.some((tip) => /win rate|%/i.test(tip.detail)), false);
   assert.deepEqual(enemyCounterTips({ waiting: true }, { traits }), []);
   assert.deepEqual(enemyCounterTips({ inGame: true, champSelect: true, enemiesKnown: false, blue: roster.blue, red: roster.red }, { traits }), []);

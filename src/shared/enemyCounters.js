@@ -47,6 +47,21 @@ function namesOf(players) {
   return players.map((player) => player.championName || player.championId).filter(Boolean);
 }
 
+function damageProfile(trait) {
+  if (!trait) return { ap: false, ad: false };
+  let ap = Boolean(trait.ap);
+  let ad = Boolean(trait.ad);
+  if (ap && ad) {
+    const magic = Number(trait.magic);
+    const attack = Number(trait.attack);
+    if (Number.isFinite(magic) && Number.isFinite(attack)) {
+      if (magic > attack) ad = false;
+      else if (attack > magic) ap = false;
+    }
+  }
+  return { ap, ad };
+}
+
 function enemyCounterTips(roster, options = {}) {
   if (!roster || roster.waiting) return [];
   if (!roster.inGame && !roster.champSelect) return [];
@@ -69,7 +84,7 @@ function enemyCounterTips(roster, options = {}) {
     });
   }
 
-  const ap = classified.filter((row) => row.trait && row.trait.ap);
+  const ap = classified.filter((row) => damageProfile(row.trait).ap);
   if (ap.length >= 3 && ![3065, 4401, 2504, 3111, 3190].some((id) => owned.has(id))) {
     tips.push({
       id: "ap",
@@ -79,7 +94,7 @@ function enemyCounterTips(roster, options = {}) {
     });
   }
 
-  const ad = classified.filter((row) => row.trait && row.trait.ad);
+  const ad = classified.filter((row) => damageProfile(row.trait).ad);
   if (ad.length >= 3 && ![3047, 3075, 3110, 3143, 6333].some((id) => owned.has(id))) {
     tips.push({
       id: "ad",
@@ -116,5 +131,6 @@ module.exports = {
   champKey,
   loadChampionTraits,
   enemyPlayers,
+  damageProfile,
   enemyCounterTips,
 };
