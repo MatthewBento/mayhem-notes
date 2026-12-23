@@ -1,0 +1,59 @@
+{
+  "region": "na",
+  "patch": "26.24",
+  "gameModeLabel": "ARAM Mayhem",
+  "gameModeRaw": "KIWI",
+  "session": {
+    "localPlayerCellId": 0,
+    "isCustomGame": false,
+    "queueId": 2400,
+    "benchEnabled": true,
+    "benchChampions": [
+      { "championId": 17, "isPriority": false },
+      { "championId": 157, "isPriority": false },
+      { "championId": 222, "isPriority": true },
+      { "championId": 22, "isPriority": false },
+      { "championId": 99, "isPriority": false }
+    ],
+    "myTeam": [
+      {
+        "cellId": 0,
+        "championId": 161,
+        "championPickIntent": 161,
+        "assignedPosition": "",
+        "puuid": "sim-velkoz",
+        "gameName": "BentoShot",
+        "tagLine": "NA1"
+      },
+      {
+        "cellId": 1,
+        "championId": 64,
+        "championPickIntent": 64,
+        "assignedPosition": "",
+        "puuid": "sim-lee",
+        "gameName": "Gromp",
+        "tagLine": "NA1"
+      },
+      {
+        "cellId": 2,
+        "championId": 51,
+        "championPickIntent": 51,
+        "assignedPosition": "",
+        "puuid": "sim-cait",
+        "gameName": "Headshot",
+        "tagLine": "NA1"
+      }
+    ],
+    "theirTeam": []
+  },
+  "champByNumeric": {
+    "161": { "championId": "Velkoz", "name": "Vel'Koz", "numericId": 161, "slug": "velkoz" },
+    "17": { "championId": "Teemo", "name": "Teemo", "numericId": 17, "slug": "teemo" },
+    "157": { "championId": "Yasuo", "name": "Yasuo", "numericId": 157, "slug": "yasuo" },
+    "222": { "championId": "Jinx", "name": "Jinx", "numericId": 222, "slug": "jinx" },
+    "22": { "championId": "Ashe", "name": "Ashe", "numericId": 22, "slug": "ashe" },
+    "99": { "championId": "Lux", "name": "Lux", "numericId": 99, "slug": "lux" },
+    "64": { "championId": "LeeSin", "name": "Lee Sin", "numericId": 64, "slug": "leesin" },
+    "51": { "championId": "Caitlyn", "name": "Caitlyn", "numericId": 51, "slug": "caitlyn" }
+  }
+}

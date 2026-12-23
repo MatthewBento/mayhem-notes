@@ -65,6 +65,7 @@ const simDesktop = argValue("--sim-desktop");
 const simLiveView = argValue("--live-view");
 const simLevelup = process.argv.includes("--sim-levelup");
 const screenshotPath = argValue("--screenshot");
+const screenshotWidth = Number(argValue("--screenshot-width")) || 0;
 const ocrFile = argValue("--ocr-file");
 const headless = Boolean(((simName || simLevelup) && !simDesktop) || ocrFile);
 
@@ -103,6 +104,7 @@ let roster = null;
 let championBuild = null;
 let clientConnected = false;
 let champSelect = null;
+let benchOptions = [];
 let funIndex = null;
 let itemsByName = {};
 let liveView = "guide";
@@ -220,9 +222,33 @@ function takenCards() {
   });
 }
 
+function champKey(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
 function currentChampionId() {
   if (simName) return session.championName;
-  return stats.champions.find(row => row.name?.en === live.championName)?.championId || live.championName || championBuild?.championId || "";
+  const fromLive = stats.champions.find(row => row.name?.en === live.championName)?.championId || live.championName || "";
+  if (fromLive) return fromLive;
+  if (champSelect && champSelect.championNumericId) {
+    const mapped = championFromId && championFromNumericSafe(champSelect.championNumericId);
+    if (mapped) return mapped;
+  }
+  return championBuild?.championId || "";
+}
+
+function championFromNumericSafe(numericId) {
+  const { championIds } = require("../../bundled/shop.json");
+  return Object.keys(championIds).find((key) => Number(championIds[key]) === Number(numericId)) || "";
+}
+
+function buildMatchesLiveChampion(build) {
+  if (!build) return false;
+  const liveKey = champKey(live.championName);
+  if (!liveKey) return true;
+  return champKey(build.championId) === liveKey || champKey(build.championName) === liveKey;
 }
 
 function notesForOffer() {
@@ -280,6 +306,7 @@ function currentSkillHighlight() {
     });
   }
   if (!live.inGame || offerVisible()) return { visible: false, ability: null };
+  if (!buildMatchesLiveChampion(championBuild)) return { visible: false, ability: null };
   return skillHighlightState({
     championId: championBuild?.championId || live.championName,
     level: live.level,
@@ -374,7 +401,12 @@ function desktopPatch() {
 }
 
 function liveChampionIdentity() {
-  if (championBuild && (championBuild.championName || championBuild.championId)) {
+  if (live.championName) {
+    const championId =
+      stats.champions.find((row) => row.name?.en === live.championName)?.championId || live.championName;
+    return { championName: live.championName, championId };
+  }
+  if (championBuild && buildMatchesLiveChampion(championBuild) && (championBuild.championName || championBuild.championId)) {
     return {
       championName: championBuild.championName || "",
       championId: championBuild.championId || "",
@@ -418,8 +450,41 @@ function liveFunBuildsPayload() {
   };
 }
 
+function visibleChampionBuild() {
+  if (!championBuild) return null;
+  if (live.championName && !buildMatchesLiveChampion(championBuild)) return null;
+  return championBuild;
+}
+
+function desktopMode() {
+  const snapshotMode = liveMatch && liveMatch.currentSnapshot ? liveMatch.currentSnapshot().mode : null;
+  const key = String((snapshotMode && (snapshotMode.buildMode || snapshotMode.modeKey)) || "").toLowerCase();
+  if (key && key !== "unknown") return snapshotMode;
+  if (simDesktop === "mayhem-select" || simDesktop === "aram-select") {
+    return {
+      buildMode: simDesktop === "aram-select" ? "aram" : "mayhem",
+      modeKey: simDesktop === "aram-select" ? "aram" : "mayhem",
+      label: simDesktop === "aram-select" ? "ARAM" : "ARAM Mayhem",
+      isMayhem: simDesktop !== "aram-select",
+    };
+  }
+  if (roster && roster.gameMode && String(roster.gameMode).toLowerCase() !== "league") {
+    const label = String(roster.gameMode);
+    const lower = label.toLowerCase();
+    return {
+      buildMode: lower.includes("mayhem") ? "mayhem" : lower.includes("aram") ? "aram" : "",
+      modeKey: lower.includes("mayhem") ? "mayhem" : lower.includes("aram") ? "aram" : "",
+      label,
+      isMayhem: lower.includes("mayhem"),
+    };
+  }
+  return snapshotMode;
+}
+
 function desktopPayload(kind) {
   const patch = desktopPatch();
+  const build = visibleChampionBuild();
+  const mode = desktopMode();
   if (kind === "boot" || kind === "force" || kind === "catalog") {
     return bootDesktopPayload({
       tab: desktopTab,
@@ -431,22 +496,28 @@ function desktopPayload(kind) {
       buildMode,
       forceTab: kind === "force",
       refreshCatalog: kind === "catalog",
-      championBuild,
+      championBuild: build,
       liveFunBuilds: liveFunBuildsPayload(),
       liveGuide: liveGuidePayload(),
       liveView,
       settings: publicSettings(settings),
       clientConnected,
+      champSelect,
+      benchOptions,
+      mode,
     });
   }
   return liveDesktopPayload({
     patch,
     roster,
-    championBuild,
+    championBuild: build,
     liveFunBuilds: liveFunBuildsPayload(),
     liveGuide: liveGuidePayload(),
     settings: publicSettings(settings),
     clientConnected,
+    champSelect,
+    benchOptions,
+    mode,
   });
 }
 
@@ -542,7 +613,7 @@ function createDesktop(show, tab) {
     return;
   }
   desktop = new BrowserWindow({
-    width: 1360,
+    width: screenshotWidth >= 1040 ? screenshotWidth : 1360,
     height: 880,
     minWidth: 1040,
     minHeight: 680,
@@ -599,6 +670,16 @@ async function ensureChampionPage(championId) {
     loadChampionPage(dir, { championId: resolvedId, slug }).then(page => {
       if (request !== pageRequest) return;
       championPage = page;
+      if (liveMatch && typeof liveMatch.rebuildChampionBuild === "function") {
+        Promise.resolve()
+          .then(() => liveMatch.rebuildChampionBuild())
+          .then((next) => {
+            if (next) championBuild = next;
+            sendState();
+          })
+          .catch(() => sendState());
+        return;
+      }
       sendState();
     }),
     loadGrades(dir, row?.name?.en || championId, stats.statsPatch).then(grades => {
@@ -687,6 +768,7 @@ async function pollLive() {
       championBuild = next.championBuild || null;
       clientConnected = Boolean(next.clientConnected);
       champSelect = next.champSelect || null;
+      benchOptions = next.benchOptions || [];
       if (liveMatch.currentRoster) roster = liveMatch.currentRoster() || roster;
       if (newGame || newChampion) resetGame(liveNext.championName);
       if (!liveNext.isMayhem) resetOffer();
@@ -716,6 +798,7 @@ async function pollLive() {
       };
       championBuild = null;
       champSelect = null;
+      benchOptions = [];
     }
   }
   await updateWindow();
@@ -986,10 +1069,18 @@ function applySimDesktop() {
     desktopTab = "live";
     liveView = "players";
     loadDesktopLiveFixture();
+  } else if (mode === "velkoz" || mode === "live-velkoz") {
+    desktopTab = "live";
+    liveView = "guide";
+    loadVelkozLiveFixture();
   } else if (mode === "champselect" || mode === "champ-select") {
     desktopTab = "live";
     liveView = "players";
     loadChampSelectFixture();
+  } else if (mode === "mayhem-select" || mode === "aram-select") {
+    desktopTab = "live";
+    liveView = "guide";
+    loadMayhemSelectFixture();
   } else {
     desktopTab = "live";
     loadDesktopLiveFixture();
@@ -1045,6 +1136,136 @@ function loadTeemoLiveFixture() {
   };
   championBuild = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "desktop-teemo-build.json"), "utf8"));
   clientConnected = true;
+}
+
+function mayhemPageFromFixture() {
+  const html = fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "arammayhem", "velkoz-page.html"), "utf8");
+  const parsed = require("../shared/buildPage").parseBuildPage(html);
+  return {
+    championId: "Velkoz",
+    patch: "26.24",
+    slug: "velkoz",
+    url: "https://arammayhem.com/build/velkoz/",
+    ways: require("../shared/ways").parseWays(html),
+    skills: parsed.skills,
+    stats: parsed.stats,
+    build: parsed.build,
+  };
+}
+
+function loadVelkozLiveFixture() {
+  const file = path.join(__dirname, "..", "..", "fixtures", "desktop-velkoz-live.json");
+  const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
+  roster = applyScout(interpretRoster(fixture, {
+    region: fixture.region,
+    patch: fixture.patch || "26.24",
+    ranksByPuuid: fixture.ranks || {},
+    catalog: { champions: stats.champions || [] },
+    lcuReady: true,
+  }));
+  roster.gameMode = "ARAM Mayhem";
+  roster.custom = false;
+  live = {
+    inGame: true,
+    isMayhem: true,
+    championName: "Vel'Koz",
+    level: 4,
+    gameTime: fixture.gameData.gameTime,
+    items: [],
+    abilities: { Q: 1, W: 1, E: 1, R: 0 },
+  };
+  const page = mayhemPageFromFixture();
+  championPage = page;
+  const builds = require("./roster").rosterChoices("Velkoz", page);
+  championBuild = {
+    ...(builds[0] || {}),
+    ok: true,
+    mode: "mayhem",
+    championId: "Velkoz",
+    championName: "Vel'Koz",
+    builds,
+    selectedBuildSlug: builds[0] && builds[0].slug,
+    buildName: builds[0] && builds[0].name,
+    skillOrder: page.skills.order,
+    skillPath: page.skills.path,
+    skills: String(page.skills.order).split(/[^QWER]+/).filter(Boolean),
+  };
+  clientConnected = true;
+}
+
+async function fillMayhemBenchOptions(session, champByNumeric) {
+  const { champSelectSnapshot } = require("../shared/gameMode");
+  const { champSelectOptions, parseMayhemTierList, indexChampStats } = require("../shared/champSelectStats");
+  const snapshot = champSelectSnapshot(session);
+  champSelect = snapshot;
+  let rows = [];
+  try {
+    const { loadModeStats } = require("./champSelectStats");
+    const index = await loadModeStats(app.getPath("userData"), "mayhem");
+    rows = (index && index.rows) || [];
+  } catch (_error) {
+    rows = [];
+  }
+  if (!rows.length) {
+    rows = parseMayhemTierList(
+      fs.readFileSync(path.join(__dirname, "..", "..", "fixtures", "arammayhem", "tier-list.html"), "utf8"),
+    );
+  }
+  benchOptions = champSelectOptions({
+    championNumericId: snapshot.championNumericId,
+    benchChampionIds: snapshot.benchChampionIds,
+    statsIndex: indexChampStats(rows),
+    resolveChampion: (id) => {
+      const mapped = champByNumeric[id] || champByNumeric[String(id)] || {};
+      return {
+        numericId: id,
+        championId: mapped.championId || "",
+        name: mapped.name || "",
+        slug: mapped.slug || String(mapped.championId || "").toLowerCase(),
+      };
+    },
+  });
+}
+
+function loadMayhemSelectFixture() {
+  const file = path.join(__dirname, "..", "..", "fixtures", "desktop-mayhem-select.json");
+  const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
+  roster = applyScout(
+    interpretChampSelectRoster(fixture.session, {
+      region: fixture.region,
+      patch: fixture.patch || "26.24",
+      champByNumeric: fixture.champByNumeric || {},
+      gameModeLabel: fixture.gameModeLabel || "ARAM Mayhem",
+      gameModeRaw: fixture.gameModeRaw || "KIWI",
+    }),
+  );
+  live = {
+    inGame: false,
+    isMayhem: true,
+    championName: "Vel'Koz",
+    level: 1,
+    gameTime: 0,
+    items: [],
+    abilities: { Q: 0, W: 0, E: 0, R: 0 },
+  };
+  const page = mayhemPageFromFixture();
+  championPage = page;
+  const builds = require("./roster").rosterChoices("Velkoz", page);
+  championBuild = {
+    ...(builds[0] || {}),
+    ok: Boolean(builds[0]),
+    mode: "mayhem",
+    championId: "Velkoz",
+    championName: "Vel'Koz",
+    builds,
+    selectedBuildSlug: builds[0] && builds[0].slug,
+    buildName: builds[0] && builds[0].name,
+    skillOrder: page.skills.order,
+    skillPath: page.skills.path,
+    skills: String(page.skills.order).split(/[^QWER]+/).filter(Boolean),
+  };
+  clientConnected = true;
+  fillMayhemBenchOptions(fixture.session, fixture.champByNumeric || {}).then(() => sendState({ desktop: "live" }));
 }
 
 function loadChampSelectFixture() {
@@ -1154,7 +1375,7 @@ function registerIpc() {
     desktopReady = true;
     sendState({ desktop: "boot" });
     if (screenshotPath && simDesktop) {
-      setTimeout(captureAndQuit, 2800);
+      setTimeout(captureAndQuit, 4500);
     }
   });
   ipcMain.on("desktop-tab", (_event, tab) => {
@@ -1262,6 +1483,10 @@ async function captureAndQuit() {
     app.quit();
     return;
   }
+  if (screenshotWidth >= 1040 && target === desktop) {
+    target.setSize(screenshotWidth, 800);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
   const image = await target.capturePage();
   fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
   fs.writeFileSync(screenshotPath, image.toPNG());
@@ -1296,9 +1521,10 @@ async function boot() {
       if (!next) return;
       if (next.live) live = next.live;
       if (next.roster) roster = next.roster;
-      if (Object.prototype.hasOwnProperty.call(next, "championBuild")) championBuild = next.championBuild || championBuild;
+      if (Object.prototype.hasOwnProperty.call(next, "championBuild")) championBuild = next.championBuild || null;
       clientConnected = Boolean(next.clientConnected);
       if (Object.prototype.hasOwnProperty.call(next, "champSelect")) champSelect = next.champSelect || null;
+      if (Object.prototype.hasOwnProperty.call(next, "benchOptions")) benchOptions = next.benchOptions || [];
       sendState();
     },
   });

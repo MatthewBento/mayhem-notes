@@ -7,11 +7,13 @@ const { nextSkillToLevel, canRank } = require("../src/shared/skillLevel");
 const { liveGuideModel } = require("../src/shared/liveGuide");
 const { recipes } = require("../bundled/shop.json");
 
-const builds = buildChoices("Miss Fortune", []);
+const published = { skills: ["Q", "W", "E"], skillOrder: "Q > W > E", skillPath: [] };
+const builds = buildChoices("Miss Fortune", []).map((choice) => ({ ...choice, ...published }));
 test("all four MF variants, all levels, including a forced mistake at every basic rank", () => {
   assert.deepEqual(builds.map(b => b.slug), ["mf-ap","mf-lethality","mf-crit","mf-ad"]);
   for (const choice of builds) {
-    const priority = choice.slug === "mf-ap" ? "E" : "Q";
+    assert.equal(choice.skillOrder, "Q > W > E");
+    const priority = "Q";
     for (let mistake = 0; mistake <= 18; mistake++) {
       const abilities = {Q:0,W:0,E:0,R:0};
       for (let level = 1; level <= 18; level++) {
@@ -37,10 +39,10 @@ test("live guide follows the selected build after switching and repairs missed r
     return skill.nextAbility;
   }
   const ranks = {Q:2,W:1,E:1,R:0};
-  assert.equal(next("mf-ap",5,ranks),"E");
+  assert.equal(next("mf-ap",5,ranks),"Q");
   assert.equal(next("mf-crit",5,ranks),"Q");
   assert.equal(next("mf-ap",7,{...ranks,W:2,E:2}),"R");
-  assert.equal(next("mf-ap",8,{...ranks,W:2,E:2,R:1}),"E");
+  assert.equal(next("mf-ap",8,{...ranks,W:2,E:2,R:1}),"Q");
 });
 
 test("Orianna prioritizes R before skipped E even with a stale skill path", () => {

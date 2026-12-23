@@ -75,6 +75,8 @@ Useful scripts:
 - `npm run sim:desktop` — Preview the desktop app with a sample live match
 - `npm run sim:desktop -- --live-view players` — Open the sample match on the Players tab with lobby scout flags
 - `electron . --sim-desktop champselect` — Preview champ-select scouting, including an anonymous teammate
+- `electron . --sim-desktop mayhem-select` — Preview ARAM Mayhem champ select with current-champion and bench win rates
+- `electron . --sim-desktop velkoz` — Preview the Vel'Koz Mayhem build guide and published Q-max skill order
 - `npm run dist:win` — Build the Windows Setup installer and Portable `.exe` into `dist/`
 
 ---

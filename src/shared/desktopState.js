@@ -38,6 +38,9 @@ function bootDesktopPayload(state) {
     liveView: (state && state.liveView) || "",
     settings: (state && state.settings) || null,
     clientConnected: Boolean(state && state.clientConnected),
+    champSelect: (state && state.champSelect) || null,
+    benchOptions: (state && state.benchOptions) || [],
+    mode: (state && state.mode) || null,
   };
   if (state && state.forceTab) payload.forceTab = true;
   if (state && state.refreshCatalog) payload.refreshCatalog = true;
@@ -54,6 +57,9 @@ function liveDesktopPayload(state) {
     liveGuide: (state && state.liveGuide) || null,
     settings: (state && state.settings) || null,
     clientConnected: Boolean(state && state.clientConnected),
+    champSelect: (state && state.champSelect) || null,
+    benchOptions: (state && state.benchOptions) || [],
+    mode: (state && state.mode) || null,
   };
 }
 
@@ -76,6 +82,11 @@ function createUiState() {
     liveView: "guide",
     settings: null,
     settingsKey: "",
+    champSelect: null,
+    champSelectKey: "",
+    benchOptions: [],
+    benchOptionsKey: "",
+    mode: null,
     clientConnected: false,
     patch: "",
     tabChanged: false,
@@ -85,6 +96,8 @@ function createUiState() {
     liveFunBuildsChanged: false,
     liveGuideChanged: false,
     settingsChanged: false,
+    champSelectChanged: false,
+    benchOptionsChanged: false,
   };
 }
 
@@ -108,6 +121,11 @@ function applyDesktopPayload(ui, payload) {
     liveView: current.liveView || "guide",
     settings: current.settings,
     settingsKey: current.settingsKey,
+    champSelect: current.champSelect,
+    champSelectKey: current.champSelectKey,
+    benchOptions: current.benchOptions || [],
+    benchOptionsKey: current.benchOptionsKey,
+    mode: current.mode,
     clientConnected: current.clientConnected,
     patch: current.patch,
     tabChanged: false,
@@ -117,6 +135,8 @@ function applyDesktopPayload(ui, payload) {
     liveFunBuildsChanged: false,
     liveGuideChanged: false,
     settingsChanged: false,
+    champSelectChanged: false,
+    benchOptionsChanged: false,
   };
 
   if (payload && payload.patch) next.patch = payload.patch;
@@ -190,6 +210,28 @@ function applyDesktopPayload(ui, payload) {
       next.settingsKey = settingsKey;
       next.settingsChanged = true;
     }
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "champSelect")) {
+    const champSelectKey = JSON.stringify(payload.champSelect || null);
+    next.champSelect = payload.champSelect;
+    if (champSelectKey !== current.champSelectKey) {
+      next.champSelectKey = champSelectKey;
+      next.champSelectChanged = true;
+    }
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "benchOptions")) {
+    const benchOptionsKey = JSON.stringify(payload.benchOptions || []);
+    next.benchOptions = payload.benchOptions || [];
+    if (benchOptionsKey !== current.benchOptionsKey) {
+      next.benchOptionsKey = benchOptionsKey;
+      next.benchOptionsChanged = true;
+    }
+  }
+
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "mode")) {
+    next.mode = payload.mode || null;
   }
 
   if (payload && Object.prototype.hasOwnProperty.call(payload, "clientConnected")) {
