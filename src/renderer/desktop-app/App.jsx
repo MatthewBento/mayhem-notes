@@ -1,3 +1,4 @@
+import Companion from "./Companion.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Binoculars,
@@ -295,6 +296,7 @@ export default function App() {
               <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{ui.importPlan.message}</p>
             ) : null}
 
+            <Companion state={overlay} mode="live"/>
             <BenchStrip
               roster={roster}
               mode={ui.mode}
@@ -337,7 +339,7 @@ export default function App() {
           </section>
         )}
 
-        {tab === "history" && <HistoryView matches={ui.matchHistory || []} />}
+        {tab === "history" && <><Companion state={overlay} mode="history"/><HistoryView matches={ui.matchHistory || []} /></>}
 
         {tab === "builds" && (
           <BuildsView
@@ -595,6 +597,8 @@ function HistoryView({ matches }) {
               </div>
               <div className="champ-meta">
                 {kdaLabel(match)}
+                {match.damage!=null&&" · "+match.damage+" champion damage"}
+                {match.review?.map(r=><div key={r.name}>{r.grade} · {r.name} {r.alternative?" · Passed on "+r.alternative:""} {r.reason}</div>)}
                 {match.funBuildName ? ` · ${match.funBuildName}` : ""}
                 {(match.augments || []).length ? ` · ${(match.augments || []).map((row) => row.name).join(", ")}` : ""}
               </div>
@@ -743,8 +747,8 @@ function PlayersView({ roster }) {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <span className="kicker">Lobby flags</span>
             {flags.map((flag) => (
-              <span key={flag.text} className="augment-pill">
-                {flag.text}
+              <span key={flag.side+flag.text} className="augment-pill" style={{color:scoutColor(flag.tone)}}>
+                {flag.side==="ally" ? "Ally" : "Enemy"} · {flag.label} · {flag.text}
               </span>
             ))}
           </div>
@@ -773,6 +777,8 @@ function PlayersView({ roster }) {
   );
 }
 
+function scoutColor(tone) { return ({threat:"#ff9299",warn:"#ffcf80",rank:"#ffcf80",specialist:"#d7b2ff",good:"#60ead4"})[tone]; }
+
 function PlayerRow({ player }) {
   const scout = player.scout || {};
   return (
@@ -792,8 +798,8 @@ function PlayerRow({ player }) {
             </div>
           </div>
         </div>
-        <div className="player-rank">{player.solo || "—"}</div>
-        <div className="player-rank">{player.flex || "—"}</div>
+        <div className="player-rank">Solo · {player.solo || "—"}</div>
+        <div className="player-rank">Flex · {player.flex || "—"}</div>
         <div className="player-links">
           {[
             ["OP.GG", player.links?.opgg],
@@ -816,6 +822,9 @@ function PlayerRow({ player }) {
         {scout.form?.games
           ? `${scout.form.shortText} ${(scout.form.results || []).join(" ")}`
           : scout.reason || "—"}
+        {scout.champion?.games>0&&<div>{scout.champion.wins}W–{scout.champion.losses}L on champion · {scout.confidence}{scout.champion.games>=6&&scout.champion.games>=scout.historyGames*.6?" · Frequent pick":""}</div>}
+        {scout.shared?.map(s=><div key={s}>{s}</div>)}
+        {scout.form && <span> · {scout.form.scope} · {scout.form.kda?.toFixed(2) ?? "—"} KDA</span>}
         {(scout.tags || []).map((tag) => (
           <span key={tag.id} className="augment-pill" style={{ marginLeft: 6 }} title={tag.proof}>
             {tag.label}
@@ -948,7 +957,7 @@ function BuildsView({
 
 function BuildCard({ build }) {
   const [status, setStatus] = useState("");
-  const items = build.items || [];
+  const items = build.plan?.items?.final || build.items || [];
   const augments = build.augments || [];
   const rating = String(build.sourceRating || "").trim();
   return (
@@ -988,7 +997,8 @@ function BuildCard({ build }) {
       ) : null}
       {items.length ? (
         <section className="fun-build-section">
-          <div className="section-label">Core Items</div>
+          <div className="section-label">{build.plan ? "Suggested final build" : "Core Items"}</div>
+          {build.plan && <details className="champ-meta"><summary>View component order</summary>{build.plan.steps.map((step,i)=><div key={i}>{i || "Start"} · {step}</div>)}</details>}
           <div className="item-row">
             {items.map((item) => (
               <ItemTile key={item.gameItemId || item.name} item={item} />
@@ -1006,6 +1016,7 @@ function OverlayView({ overlay, cards, setCards, settings, persist }) {
   return (
     <div className="page">
       <h1>Overlay</h1>
+      <Companion mode="tools" state={state} settings={settings} persist={persist}/>
       <p className="champ-meta">Notes above the three augment cards</p>
       <p className="champ-meta">{state.banner || ""}</p>
       <div className="guide-layout" style={{ padding: "16px 0 0" }}>
@@ -1273,6 +1284,10 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
       <section className="panel" style={{ marginTop: 12 }}>
         <div className="kicker">In-game overlay</div>
         <div className="setting-row">
+          <div>Lobby scouting<div className="champ-meta">Show ranks and recent form in champion select and loading. Ctrl + Shift + L toggles this lobby.</div></div>
+          <Switch label="Lobby scouting" on={next.showScoutPanel !== false} onToggle={()=>persist({showScoutPanel:next.showScoutPanel===false})}/>
+        </div>
+        <div className="setting-row">
           <div>
             <div>Skill level-up highlight</div>
             <div className="champ-meta">Show the gold LEVEL UP badge on Q, W, E, or R.</div>
@@ -1302,6 +1317,10 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
           >
             Remove item sets
           </button>
+        </div>
+        <div className="setting-row">
+          <div>Blitz item sets<div className="champ-meta">Back up and remove Blitz sets. Keeps Blitzcrank builds.</div></div>
+          <button className="btn-gold" onClick={async()=>setItemSetStatus((await window.mayhem.removeBlitzSets()).message)}>Remove Blitz sets</button>
         </div>
         {itemSetStatus ? <p className="champ-meta">{itemSetStatus}</p> : null}
       </section>

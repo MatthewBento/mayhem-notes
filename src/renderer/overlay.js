@@ -40,7 +40,8 @@ function renderNotes(notes, visible, championName) {
 
     const grade = document.createElement("strong");
     grade.className = "grade";
-    const letter = displayGrade(note);
+    const letter = note.grade==="S++"||note.grade==="S+"?note.grade:displayGrade(note);
+    if(letter.length>1)grade.style.fontSize="14px";
     grade.dataset.grade = note.grade || "";
     grade.dataset.tone = note.best ? "gold" : gradeTone(note.grade);
     grade.textContent = letter;
@@ -51,7 +52,7 @@ function renderNotes(notes, visible, championName) {
     const title = document.createElement("b");
     title.textContent = note.name || "";
     const subtitle = document.createElement("small");
-    const line = pillSubtitle(note, championName);
+    const line = note.destiny?pillSubtitle(note,championName):note.reroll?{detail:"Weak set · reroll option"}:note.context?{detail:note.context}:pillSubtitle(note, championName);
     if (line.topPick) {
       const mark = document.createElement("span");
       mark.className = "top-label";
@@ -178,6 +179,19 @@ window.mayhem.onState(async (state) => {
   placeNotes(state.cardFrame, state.nudge);
   renderNotes(state.notes || [], state.visible, state.championName);
   renderSkillHighlight(state.skillHighlight, state.hud, state.sim);
+  const a=state.appearance||{};
+  notesEl.style.opacity=(a.opacity||100)/100;
+  for(const el of notesEl.querySelectorAll(".note")){
+    el.style.borderTopColor=a.accent||"";
+    if(a.compact)el.style.height="45px";
+    const title=el.querySelector("b");
+    if(title)title.style.fontSize=(a.size||14)+"px";
+  }
+  const shop=document.getElementById("death-shop")||document.body.appendChild(document.createElement("div"));
+  shop.id="death-shop";
+  shop.style.cssText="position:absolute;top:9%;left:50%;transform:translateX(-50%);padding:10px 16px;background:#091521ee;color:#ffda75;font:600 15px Segoe UI;border-radius:8px;pointer-events:none";
+  shop.hidden=!state.shopping?.length;
+  shop.textContent="Options · "+(state.shopping||[]).join("   /   ");
   if (!toldReady) {
     toldReady = true;
     await iconsSettled();

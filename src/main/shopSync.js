@@ -34,7 +34,7 @@ function itemSetFromChoice(choice, champId, map, mode) {
     map,
     items,
   });
-  if (mode === "mayhem" && map === "HA" && !choice.funBuildId) {
+  if (mode === "mayhem" && map === "HA") {
     set.blocks = shopBlocks(items, champId) || set.blocks;
   }
   return set;

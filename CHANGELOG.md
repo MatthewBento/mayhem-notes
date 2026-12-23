@@ -1,5 +1,42 @@
 # Mayhem Notes changelog
 
+## 0.6.1 (local test build)
+
+- Show Solo/Duo and Flex ranks with LP for both teams during loading. Use Blue and Red labels while League resolves the local player's team. Keep anonymous ranks hidden.
+
+## 0.6.0 (local test build, based on 0.4.10)
+
+- Adjust published grades for selected build, inventory, listed pairings and personal outcomes. S++ requires a top-tier pairing. F marks kit conflicts. Three distinct graded C-or-lower offers trigger a reroll hint.
+- Display team gaps, bench options, defensive purchase trends and quest item checklists under Match notes. Death shopping shows individually affordable alternatives from the selected build. It cannot verify free inventory slots or shop availability.
+- Add recent champion records, repeated teammate signals and prior encounters when League supplies match and team IDs. Shared games do not confirm a premade group.
+- History summarizes known outcomes from the last 40 local matches by champion, selected build and augment. Six known outcomes are needed for a personal grade adjustment. Reviews depend on complete recognized offers and recorded picks. Damage depends on client availability.
+- Overlay includes two calibration previews, title size, opacity, accent, compact layout, patch and cache status, process metrics and OCR counts. Ctrl+Shift+F9 saves a local diagnostic report without uploading it.
+- Portable updates test a separate profile first. A startup monitor attempts to reopen the previous portable executable after 90 seconds if the new desktop never confirms readiness and the single-instance lock is available. No installer downgrade or data rollback.
+- Tested with unit tests and simulated screens. Live League behavior and an actual release upgrade still need testing.
+
+## 0.4.10 (local integration)
+
+- Show team-aware rank and recent form during champion select and loading.
+
+## 0.4.9 (local test build)
+
+- Show a click-through reminder during ARAM and Mayhem champion select when a tank is missing Flash or Mark. Accept either order and dismiss on correction, swap or lobby exit. No spell changes are made by the reminder.
+
+## 0.4.8 (local test build)
+
+- Use the gold M and teal diamond for the tray, taskbar and Windows executable.
+- Add Settings → Remove Blitz sets for one-time cleanup of account and local Recommended item sets. Back up before removal and match Blitz as a separate word.
+
+- Hold the measured suggestion layout through small hover animations and keep the box height fixed.
+- Monitor title lettering while cards are visible. A change schedules a quick scan of the affected slots, with periodic fallback if the Windows helper is unavailable.
+- Retry unreadable titles and tolerate one missed frame while the independent dismissal watcher is active.
+
+## 0.4.7 (local test build)
+
+- Recheck HUD alignment for each available point and use a static outline without the extra badge over League’s level-up arrow.
+- Route both manual and automatic Mayhem Fun Builds through the same component and six-item shop layout. Complete partial suggestions from champion builds and mark the result as suggested. Keep the first original UID to update older sets and disambiguate duplicate names.
+- Show Wooglet’s quest purchases before the combined reward. Test all bundled variants and the Corki HUD geometry.
+
 ## Unreleased
 
 - Fun Builds uses a full-height split pane: the champion list and build detail scroll independently, and each card shows the arammayhem.com rating, a readable write-up, augment tiles, and a Core Items grid.

@@ -27,10 +27,10 @@ function shopBlocks(items, champId) {
     }
     if (entries.length) blocks.push({type, items: entries});
   }
-  const first = core[0];
+  const first = core[0] === 228002 ? 3089 : core[0];
   const chapter = first === 4645 && mana.includes(Number(champId));
   const components = id => parts(id).filter(price).sort((a,b) => price(b) - price(a));
-  const starter = chapter ? 3802 : components(first).find(id => price(id) <= 1400) ||
+  const starter = chapter ? 3802 : parts(first).includes(3070) ? 3070 : components(first).find(id => price(id) <= 1400) ||
     (price(first) <= 1400 ? first : null);
   if (starter) {
     const pots = Math.min(5, Math.floor((1400 - price(starter)) / price(2003)));
@@ -39,6 +39,12 @@ function shopBlocks(items, champId) {
   }
   // Separate blocks keep repeated components associated with the right purchase.
   for (const [index,id] of final.slice(0,3).entries()) {
+    if (id === 228002) {
+      row("Quest • Deathcap", [...components(3089), 3089]);
+      row("Quest • Hourglass", [...components(3157), 3157]);
+      row("Quest reward • automatic", [228002]);
+      continue;
+    }
     if (id === first && chapter) {
       row("Shadowflame • actual recipe", [...components(id), id]);
       continue;

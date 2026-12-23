@@ -1,7 +1,7 @@
 {
   "name": "mayhem-notes",
   "productName": "Mayhem Notes",
-  "version": "0.4.7",
+  "version": "0.6.1",
   "private": true,
   "description": "Personal ARAM Mayhem overlay. Notes above the three augment cards, from published data.",
   "main": "src/main/main.js",
@@ -31,10 +31,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "resedit": "1.7.2"
   },
   "build": {
     "appId": "com.mayhemnotes.app",
+    "afterPack": "scripts/windows-icon.js",
     "productName": "Mayhem Notes",
     "directories": {
       "output": "dist",
@@ -74,6 +76,7 @@
           ]
         }
       ],
+      "icon": "src/renderer/mayhem.ico",
       "signAndEditExecutable": false
     },
     "nsis": {

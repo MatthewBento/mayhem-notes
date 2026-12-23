@@ -871,3 +871,8 @@ kbd { border: 1px solid var(--line-strong); padding: 2px 4px; border-radius: 4px
 .guide-card h2, .panel h2 { color: #c3d6e9; }
 #quick-find:hover, #build-search:focus, .guide-card:hover { border-color: #73e6d46b; }
 @media (max-width: 900px) { .live-hero .seg { margin-left: 0; } }
+.fun-path { margin: 8px 0; color: #c4d6e2; font-size: 12px; line-height: 1.7; }
+.fun-path summary { cursor: pointer; color: #64e7d9; }
+.fun-path summary:hover { text-decoration: underline; }
+.final-plan { margin-top: 10px; }
+.final-plan > img { width: 30px; height: 30px; border-radius: 5px; }

@@ -3,6 +3,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("mayhem", {
+  report:()=>ipcRenderer.invoke("local-report"),
   onState: (callback) => {
     const listener = (_event, state) => callback(state);
     ipcRenderer.on("state", listener);
@@ -32,6 +33,7 @@ contextBridge.exposeInMainWorld("mayhem", {
   installUpdate: () => ipcRenderer.invoke("install-update"),
   toggleTaken: (name) => ipcRenderer.invoke("toggle-taken", name),
   addItemSet: (payload) => ipcRenderer.invoke("add-item-set", payload),
+  removeBlitzSets: () => ipcRenderer.invoke("remove-blitz-sets"),
   removeItemSets: () => ipcRenderer.invoke("remove-item-sets"),
   selectBuild: (payload) => ipcRenderer.invoke("select-build", payload),
   hudNudge: (dx, dy) => ipcRenderer.invoke("hud-nudge", dx, dy),

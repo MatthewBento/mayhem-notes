@@ -25,7 +25,7 @@ async function cached(file, read) {
 
 async function download(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(7000),
-    headers: { "User-Agent": "Mayhem-Notes/0.4.6" } });
+    headers: { "User-Agent": "Mayhem-Notes/0.4.9" } });
   if (!response.ok) throw Error("Champion tier lookup failed");
   return response.text();
 }

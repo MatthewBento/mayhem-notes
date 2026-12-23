@@ -26,7 +26,29 @@ class GameWindow {
         SetWindowLong(hwnd, GWL_EXSTYLE, ex | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE);
     }
 
-    // The OCR frame supplies normalized coordinates. Only sample the top rims.
+    // Compare just the light title lettering. Never forward pixels or pointer events.
+    static int[] TitleHashes(Bitmap titles, int center, int pitch) {
+        var rect = new Rectangle(0, 0, titles.Width, titles.Height);
+        var data = titles.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try {
+            int[] hashes = new int[3];
+            for (int slot = 0; slot < 3; slot++) {
+                int x = center + (slot-1)*pitch;
+                int hash = 17;
+                for (int y = 0; y < titles.Height; y += 2) {
+                    for (int i = x-pitch/3; i < x+pitch/3; i += 2) {
+                        int rgb = Marshal.ReadInt32(data.Scan0, y*data.Stride + i*4);
+                        if ((rgb & 255) > 125 && ((rgb >> 8) & 255) > 155 && ((rgb >> 16) & 255) > 155)
+                            hash = unchecked(hash * 31 + y * titles.Width + i);
+                    }
+                }
+                hashes[slot] = hash;
+            }
+            return hashes;
+        } finally { titles.UnlockBits(data); }
+    }
+
     static void Watch(IntPtr w, string[] args) {
         Rect r;
         var p = new Point();
@@ -36,6 +58,9 @@ class GameWindow {
         int top = Int32.Parse(args[3]) * r.Height / 10000;
         if (pitch < 20 || center < pitch*1.4 || center + pitch*1.4 >= r.Width) return;
         int misses = 0;
+        int[] previous = null;
+        using (var titles = new Bitmap(r.Width, Math.Max(4, pitch / 10)))
+        using (var titleDC = Graphics.FromImage(titles))
         using (var strip = new Bitmap(r.Width, Math.Max(6, r.Height / 60)))
         using (var g = Graphics.FromImage(strip)) {
             for (int tick = 0; tick < 1500 && GetForegroundWindow() == w; tick++) {
@@ -56,16 +81,39 @@ class GameWindow {
                     if (tick > 1) Console.WriteLine("gone");
                     return;
                 }
+                if (visible >= 2 && tick % 2 == 0) {
+                    titleDC.CopyFromScreen(p.X, p.Y + top + pitch*63/100, 0, 0, titles.Size);
+                    var hashes = TitleHashes(titles, center, pitch);
+                    int mask = 0;
+                    for (int i = 0; i < 3; i++)
+                        if (previous != null && hashes[i] != previous[i]) mask |= 1 << i;
+                    if (mask != 0) Console.WriteLine("changed " + mask);
+                    previous = hashes;
+                }
                 System.Threading.Thread.Sleep(45);
             }
         }
     }
 
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     static void Main(string[] args) {
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         if (args != null && args.Length >= 2 && args[0] == "clickthrough") {
             long raw;
             if (long.TryParse(args[1], out raw) && raw != 0) ApplyClickThrough(new IntPtr(raw));
+            return;
+        }
+        if (args.Length == 1 && args[0] == "scout") {
+            var active = GetForegroundWindow();
+            uint pid;
+            GetWindowThreadProcessId(active, out pid);
+            using (var proc = Process.GetProcessById((int)pid)) {
+                if (proc.ProcessName != "LeagueClientUx" && proc.ProcessName != "League of Legends") return;
+            }
+            Rect bounds;
+            var origin = new Point();
+            if (GetClientRect(active, out bounds) && ClientToScreen(active,ref origin))
+                Console.WriteLine("{0} {1} {2} {3}",origin.X,origin.Y,bounds.Width,bounds.Height);
             return;
         }
         foreach (var game in Process.GetProcessesByName("League of Legends")) {

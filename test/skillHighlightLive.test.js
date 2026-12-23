@@ -12,7 +12,7 @@ const css = fs.readFileSync(path.join(root, "src/renderer/overlay.css"), "utf8")
 
 test("skill level-up overlay keeps its anchored box and badge placement", () => {
   assert.match(css, /#skill-highlight \{\s*position: absolute;\s*width: 48px;\s*height: 48px;\s*pointer-events: none;\s*\}/);
-  assert.match(css, /\.skill-glow \{\s*position: absolute;\s*inset: -5px;\s*border: 3px solid #f0c14b;/);
+  assert.match(css, /\.skill-glow \{\s*position: absolute;\s*inset: -1px;\s*border: 2px solid #ffe089;/);
   assert.match(css, /\.skill-badge \{\s*position: absolute;\s*left: 50%;\s*bottom: calc\(150% \+ 16px\);\s*transform: translateX\(-50%\);/);
   assert.match(js, /skillEl\.style\.left = `\$\{slot\.x\}px`;/);
   assert.match(js, /skillEl\.style\.top = `\$\{slot\.y\}px`;/);

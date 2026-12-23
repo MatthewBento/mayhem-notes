@@ -217,9 +217,10 @@ function createLiveMatch(options = {}) {
         final: items.slice(0, 6),
         situational: items.slice(6),
       },
-      skillPath: [],
-      skillOrder: "",
-      skills: [],
+      ...(build.plan || {}),
+      skillPath: build.skillPath || [],
+      skillOrder: build.skillOrder || build.plan?.skillOrder || "",
+      skills: build.skills || build.plan?.skills || [],
     };
   }
 
@@ -883,6 +884,7 @@ function createLiveMatch(options = {}) {
     );
     champSelect = inChampSelect ? champSelectSnapshot(selectSession) : null;
     modeInfo = detectGameMode({ gameflow: session, champSelect: inChampSelect ? selectSession : null, live });
+    options.onSpellCheck?.(inChampSelect && !live.inGame ? selectSession : null, modeInfo);
     const settings = typeof options.getSettings === "function" ? options.getSettings() : {};
     lastLivePayload = payload;
     lastSession = session;

@@ -277,5 +277,8 @@ module.exports = {
   mergeItemSets,
   stripMayhemItemSets,
   addItemSet: (...args) => editSets(() => addItemSet(...args)),
+  removeBlitzSets: (request, options) => editSets(() => require("./blitzSets").cleanBlitz(request, {
+    ...options, readSets:readSummonerSets, putSets:putItemSets,
+  })),
   removeMayhemItemSets: (...args) => editSets(() => removeMayhemItemSets(...args)),
 };

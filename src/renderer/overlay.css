@@ -185,7 +185,8 @@ body.sim {
 
 .note {
   width: 250px;
-  min-height: 56px;
+  height: 56px;
+  flex: none;
   padding: 8px 12px 8px 8px;
   box-sizing: border-box;
   display: flex;
@@ -319,13 +320,10 @@ body.sim {
 
 .skill-glow {
   position: absolute;
-  inset: -5px;
-  border: 3px solid #f0c14b;
+  inset: -1px;
+  border: 2px solid #ffe089;
   border-radius: 8px;
-  box-shadow:
-    0 0 0 2px rgba(255, 214, 90, 0.95),
-    0 0 18px 6px rgba(240, 180, 40, 0.85),
-    inset 0 0 10px rgba(255, 220, 120, 0.35);
+  box-shadow: 0 0 0 1px #241908, 0 0 6px #ffcf54;
 }
 
 .skill-glow::before {
@@ -367,6 +365,8 @@ body.sim {
   pointer-events: none;
   will-change: transform, opacity;
 }
+
+body:not(.sim) .skill-badge { display: none; }
 
 .skill-badge {
   position: absolute;

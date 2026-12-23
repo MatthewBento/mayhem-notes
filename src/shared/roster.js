@@ -201,6 +201,7 @@ function buildPlayerRow(livePlayer, options) {
     anonymous,
     you,
     team: teamSide(livePlayer.team),
+    purchases: (Array.isArray(livePlayer.items)?livePlayer.items:[]).map(i=>i?.itemID||i?.itemId).filter(Boolean),
     solo,
     flex,
     soloTier: hidden || anonymous ? "" : (ranks && ranks.soloTier) || "",
