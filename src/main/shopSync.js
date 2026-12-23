@@ -78,6 +78,9 @@ function createShopSync() {
       const key = JSON.stringify(itemSets);
       if (key === lastKey && Date.now() < retryAt) return;
       if (generation !== syncSeq) return;
+      // A superseded PUT can still reach League. Invalidate the previous
+      // success before writing so switching back restores that build.
+      lastKey = "";
       try {
         const result = await addItemSet(request, { userDataDir, itemSets });
         if (generation !== syncSeq) return;

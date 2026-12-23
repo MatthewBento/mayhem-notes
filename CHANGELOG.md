@@ -1,5 +1,9 @@
 # Mayhem Notes changelog
 
+## Unreleased
+
+- Restore the original shop items when switching back to a saved build while League is still saving another build.
+
 ## 0.6.3
 
 - Fix stale `MN:` shop item sets when ARAM bench swaps happen faster than League confirms writes. Superseded champion syncs no longer `PUT` after a newer pick.

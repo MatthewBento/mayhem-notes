@@ -46,8 +46,8 @@ test("a delayed write for an earlier champion cannot overwrite the newer bench s
   const velkoz = buildPayload("Velkoz", "Vel'Koz", 3115);
   const teemo = buildPayload("Teemo", "Teemo", 3115);
 
-  const first = sync(request, velkoz, 161, "HA", "/tmp");
-  const second = sync(request, teemo, 17, "HA", "/tmp");
+  const first = sync(request, velkoz, 161, "HA");
+  const second = sync(request, teemo, 17, "HA");
   const [statusA, statusB] = await Promise.all([first, second]);
 
   assert.match(statusB, /Saved for Teemo/);
@@ -63,9 +63,9 @@ test("rapid consecutive bench swaps converge to the final champion", async () =>
   const request = client.request.bind(client);
 
   const all = await Promise.all([
-    sync(request, buildPayload("Velkoz", "Vel'Koz", 3020), 161, "HA", "/tmp"),
-    sync(request, buildPayload("Teemo", "Teemo", 3115), 17, "HA", "/tmp"),
-    sync(request, buildPayload("Jinx", "Jinx", 3031), 222, "HA", "/tmp"),
+    sync(request, buildPayload("Velkoz", "Vel'Koz", 3020), 161, "HA"),
+    sync(request, buildPayload("Teemo", "Teemo", 3115), 17, "HA"),
+    sync(request, buildPayload("Jinx", "Jinx", 3031), 222, "HA"),
   ]);
 
   assert.match(all[2], /Saved for Jinx/);
@@ -80,10 +80,34 @@ test("clearing shop sync cancels a queued stale write", async () => {
   const sync = createShopSync();
   const request = client.request.bind(client);
 
-  const inFlight = sync(request, buildPayload("Velkoz", "Vel'Koz", 3020), 161, "HA", "/tmp");
+  const inFlight = sync(request, buildPayload("Velkoz", "Vel'Koz", 3020), 161, "HA");
   await sync(null, null);
   const status = await inFlight;
 
   assert.equal(client.writes.length, 0);
   assert.equal(status, "");
+});
+test("returning to a saved build while another PUT is in flight restores the original items", async () => {
+  const client = delayingClient();
+  const sync = createShopSync();
+  const save = item => sync(request, buildPayload("Teemo", "Teemo", item), 17, "HA");
+  let release, started;
+  const gate = new Promise(resolve => { release = resolve; });
+  const writing = new Promise(resolve => { started = resolve; });
+  const request = async (...args) => {
+    if (args[0] === "PUT" && client.writes.length === 1) {
+      started();
+      await gate;
+    }
+    return client.request(...args);
+  };
+  await save(3115);
+  const original = structuredClone(mayhemSetsFor(client, 17)[0].blocks);
+  const changed = save(3031);
+  await writing;
+  const restored = save(3115);
+  release();
+  await Promise.all([changed, restored]);
+  assert.deepEqual(mayhemSetsFor(client, 17)[0].blocks, original);
+  assert.equal(client.writes.length, 3);
 });
