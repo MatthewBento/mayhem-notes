@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld("mayhem", {
   openCredit: (url) => ipcRenderer.invoke("open-credit", url),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   saveSettings: (patch) => ipcRenderer.invoke("save-settings", patch),
+  loadPersonalNote: (payload) => ipcRenderer.invoke("personal-note-load", payload),
+  savePersonalNote: (payload) => ipcRenderer.invoke("personal-note-save", payload),
   applyRunes: () => ipcRenderer.invoke("apply-runes"),
   applySpells: () => ipcRenderer.invoke("apply-spells"),
   importLoadout: () => ipcRenderer.invoke("import-loadout"),

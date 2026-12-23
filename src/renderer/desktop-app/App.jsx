@@ -15,6 +15,13 @@ import liveGuideApi from "../../shared/liveGuide.js";
 import searchBuilds from "../../shared/buildSearch.js";
 import updatesApi from "../../shared/updates.js";
 import localHistoryApi from "../../shared/localHistory.js";
+import personalNotesApi from "../../shared/personalNotes.js";
+
+const {
+  MAX_NOTE_LENGTH,
+  isKnownBuildMode,
+  createPersonalNoteSession,
+} = personalNotesApi;
 
 const DDRAGON = "16.24.1";
 const { createUiState, applyDesktopPayload } = desktopStateApi;
@@ -324,6 +331,8 @@ export default function App() {
                     synergy={ui.synergy}
                     takenAugments={ui.takenAugments}
                     counterTips={ui.counterTips}
+                    mode={ui.mode}
+                    championNumericId={Number(ui.champSelect?.championNumericId) || 0}
                   />
                 )}
               </div>
@@ -402,9 +411,142 @@ function UpdateBanner({ update, onInstall }) {
   );
 }
 
-function GuideView({ build, model, live, roster, synergy, takenAugments, counterTips }) {
+function shouldShowPersonalNote(roster, mode, championNumericId) {
+  if (!roster || !roster.champSelect) return false;
+  const id = Number(championNumericId) || 0;
+  const buildMode = String((mode && mode.buildMode) || "").toLowerCase();
+  return id > 0 && isKnownBuildMode(buildMode);
+}
+
+function PersonalChampionNote({ championNumericId, buildMode }) {
+  const sessionRef = useRef(createPersonalNoteSession());
+  const saveTimerRef = useRef(null);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const session = sessionRef.current;
+    session.setContext(championNumericId, buildMode);
+    const loadContext = session.snapshot();
+    setLoading(true);
+    setDraft("");
+    let cancelled = false;
+    window.mayhem
+      ?.loadPersonalNote({ championId: championNumericId, buildMode })
+      .then((result) => {
+        if (cancelled || !session.matchesSnapshot(loadContext)) return;
+        setDraft(typeof result?.text === "string" ? result.text : "");
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled && session.matchesSnapshot(loadContext)) {
+          setDraft("");
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [championNumericId, buildMode]);
+
+  function queueSave(nextText) {
+    const session = sessionRef.current;
+    const saveContext = session.snapshot();
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
+      window.mayhem
+        ?.savePersonalNote({
+          championId: saveContext.championId,
+          buildMode: saveContext.buildMode,
+          text: nextText,
+        })
+        .then((result) => {
+          if (!session.matchesSnapshot(saveContext)) return;
+          const saved = typeof result?.text === "string" ? result.text : "";
+          setDraft(saved);
+        })
+        .catch(() => {});
+    }, 350);
+  }
+
+  function flushSave(nextText) {
+    const session = sessionRef.current;
+    const saveContext = session.snapshot();
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    window.mayhem
+      ?.savePersonalNote({
+        championId: saveContext.championId,
+        buildMode: saveContext.buildMode,
+        text: nextText,
+      })
+      .then((result) => {
+        if (!session.matchesSnapshot(saveContext)) return;
+        const saved = typeof result?.text === "string" ? result.text : "";
+        setDraft(saved);
+      })
+      .catch(() => {});
+  }
+
+  return (
+    <article className="panel personal-note-panel">
+      <div className="kicker">Your note</div>
+      <p className="champ-meta" style={{ marginTop: 6 }}>
+        One short reminder for this champion in this mode. Saved on this PC only.
+      </p>
+      <textarea
+        className="personal-note-input"
+        value={draft}
+        maxLength={MAX_NOTE_LENGTH}
+        placeholder={loading ? "Loading…" : "Add a short note for this champion and mode…"}
+        aria-label="Personal champion note"
+        onChange={(event) => {
+          const next = event.target.value;
+          setDraft(next);
+          queueSave(next);
+        }}
+        onBlur={(event) => flushSave(event.target.value)}
+      />
+    </article>
+  );
+}
+
+function GuideView({
+  build,
+  model,
+  live,
+  roster,
+  synergy,
+  takenAugments,
+  counterTips,
+  mode,
+  championNumericId,
+}) {
+  const showPersonalNote = shouldShowPersonalNote(roster, mode, championNumericId);
+  const personalNote = showPersonalNote ? (
+    <PersonalChampionNote
+      championNumericId={championNumericId}
+      buildMode={String((mode && mode.buildMode) || "").toLowerCase()}
+    />
+  ) : null;
+
   if (!build || !build.ok) {
-    return <div className="waiting">{build?.message || "No verified build is listed for this champion yet."}</div>;
+    if (!showPersonalNote) {
+      return <div className="waiting">{build?.message || "No verified build is listed for this champion yet."}</div>;
+    }
+    return (
+      <div className="guide-layout">
+        <div className="waiting">{build?.message || "No verified build is listed for this champion yet."}</div>
+        <aside className="guide-aside">{personalNote}</aside>
+      </div>
+    );
   }
   const tips = counterTips || [];
   const tipTitle = `${(build.buildName || build.title || "Build").toUpperCase()} ${build.championName || ""} TIP`.trim();
@@ -484,7 +626,9 @@ function GuideView({ build, model, live, roster, synergy, takenAugments, counter
             <SkillGrid skills={model.skills} />
           </article>
         </div>
-        <aside className="panel">
+        <aside className="guide-aside">
+          {personalNote}
+          <article className="panel">
           <div className="kicker">Other Fun Builds for {build.championName || "this champion"}</div>
           <div className="other-list" style={{ marginTop: 8 }}>
             {(model.otherFunBuilds || []).length ? (
@@ -511,6 +655,7 @@ function GuideView({ build, model, live, roster, synergy, takenAugments, counter
               <p className="champ-meta">No other researched Fun Builds for this champion.</p>
             )}
           </div>
+          </article>
         </aside>
       </div>
     </>
