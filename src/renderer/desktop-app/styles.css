@@ -292,6 +292,42 @@ button, input { font: inherit; }
   padding: 16px 24px 24px;
 }
 
+.guide-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.personal-note-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.personal-note-input {
+  margin-top: 10px;
+  width: 100%;
+  min-height: 108px;
+  resize: vertical;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: #171b24;
+  color: #eef2f6;
+  font: inherit;
+  line-height: 1.45;
+}
+
+.personal-note-input::placeholder {
+  color: #6d7684;
+}
+
+.personal-note-input:focus {
+  outline: none;
+  border-color: rgba(229, 184, 88, 0.55);
+}
+
 .panel {
   background: #12151c;
   border: 1px solid var(--color-line);

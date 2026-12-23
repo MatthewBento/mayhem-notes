@@ -51,6 +51,7 @@ const { importPlan, combineImportResults, importFailureMessage } = require("../s
 const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
 const { createUpdater } = require("./updater");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
+const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
 const { enemyCounterTips } = require("../shared/enemyCounters");
 const { findClientAuth, lcuRequest } = require("./lcu");
 const { applyRunes, applySpells, addItemSet, removeBlitzSets, removeMayhemItemSets } = require("./lcuWriter");
@@ -1702,6 +1703,21 @@ function registerIpc() {
     saveSettings();
     sendState();
     return publicSettings(settings);
+  });
+  ipcMain.handle("personal-note-load", (_event, payload) => {
+    const championId = Number(payload && payload.championId) || 0;
+    const buildMode = String((payload && payload.buildMode) || "").toLowerCase();
+    return {
+      text: loadPersonalNote(app.getPath("userData"), championId, buildMode),
+    };
+  });
+  ipcMain.handle("personal-note-save", (_event, payload) => {
+    const championId = Number(payload && payload.championId) || 0;
+    const buildMode = String((payload && payload.buildMode) || "").toLowerCase();
+    const text = typeof (payload && payload.text) === "string" ? payload.text : "";
+    return {
+      text: savePersonalNote(app.getPath("userData"), championId, buildMode, text),
+    };
   });
   ipcMain.handle("apply-runes", async () => applyCurrentRunes());
   ipcMain.handle("apply-spells", async () => applyCurrentSpells());
