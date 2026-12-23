@@ -1,5 +1,9 @@
 # Mayhem Notes changelog
 
+## 0.6.2
+
+- Fix the desktop live game **Players** toggle snapping back to **Build** on every roster poll.
+
 ## 0.6.1 (local test build)
 
 - Show Solo/Duo and Flex ranks with LP for both teams during loading. Use Blue and Red labels while League resolves the local player's team. Keep anonymous ranks hidden.
