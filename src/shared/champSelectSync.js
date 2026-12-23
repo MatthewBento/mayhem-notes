@@ -68,6 +68,41 @@ function champSelectLobbyChanged(cached, incoming) {
   return Boolean(previous && next && previous !== next);
 }
 
+function champSelectSessionActive(session) {
+  return Boolean(session && Array.isArray(session.myTeam) && session.myTeam.length);
+}
+
+const IN_GAME_PHASES = new Set(["InProgress", "GameStart", "Reconnect"]);
+
+function gameflowInGamePhase(session) {
+  return Boolean(session && IN_GAME_PHASES.has(session.phase));
+}
+
+/** Champ-select session wins over a timed-out or lagging gameflow read unless live client is in-game. */
+function reconcileGameflowSession({ gameflow, gameflowFresh, champSelect, liveTrusted, previous }) {
+  const champActive = champSelectSessionActive(champSelect);
+  const inGameFlow = gameflowFresh && gameflowInGamePhase(gameflow);
+  if (champActive && !liveTrusted && !inGameFlow) {
+    const base = gameflowFresh && gameflow ? gameflow : previous || {};
+    const queueId = Number(champSelect.queueId) || 0;
+    return {
+      ...base,
+      phase: "ChampSelect",
+      gameData: {
+        ...(base.gameData || {}),
+        queue: {
+          ...((base.gameData && base.gameData.queue) || {}),
+          ...(queueId ? { id: queueId } : {}),
+        },
+      },
+    };
+  }
+  if (gameflowFresh) return gameflow;
+  if (liveTrusted && previous && gameflowInGamePhase(previous)) return previous;
+  if (gameflow != null) return gameflow;
+  return previous || null;
+}
+
 /** Prefer a confirmed local champion over a cached session when reads time out. */
 function mergeChampSelectSession({
   incoming,
@@ -98,5 +133,8 @@ module.exports = {
   isFreshChampSelectFetch,
   champSelectLobbyKey,
   champSelectLobbyChanged,
+  champSelectSessionActive,
+  gameflowInGamePhase,
+  reconcileGameflowSession,
   mergeChampSelectSession,
 };

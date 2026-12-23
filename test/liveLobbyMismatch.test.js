@@ -106,6 +106,47 @@ test("stale live client during champ select does not override the current lobby"
   assert.ok(snapshot.roster.scout && !snapshot.roster.scout.status.includes("Waiting for team assignments"));
 });
 
+test("hung gameflow falls back to champ select instead of a stale in-game roster", async () => {
+  const staleInProgress = {
+    phase: "InProgress",
+    gameData: {
+      gameId: 91,
+      queue: { id: 2400, gameMode: "KIWI", mapId: 12 },
+      teamOne: [
+        { championId: 68, puuid: "old-1", summonerName: "A" },
+        { championId: 59, puuid: "old-2", summonerName: "B" },
+      ],
+      teamTwo: [
+        { championId: 36, puuid: "old-3", summonerName: "C" },
+        { championId: 35, puuid: "old-4", summonerName: "D" },
+      ],
+    },
+  };
+  let gameflowCalls = 0;
+  const match = createLiveMatch({
+    fetchLivePayload: async () => staleLivePayload,
+    findClientAuth: async () => ({ port: 1, password: "x" }),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => {
+      gameflowCalls += 1;
+      if (gameflowCalls === 1) return staleInProgress;
+      return new Promise(() => {});
+    },
+    readChampSelect: async () => newChampSelect,
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => historyPayload,
+    readSummonerByRiotId: async () => null,
+  });
+
+  await match.poll();
+  const stuck = await match.poll();
+  assert.equal(stuck.phase, "ChampSelect");
+  assert.equal(stuck.roster.champSelect, true);
+  assert.equal(stuck.roster.blue.find((p) => p.you)?.championName, "Zed");
+  assert.ok(!stuck.roster.blue.some((p) => p.championName === "Corki"));
+  assert.ok(stuck.roster.scout && !String(stuck.roster.scout.status).includes("Waiting for team assignments"));
+});
+
 test("re-entering champ select after lobby clears a mismatched cached roster", async () => {
   let phase = "Lobby";
   let selectReads = 0;

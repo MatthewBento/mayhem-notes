@@ -293,7 +293,7 @@ test("periodic roster updates do not reset tab, build mode, or selection", () =>
   assert.equal(ui.buildsChanged, false);
 
   ui = applyDesktopPayload(ui, bootDesktopPayload({
-    tab: "overlay",
+    tab: "history",
     patch: "26.24",
     roster: { inGame: true, timer: "07:48" },
     funIndex: boot.funBuilds,
@@ -302,7 +302,7 @@ test("periodic roster updates do not reset tab, build mode, or selection", () =>
     buildMode: "champion",
     forceTab: true,
   }));
-  assert.equal(ui.tab, "overlay");
+  assert.equal(ui.tab, "history");
   assert.equal(ui.buildMode, "augment");
   assert.equal(ui.selectedChampion, "Jinx");
   assert.equal(ui.selectedAugment, "Infernal Soul");

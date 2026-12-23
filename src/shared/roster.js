@@ -484,7 +484,7 @@ function emptyRoster(options = {}) {
     regionBadge: regionBadge(region),
     blue: [],
     red: [],
-    message: "Waiting for a League game — start a match or custom game and players will appear here",
+    message: "Start a match to scout players.",
   };
 }
 
