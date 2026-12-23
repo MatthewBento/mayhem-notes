@@ -202,22 +202,39 @@ async function readMatchHistory(auth, puuid, begIndex = 0, endIndex = 19) {
   return lcuGet(auth, path, 2200);
 }
 
+function summonerPuuid(payload) {
+  if (!payload || typeof payload !== "object") return "";
+  return String(payload.puuid || (payload.alias && payload.alias.puuid) || "").trim();
+}
+
+async function readSummonerByPuuid(auth, puuid) {
+  const id = String(puuid || "").trim();
+  if (!id) return null;
+  try {
+    const payload = await lcuGet(auth, `/lol-summoner/v2/summoners/puuid/${encodeURIComponent(id)}`, 1600);
+    return payload && typeof payload === "object" ? payload : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
 async function readSummonerByRiotId(auth, gameName, tagLine) {
   const name = String(gameName || "").trim();
   const tag = String(tagLine || "").trim();
   if (!name) return null;
   const attempts = [];
   if (tag) {
-    attempts.push(`/lol-summoner/v1/summoners?name=${encodeURIComponent(`${name}#${tag}`)}`);
     attempts.push(
       `/lol-summoner/v1/alias/lookup?gameName=${encodeURIComponent(name)}&tagLine=${encodeURIComponent(tag)}`,
     );
+    attempts.push(`/lol-summoner/v1/summoners?name=${encodeURIComponent(`${name}#${tag}`)}`);
   }
   attempts.push(`/lol-summoner/v1/summoners?name=${encodeURIComponent(name)}`);
   for (const requestPath of attempts) {
     try {
       const payload = await lcuGet(auth, requestPath, 1600);
-      if (payload && (payload.puuid || payload.accountId || payload.summonerId)) return payload;
+      const puuid = summonerPuuid(payload);
+      if (puuid) return { ...payload, puuid };
     } catch (_error) {
       /* try the next lookup path */
     }
@@ -238,4 +255,5 @@ module.exports = {
   readRankedStats,
   readMatchHistory,
   readSummonerByRiotId,
+  readSummonerByPuuid,
 };

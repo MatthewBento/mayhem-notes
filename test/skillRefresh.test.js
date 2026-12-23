@@ -150,6 +150,73 @@ test("champ select skill order refreshes when the champion changes and a new gam
   );
 });
 
+test("ARAM champ select swaps refresh champion, items, and skill order with empty actions", async () => {
+  let championId = 161;
+  let page = velkozPage();
+  const session = () => ({
+    localPlayerCellId: 0,
+    queueId: 2400,
+    benchEnabled: true,
+    actions: [],
+    benchChampions: [{ championId: 17 }, { championId: 222 }, { championId: 161 }],
+    myTeam: [{ cellId: 0, championId, championPickIntent: championId, puuid: "me", gameName: "Bamt", tagLine: "7777" }],
+    theirTeam: [],
+  });
+  const match = createLiveMatch({
+    catalog: {
+      champions: [
+        { championId: "Velkoz", name: { en: "Vel'Koz" }, slug: "velkoz" },
+        { championId: "Teemo", name: { en: "Teemo" }, slug: "teemo" },
+        { championId: "Singed", name: { en: "Singed" }, slug: "singed" },
+      ],
+    },
+    fetchLivePayload: async () => null,
+    findClientAuth: async () => ({ port: 1, password: "x" }),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({ phase: "ChampSelect", gameData: { queue: { id: 2400, gameMode: "KIWI" } } }),
+    readChampSelect: async () => session(),
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => ({ games: { games: [] } }),
+    readSummonerByRiotId: async () => null,
+    getChampionPage: () => page,
+    loadChampSelectStats: async () => ({ bySlug: {}, byNumeric: {}, byName: {}, rows: [] }),
+  });
+
+  const first = await match.poll();
+  assert.equal(first.championBuild.championId, "Velkoz");
+  assert.equal(first.championBuild.skillOrder, "Q > E > W");
+  assert.ok((first.championBuild.items.final || []).length);
+  const velkozItem = first.championBuild.items.final[0].name || first.championBuild.items.final[0].id;
+
+  championId = 17;
+  page = teemoPage();
+  const swapped = await match.poll();
+  assert.equal(swapped.roster.blue[0].championName, "Teemo");
+  assert.equal(swapped.championBuild.championId, "Teemo");
+  assert.equal(swapped.championBuild.skillOrder, "E > Q > W");
+  assert.notEqual(swapped.championBuild.skillOrder, "Q > E > W");
+  assert.ok((swapped.championBuild.items.final || []).length);
+  assert.notEqual(swapped.championBuild.items.final[0].name || swapped.championBuild.items.final[0].id, velkozItem);
+
+  championId = 161;
+  page = velkozPage();
+  const back = await match.poll();
+  assert.equal(back.championBuild.championId, "Velkoz");
+  assert.equal(back.championBuild.skillOrder, "Q > E > W");
+  assert.equal(back.roster.blue[0].championName, "Vel'Koz");
+
+  championId = 17;
+  page = { championId: "Velkoz", skills: velkozPage().skills, build: velkozPage().build, ways: [] };
+  const stale = await match.poll();
+  assert.equal(stale.championBuild.championId, "Teemo");
+  assert.notEqual(stale.championBuild.skillOrder, "Q > E > W");
+  page = teemoPage();
+  const rebuilt = await match.rebuildChampionBuild();
+  assert.equal(rebuilt.championId, "Teemo");
+  assert.equal(rebuilt.skillOrder, "E > Q > W");
+  assert.equal(match.currentBuild().championId, "Teemo");
+});
+
 test("champ select snapshot includes live bench champion ids", () => {
   const snapshot = champSelectSnapshot({
     localPlayerCellId: 0,

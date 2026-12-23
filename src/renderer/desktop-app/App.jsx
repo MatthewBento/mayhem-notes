@@ -280,6 +280,7 @@ export default function App() {
                   </div>
                 ) : (
                   <GuideView
+                    key={champId || champName || "guide"}
                     build={build}
                     model={model}
                     live={ui.liveGuide}
