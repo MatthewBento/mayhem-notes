@@ -1,5 +1,11 @@
 # Mayhem Notes changelog
 
+## 0.6.3
+
+- Fix stale `MN:` shop item sets when ARAM bench swaps happen faster than League confirms writes. Superseded champion syncs no longer `PUT` after a newer pick.
+- Keep champion select and loading-screen sync aligned during rapid bench swaps, including timed-out champ-select reads and stale async build refreshes ([#22](https://github.com/MatthewBento/mayhem-notes/pull/22)).
+- Fix the desktop live game **Players** toggle snapping back to **Build** on every roster poll ([#20](https://github.com/MatthewBento/mayhem-notes/pull/20)).
+
 ## 0.6.2
 
 - Fix the desktop live game **Players** toggle snapping back to **Build** on every roster poll.
