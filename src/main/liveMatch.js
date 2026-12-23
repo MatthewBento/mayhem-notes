@@ -27,6 +27,12 @@ const { isHiddenPlayer, isAnonymousChampSelectPlayer, splitRiotId } = require(".
 const { attachLobbyScout } = require("../shared/lobbyScout");
 const { createLobbyHistory, withTimeout } = require("./lobbyHistory");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
+const {
+  localChampionNumericId,
+  playerChampionNumericId,
+  mergeChampSelectSession,
+  isFreshChampSelectFetch,
+} = require("../shared/champSelectSync");
 const { ROLE_TO_OPGG } = require("../shared/buildParser");
 const { loadExternalBuild, loadLookups, championFromNumeric, championFromId } = require("./externalBuilds");
 const { applyRunes, applySpells } = require("./lcuWriter");
@@ -86,6 +92,8 @@ function createLiveMatch(options = {}) {
   let lastBuildSnapshot = null;
   let lastBuildMode = detectGameMode({});
   let lastChampSelectId = 0;
+  let champSelectFetchSeq = 0;
+  let confirmedLocalChampionId = 0;
 
   function setCatalog(next) {
     catalog = next || catalog;
@@ -110,6 +118,8 @@ function createLiveMatch(options = {}) {
     if (!nextKey) {
       benchOptions = [];
       lastChampSelectId = 0;
+      confirmedLocalChampionId = 0;
+      champSelectFetchSeq = 0;
     }
     const leftLobby = !nextKey;
     const previousGame = matchGameId(previous);
@@ -404,12 +414,19 @@ function createLiveMatch(options = {}) {
 
   function refreshBuildInBackground(live, snapshot, mode, auth, settings) {
     const key = matchKey;
+    const snapshotChampionId = Number(snapshot && snapshot.championNumericId) || 0;
     Promise.resolve()
       .then(async () => {
         if (options.userDataDir) await champLookups();
         if (key !== matchKey) return;
         await resolveChampionBuild(live, snapshot, mode);
         if (key !== matchKey) return;
+        const activeChampionId =
+          confirmedLocalChampionId ||
+          Number(champSelect && champSelect.championNumericId) ||
+          lastChampSelectId ||
+          0;
+        if (snapshotChampionId && activeChampionId && snapshotChampionId !== activeChampionId) return;
         if (!(lastLive && lastLive.inGame) && lastSelectSession && champSelect) {
           lastRoster = decorateRoster(rebuildRosterFromCache());
         }
@@ -513,7 +530,10 @@ function createLiveMatch(options = {}) {
     if (lastSelectSession) {
       const champByNumeric = { ...(lastLookups.champsByNumeric || {}) };
       for (const player of [...(lastSelectSession.myTeam || []), ...(lastSelectSession.theirTeam || [])]) {
-        const numericId = Number(player && (player.championId || player.championPickIntent)) || 0;
+        const numericId =
+          playerChampionNumericId(player, lastSelectSession) ||
+          Number(player && (player.championId || player.championPickIntent)) ||
+          0;
         if (numericId && !champByNumeric[numericId]) champByNumeric[numericId] = resolveChampion(numericId);
       }
       return interpretChampSelectRoster(lastSelectSession, {
@@ -723,6 +743,15 @@ function createLiveMatch(options = {}) {
   }
 
   async function resolveChampionBuild(live, snapshot, mode) {
+    const snapshotChampionId = Number(snapshot && snapshot.championNumericId) || 0;
+    const activeChampionId =
+      confirmedLocalChampionId ||
+      Number(champSelect && champSelect.championNumericId) ||
+      lastChampSelectId ||
+      0;
+    if (snapshotChampionId && activeChampionId && snapshotChampionId !== activeChampionId) {
+      return championBuild;
+    }
     lastBuildLive = live;
     lastBuildSnapshot = snapshot;
     lastBuildMode = mode;
@@ -829,6 +858,62 @@ function createLiveMatch(options = {}) {
     lastAutoKey = key;
   }
 
+  async function readChampSelectSession(auth) {
+    const fetchId = ++champSelectFetchSeq;
+    const readOnce = () =>
+      withTimeout(Promise.resolve().then(() => getChampSelect(auth)), 1800, "Champ select timed out");
+    let session = null;
+    let timedOut = false;
+    try {
+      session = await readOnce();
+    } catch (error) {
+      if (error && error.timedOut) {
+        timedOut = true;
+        try {
+          session = await readOnce();
+          timedOut = false;
+        } catch (retryError) {
+          timedOut = Boolean(retryError && retryError.timedOut);
+        }
+      }
+    }
+    if (!isFreshChampSelectFetch(fetchId, champSelectFetchSeq)) {
+      return { session: null, fetchId, timedOut: true, stale: true };
+    }
+    return { session, fetchId, timedOut, stale: false };
+  }
+
+  function rememberConfirmedLocalChampion(session) {
+    const championId = localChampionNumericId(session);
+    if (championId > 0) confirmedLocalChampionId = championId;
+    return championId;
+  }
+
+  function applyChampSelectResult(result) {
+    const acceptIncoming = Boolean(result && result.session && !result.timedOut && !result.stale);
+    const merged = mergeChampSelectSession({
+      incoming: result && result.session,
+      cached: lastSelectSession,
+      confirmedChampionId: confirmedLocalChampionId,
+      acceptIncoming,
+    });
+    if (acceptIncoming && merged) rememberConfirmedLocalChampion(merged);
+    else if (merged && confirmedLocalChampionId > 0) rememberConfirmedLocalChampion(merged);
+    return merged;
+  }
+
+  function localChampionFromRoster(roster) {
+    if (!roster || roster.waiting) return confirmedLocalChampionId || 0;
+    const you = [...(roster.blue || []), ...(roster.red || [])].find((player) => player && player.you);
+    const numeric = Number(you && you.championNumericId) || 0;
+    if (numeric > 0) return numeric;
+    if (you && you.championId) {
+      const mapped = championFromId(you.championId) || catalogChamp(you.championId);
+      if (mapped && mapped.numericId) return Number(mapped.numericId);
+    }
+    return confirmedLocalChampionId || 0;
+  }
+
   async function poll() {
     let payload = null;
     try {
@@ -859,18 +944,13 @@ function createLiveMatch(options = {}) {
       } catch (_error) {
         session = lastSession;
       }
-      try {
-        if (session && session.phase === "ChampSelect") {
-          selectSession = await withTimeout(
-            Promise.resolve().then(() => getChampSelect(auth)),
-            1800,
-            "Champ select timed out",
-          );
-        } else if (payload || (session && (session.phase === "InProgress" || session.phase === "GameStart" || session.phase === "Reconnect"))) {
-          selectSession = lastSelectSession;
-        }
-      } catch (_error) {
-        selectSession = session && session.phase === "ChampSelect" ? lastSelectSession : lastSelectSession;
+      if (session && session.phase === "ChampSelect") {
+        selectSession = applyChampSelectResult(await readChampSelectSession(auth));
+      } else if (
+        payload ||
+        (session && (session.phase === "InProgress" || session.phase === "GameStart" || session.phase === "Reconnect"))
+      ) {
+        selectSession = lastSelectSession;
       }
     } else {
       session = null;
@@ -888,7 +968,10 @@ function createLiveMatch(options = {}) {
     const settings = typeof options.getSettings === "function" ? options.getSettings() : {};
     lastLivePayload = payload;
     lastSession = session;
-    if (selectSession) lastSelectSession = selectSession;
+    if (selectSession) {
+      lastSelectSession = selectSession;
+      if (session && session.phase === "ChampSelect") rememberConfirmedLocalChampion(selectSession);
+    }
     rememberSessionIdentities(session);
 
     if (live.inGame) {
@@ -936,7 +1019,10 @@ function createLiveMatch(options = {}) {
       lastBuildMode = modeInfo;
       const champByNumeric = { ...(lastLookups.champsByNumeric || {}) };
       for (const player of [...(selectSession.myTeam || []), ...(selectSession.theirTeam || [])]) {
-        const numericId = Number(player && (player.championId || player.championPickIntent)) || 0;
+        const numericId =
+          playerChampionNumericId(player, selectSession) ||
+          Number(player && (player.championId || player.championPickIntent)) ||
+          0;
         if (numericId && !champByNumeric[numericId]) champByNumeric[numericId] = resolveChampion(numericId);
       }
       lastRoster = decorateRoster(
@@ -991,7 +1077,53 @@ function createLiveMatch(options = {}) {
       } else {
         lastRoster = roster || lastRoster;
       }
-      refreshBuildInBackground(live, champSelect, modeInfo, auth, settings);
+      const loadingChampionId = localChampionFromRoster(lastRoster);
+      const loadingChampionChanged = Boolean(
+        loadingChampionId && lastChampSelectId && loadingChampionId !== lastChampSelectId,
+      );
+      if (loadingChampionId) {
+        lastChampSelectId = loadingChampionId;
+        confirmedLocalChampionId = loadingChampionId;
+      }
+      const mappedLoading = loadingChampionId ? resolveChampion(loadingChampionId) : null;
+      if (mappedLoading && mappedLoading.name) {
+        lastLive = { ...lastLive, championName: mappedLoading.name };
+      }
+      if (loadingChampionChanged) {
+        championBuild = null;
+        selectedBuildSlug = "";
+        selectedSkillId = "";
+        lastAutoKey = "";
+      }
+      const buildMismatchLoading = Boolean(
+        loadingChampionId &&
+          mappedLoading &&
+          mappedLoading.championId &&
+          (!championBuild ||
+            !championBuild.championId ||
+            String(championBuild.championId).toLowerCase() !== String(mappedLoading.championId).toLowerCase()),
+      );
+      if (
+        modeInfo.buildMode === "mayhem" &&
+        loadingChampionId &&
+        (loadingChampionChanged || buildMismatchLoading)
+      ) {
+        const snapshot =
+          champSelect ||
+          (lastSelectSession && champSelectSnapshot(lastSelectSession)) ||
+          { championNumericId: loadingChampionId };
+        try {
+          await resolveChampionBuild(lastLive, snapshot, modeInfo);
+        } catch (_error) {
+          if (!championBuild) championBuild = { ok: false, message: "Couldn't load a build from OP.GG" };
+        }
+        Promise.resolve()
+          .then(() => maybeAutoApply(auth, snapshot, settings))
+          .then(() => notifyLobby())
+          .catch(() => {});
+      } else {
+        refreshBuildInBackground(live, champSelect, modeInfo, auth, settings);
+      }
       return currentSnapshot();
     }
 
@@ -1002,6 +1134,7 @@ function createLiveMatch(options = {}) {
     champStatsIndex = null;
     champStatsMode = "";
     lastSelectSession = null;
+    confirmedLocalChampionId = 0;
     lastLive = live;
     lastRoster = emptyRoster({ region, patch: options.patch || "26.24" });
     return currentSnapshot();

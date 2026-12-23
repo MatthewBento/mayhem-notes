@@ -194,6 +194,7 @@ function buildPlayerRow(livePlayer, options) {
   return {
     championName: livePlayer.championName || "",
     championId: championPortraitId(livePlayer.championName, livePlayer.championId, options.catalog),
+    championNumericId: Number(livePlayer.championNumericId) || 0,
     riotId: hidden || anonymous ? "" : displayRiotId(merged),
     gameName: hidden || anonymous ? "" : ids.name,
     tagLine: hidden || anonymous ? "" : ids.tag,
@@ -252,7 +253,11 @@ function interpretRoster(payload, options = {}) {
 }
 
 function champSelectPlayerRow(player, options) {
-  const numericId = Number(player && (player.championId || player.championPickIntent)) || 0;
+  const { playerChampionNumericId } = require("./champSelectSync");
+  const numericId =
+    playerChampionNumericId(player, options.session) ||
+    Number(player && (player.championId || player.championPickIntent)) ||
+    0;
   const mapped = (options.champByNumeric && options.champByNumeric[numericId]) || null;
   const championId = (mapped && mapped.championId) || "";
   const championName = (mapped && mapped.name) || (numericId ? "Picking" : "Not picked");
@@ -335,11 +340,23 @@ function interpretChampSelectRoster(session, options = {}) {
   if (!session || !Array.isArray(session.myTeam)) return emptyRoster(options);
   const region = shortRegion(options.region);
   const myTeam = session.myTeam.map((player) =>
-    champSelectPlayerRow(player, { ...options, side: "blue", localCellId: session.localPlayerCellId }),
+    champSelectPlayerRow(player, {
+      ...options,
+      session,
+      side: "blue",
+      localCellId: session.localPlayerCellId,
+    }),
   );
   const theirTeam = (session.theirTeam || [])
     .filter(champSelectEnemyRevealed)
-    .map((player) => champSelectPlayerRow(player, { ...options, side: "red", localCellId: session.localPlayerCellId }));
+    .map((player) =>
+      champSelectPlayerRow(player, {
+        ...options,
+        session,
+        side: "red",
+        localCellId: session.localPlayerCellId,
+      }),
+    );
   return {
     inGame: true,
     waiting: false,
