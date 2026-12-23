@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Champ select to live game keeps already-fetched teammate ranks and match history, then fills all 10 players from LCU gameflow PUUIDs. Loading-screen polls no longer wipe the lobby back to Waiting, and later Live Client polls do not blank resolved ranks or recent games.
+- ARAM and ARAM Mayhem champ select swaps, including bench swaps with empty `actions`, immediately refresh the champion header, build tabs, items, Fun Builds, and skill order.
 - Skill orders now come from the published champion page or OP.GG / U.GG path for the active mode. Hardcoded Mayhem priorities are gone, so Vel'Koz follows the published Q max instead of a leftover E max. Champ select swaps and new games clear the previous champion's skill order in the desktop guide and the in-game level-up cue.
 - ARAM and ARAM Mayhem champ select show win rate and tier for the current champion and every bench option, using mode-separated public stats. Missing values stay as —.
 - Tightened the 2-column Players rows so the LoG profile link stays fully visible at standard desktop widths.

@@ -230,12 +230,12 @@ function champKey(value) {
 
 function currentChampionId() {
   if (simName) return session.championName;
-  const fromLive = stats.champions.find(row => row.name?.en === live.championName)?.championId || live.championName || "";
-  if (fromLive) return fromLive;
   if (champSelect && champSelect.championNumericId) {
-    const mapped = championFromId && championFromNumericSafe(champSelect.championNumericId);
+    const mapped = championFromNumericSafe(champSelect.championNumericId);
     if (mapped) return mapped;
   }
+  const fromLive = stats.champions.find(row => row.name?.en === live.championName)?.championId || live.championName || "";
+  if (fromLive) return fromLive;
   return championBuild?.championId || "";
 }
 
@@ -674,7 +674,10 @@ async function ensureChampionPage(championId) {
         Promise.resolve()
           .then(() => liveMatch.rebuildChampionBuild())
           .then((next) => {
-            if (next) championBuild = next;
+            const currentId = currentChampionId();
+            if (next && (!currentId || !next.championId || String(next.championId).toLowerCase() === String(currentId).toLowerCase() || String(next.championName || "").toLowerCase() === String(live.championName || "").toLowerCase())) {
+              championBuild = next;
+            }
             sendState();
           })
           .catch(() => sendState());
@@ -765,14 +768,21 @@ async function pollLive() {
       const newChampion = live.championName && liveNext.championName && live.championName !== liveNext.championName;
       live = liveNext;
       roster = next.roster;
+      const nextChampSelectId = Number(next.champSelect && next.champSelect.championNumericId) || 0;
+      const previousChampSelectId = Number(champSelect && champSelect.championNumericId) || 0;
+      const champSelectSwap = Boolean(previousChampSelectId && nextChampSelectId && previousChampSelectId !== nextChampSelectId);
       championBuild = next.championBuild || null;
       clientConnected = Boolean(next.clientConnected);
       champSelect = next.champSelect || null;
       benchOptions = next.benchOptions || [];
       if (liveMatch.currentRoster) roster = liveMatch.currentRoster() || roster;
-      if (newGame || newChampion) resetGame(liveNext.championName);
+      if (newGame || newChampion || champSelectSwap) resetGame(liveNext.championName);
       if (!liveNext.isMayhem) resetOffer();
       const mayhemChamp = currentChampionId();
+      if (champSelectSwap) {
+        championPage = null;
+        pageChampion = "";
+      }
       if (shouldPrefetchChampion({
         isMayhem: Boolean(liveNext.isMayhem || (next.mode && next.mode.isMayhem)),
         championId: mayhemChamp,
