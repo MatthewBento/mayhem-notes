@@ -48,6 +48,26 @@ function isFreshChampSelectFetch(fetchId, latestFetchId) {
   return Number(fetchId) === Number(latestFetchId);
 }
 
+/** Stable identity for a champ-select lobby instance (dodge/requeue changes teammates). */
+function champSelectLobbyKey(session) {
+  if (!session || !Array.isArray(session.myTeam)) return "";
+  return session.myTeam
+    .filter(Boolean)
+    .map((player) => {
+      const id = String(player.puuid || player.summonerId || player.summonerName || "").trim();
+      return `${Number(player.cellId) || 0}:${id}`;
+    })
+    .sort()
+    .join("|");
+}
+
+function champSelectLobbyChanged(cached, incoming) {
+  if (!cached || !incoming) return false;
+  const previous = champSelectLobbyKey(cached);
+  const next = champSelectLobbyKey(incoming);
+  return Boolean(previous && next && previous !== next);
+}
+
 /** Prefer a confirmed local champion over a cached session when reads time out. */
 function mergeChampSelectSession({
   incoming,
@@ -55,7 +75,12 @@ function mergeChampSelectSession({
   confirmedChampionId,
   acceptIncoming,
 }) {
-  if (acceptIncoming && incoming) return incoming;
+  if (acceptIncoming && incoming) {
+    if (champSelectLobbyChanged(cached, incoming)) {
+      return incoming;
+    }
+    return incoming;
+  }
   if (cached && confirmedChampionId > 0) {
     const cachedId = localChampionNumericId(cached);
     if (!cachedId || cachedId !== confirmedChampionId) {
@@ -71,5 +96,7 @@ module.exports = {
   localChampionNumericId,
   patchLocalChampion,
   isFreshChampSelectFetch,
+  champSelectLobbyKey,
+  champSelectLobbyChanged,
   mergeChampSelectSession,
 };

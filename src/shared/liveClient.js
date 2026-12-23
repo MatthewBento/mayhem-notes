@@ -77,8 +77,44 @@ function interpretLiveData(payload) {
   };
 }
 
+/** LCU phases where the Live Client can still report the previous match. */
+const STALE_LIVE_CLIENT_PHASES = new Set([
+  "None",
+  "Lobby",
+  "Matchmaking",
+  "ReadyCheck",
+  "ChampSelect",
+  "EndOfGame",
+  "TerminatedInError",
+  "PreEndOfGame",
+]);
+
+const ACTIVE_LIVE_CLIENT_PHASES = new Set([
+  "InProgress",
+  "Reconnect",
+  "GameStart",
+  "WaitingForStats",
+]);
+
+/**
+ * Whether Live Client Data (port 2999) should drive the current roster.
+ * During champ select and other pre-game phases the client often still serves the last game.
+ */
+function trustLiveClientForPhase(session, live) {
+  if (!live || !live.inGame) return false;
+  const phase = session && session.phase;
+  if (!phase) return true;
+  if (STALE_LIVE_CLIENT_PHASES.has(phase)) return false;
+  if (phase === "GameStart" && Number(live.gameTime) > 45) return false;
+  if (ACTIVE_LIVE_CLIENT_PHASES.has(phase)) return true;
+  return false;
+}
+
 module.exports = {
   MAYHEM_MODE,
   interpretLiveData,
   samePlayer,
+  STALE_LIVE_CLIENT_PHASES,
+  ACTIVE_LIVE_CLIENT_PHASES,
+  trustLiveClientForPhase,
 };
