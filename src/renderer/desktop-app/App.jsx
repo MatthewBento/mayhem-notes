@@ -266,6 +266,12 @@ export default function App() {
 
             {shopStatus ? <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{shopStatus}</p> : null}
 
+            <BenchStrip
+              roster={roster}
+              mode={ui.mode}
+              options={ui.benchOptions || []}
+            />
+
             {panels.showGuide && (
               <div id="live-guide">
                 {roster.waiting && !build?.ok ? (
@@ -518,11 +524,56 @@ function RunesBlock({ model }) {
   );
 }
 
+function modeText(mode, roster) {
+  const key = String((mode && (mode.buildMode || mode.modeKey)) || "").toLowerCase();
+  if (key && key !== "unknown") return key;
+  const label = String((mode && mode.label) || "").toLowerCase();
+  if (label && label !== "league") return label;
+  return String((roster && roster.gameMode) || "").toLowerCase();
+}
+
+function isAramChampSelect(roster, mode) {
+  if (!roster || !roster.champSelect) return false;
+  const key = modeText(mode, roster);
+  return key.includes("aram") || key.includes("mayhem") || key === "kiwi";
+}
+
+function BenchStrip({ roster, mode, options }) {
+  if (!isAramChampSelect(roster, mode) || !(options || []).length) return null;
+  const mayhem = modeText(mode, roster).includes("mayhem");
+  return (
+    <div className="bench-strip" id="champ-select-bench">
+      <div className="bench-strip-head">
+        <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
+        <p className="champ-meta">Win rates for your current champion and every bench option.</p>
+      </div>
+      <div className="bench-row">
+        {options.map((option) => (
+          <div
+            key={`${option.numericId}-${option.current ? "you" : "bench"}`}
+            className={`bench-card${option.current ? " current" : ""}${option.best ? " best" : ""}`}
+          >
+            <Icon src={portraitUrl(option.championId)} name={option.championName} className="portrait" />
+            <div className="bench-copy">
+              <div className="bench-name">{option.championName || "Unknown"}</div>
+              <div className="champ-meta">{option.current ? "Your pick" : "Bench"}</div>
+            </div>
+            <div className="bench-stats">
+              <div className="bench-wr">{option.winRateLabel || option.winRate || "—"}</div>
+              <div className={`bench-tier${option.tier ? "" : " missing"}`}>{option.tierLabel || option.tier || "—"}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PlayersView({ roster }) {
   const blocks = teamBlocks(roster);
   const flags = roster.scout?.flags || [];
   return (
-    <div style={{ padding: "16px 24px 24px" }}>
+    <div style={{ padding: "16px 20px 24px" }}>
       <div className="panel" style={{ marginBottom: 16 }}>
         {flags.length ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>

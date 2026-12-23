@@ -28,6 +28,10 @@ const { buildsForLiveChampion } = require("../shared/funBuilds");
 const { rosterChoices } = require("./roster");
 const { buildChoices } = require("./mayhemShop");
 const { skillPathFor } = require("../shared/skillLevel");
+const { publishedSkills, applyPublishedSkills } = require("../shared/publishedSkills");
+const { champSelectOptions, statsModeFor, indexChampStats } = require("../shared/champSelectStats");
+const { loadModeStats } = require("./champSelectStats");
+const { championIds } = require("../../bundled/shop.json");
 
 function createLiveMatch(options = {}) {
   const ranksByPuuid = {};
@@ -65,6 +69,13 @@ function createLiveMatch(options = {}) {
   let resolvingIds = false;
   let enrichQueued = false;
   let lastLookups = { champsByNumeric: {}, champsById: {} };
+  let benchOptions = [];
+  let champStatsIndex = null;
+  let champStatsMode = "";
+  let champStatsLoading = "";
+  let lastBuildLive = { inGame: false };
+  let lastBuildSnapshot = null;
+  let lastBuildMode = detectGameMode({});
 
   function setCatalog(next) {
     catalog = next || catalog;
@@ -79,6 +90,7 @@ function createLiveMatch(options = {}) {
     lastAutoKey = "";
     selectedBuildSlug = "";
     selectedSkillId = "";
+    if (!nextKey) benchOptions = [];
     const leftLobby = !nextKey;
     const switchedGames = previous && nextKey && !String(previous).startsWith("select-") && !String(nextKey).startsWith("select-") && previous !== nextKey;
     if (leftLobby || switchedGames) {
@@ -123,6 +135,7 @@ function createLiveMatch(options = {}) {
       championBuild,
       clientConnected,
       champSelect,
+      benchOptions,
       mode: modeInfo,
     };
   }
@@ -176,16 +189,17 @@ function createLiveMatch(options = {}) {
         final: items.slice(0, 6),
         situational: items.slice(6),
       },
-      skillPath: build.skillPath || [],
-      skillOrder: build.skillOrder || "",
-      skills: build.skills || [],
+      skillPath: [],
+      skillOrder: "",
+      skills: [],
     };
   }
 
   function standardMayhemChoice(page, championId) {
     const names = (page && page.build && page.build.items) || [];
     const items = decorateNamedItems(names);
-    const order = (page && page.skills && page.skills.order) || "";
+    const published = publishedSkills(page);
+    const order = published.skillOrder;
     return {
       id: "standard",
       slug: "standard",
@@ -206,12 +220,9 @@ function createLiveMatch(options = {}) {
         final: items.slice(0, 6),
         situational: items.slice(6),
       },
-      skillPath: page.skills?.path || [],
+      skillPath: published.skillPath,
       skillOrder: order,
-      skills: String(order)
-        .split(/[^QWER]+/i)
-        .map((part) => part.toUpperCase())
-        .filter((letter) => "QWER".includes(letter)),
+      skills: published.skills,
     };
   }
 
@@ -456,6 +467,7 @@ function createLiveMatch(options = {}) {
     return (
       rows.find((row) => row.championId === championId) ||
       rows.find((row) => row.name && row.name.en === championName) ||
+      rows.find((row) => championId && String(row.championId || "").toLowerCase() === String(championId).toLowerCase()) ||
       null
     );
   }
@@ -468,12 +480,18 @@ function createLiveMatch(options = {}) {
     const build = builds.find((row) => funBuildItems(row).length) || builds[0] || null;
     const page = typeof options.getChampionPage === "function" ? options.getChampionPage() : null;
     const funChoices = funIndex ? funBuildsFor(championId, championName).map(funBuildChoice) : [];
-    const pageReady = Boolean(page && (!page.championId || page.championId === championId));
+    const pageReady = Boolean(page && page.championId === championId);
+    const published = publishedSkills(pageReady ? page : null);
     const ways = rosterChoices(championId, pageReady ? page : null);
     const standard = ways[0] || (pageReady && page.build ? standardMayhemChoice(page, championId) : null);
-    const skillOrder = standard?.skillOrder || page?.skills?.order || "";
-    const skillOrders = skillOrder ? [{ id: "skill-1", name: "Standard", path: [], order: skillOrder }] : [];
-    const extras = buildChoices(championName || championId, [...(!ways.length && standard ? [standard] : []), ...funChoices]);
+    const skillOrder = published.skillOrder || standard?.skillOrder || "";
+    const skillPath = published.skillPath.length ? published.skillPath : standard?.skillPath || [];
+    const skillOrders = skillOrder
+      ? [{ id: "skill-1", name: "Standard", path: skillPath, order: skillOrder }]
+      : [];
+    const extras = buildChoices(championName || championId, [...(!ways.length && standard ? [standard] : []), ...funChoices]).map(
+      (choice) => applyPublishedSkills(choice, published),
+    );
     const choices = [...ways, ...extras.filter(c => c.funBuildId || !ways.some(w =>
       w.items.final.every(i => c.items.final.some(j => j.id === i.id))))];
     if (choices.length) {
@@ -492,8 +510,8 @@ function createLiveMatch(options = {}) {
         items: (standard && standard.items) || (choices[0] && choices[0].items) || { starter: [], boots: [], core: [], situational: [] },
         builds: choices,
         funBuildId: "",
-        skills: (standard && standard.skills) || [],
-        skillPath: [],
+        skills: published.skills.length ? published.skills : (standard && standard.skills) || [],
+        skillPath,
         skillOrders,
         skillOrder,
         allowRunes: false,
@@ -518,7 +536,90 @@ function createLiveMatch(options = {}) {
     };
   }
 
+  function resolveChampion(numericId) {
+    const id = Number(numericId) || 0;
+    const mapped =
+      championFromNumeric(id) ||
+      (lastLookups.champsByNumeric && lastLookups.champsByNumeric[id]) ||
+      null;
+    if (mapped) {
+      return {
+        numericId: id,
+        championId: mapped.championId || "",
+        name: mapped.name || "",
+        slug: mapped.slug || String(mapped.championId || "").toLowerCase(),
+      };
+    }
+    const fromCatalog = ((catalog && catalog.champions) || []).find((row) => Number(row.numericId) === id);
+    if (fromCatalog) {
+      return {
+        numericId: id,
+        championId: fromCatalog.championId || "",
+        name: (fromCatalog.name && fromCatalog.name.en) || fromCatalog.name || "",
+        slug: fromCatalog.slug || "",
+      };
+    }
+    const championId = Object.keys(championIds).find((key) => Number(championIds[key]) === id) || "";
+    const catalogRow = catalogChamp(championId, "");
+    return {
+      numericId: id,
+      championId,
+      name: (catalogRow && catalogRow.name && catalogRow.name.en) || championId,
+      slug: (catalogRow && catalogRow.slug) || championId.toLowerCase(),
+    };
+  }
+
+  function refreshBenchOptions() {
+    const modeKey = statsModeFor(modeInfo);
+    if (!champSelect || !modeKey) {
+      benchOptions = [];
+      return benchOptions;
+    }
+    benchOptions = champSelectOptions({
+      championNumericId: champSelect.championNumericId,
+      benchChampionIds: champSelect.benchChampionIds || [],
+      resolveChampion,
+      statsIndex: champStatsMode === modeKey ? champStatsIndex : null,
+    });
+    return benchOptions;
+  }
+
+  function refreshChampStatsInBackground() {
+    const modeKey = statsModeFor(modeInfo);
+    if (!champSelect || !modeKey) {
+      champStatsIndex = null;
+      champStatsMode = "";
+      benchOptions = [];
+      return;
+    }
+    refreshBenchOptions();
+    if (champStatsMode === modeKey && champStatsIndex && (champStatsIndex.rows || []).length) return;
+    if (champStatsLoading === modeKey) return;
+    champStatsLoading = modeKey;
+    const loader =
+      options.loadChampSelectStats ||
+      (options.userDataDir ? (nextMode) => loadModeStats(options.userDataDir, nextMode) : async () => indexChampStats([]));
+    Promise.resolve()
+      .then(() => loader(modeKey))
+      .then((index) => {
+        if (champStatsLoading !== modeKey) return;
+        champStatsIndex = index && index.bySlug ? index : indexChampStats((index && index.rows) || index || []);
+        champStatsMode = modeKey;
+        champStatsLoading = "";
+        refreshBenchOptions();
+        notifyLobby();
+      })
+      .catch(() => {
+        if (champStatsLoading === modeKey) champStatsLoading = "";
+        refreshBenchOptions();
+        notifyLobby();
+      });
+  }
+
   async function resolveChampionBuild(live, snapshot, mode) {
+    lastBuildLive = live;
+    lastBuildSnapshot = snapshot;
+    lastBuildMode = mode;
     const lookups = options.userDataDir ? await loadLookups(options.userDataDir) : { champsByNumeric: {}, champsById: {} };
     let championId = "";
     let championName = "";
@@ -535,6 +636,11 @@ function createLiveMatch(options = {}) {
       championName = (row && row.name && row.name.en) || live.championName;
       const mapped = championFromId(championId);
       numericId = (mapped && mapped.numericId) || numericId;
+    }
+    if (!championId && numericId) {
+      const mapped = resolveChampion(numericId);
+      championId = (mapped && mapped.championId) || "";
+      championName = (mapped && mapped.name) || championName;
     }
     if (!championId && !numericId) {
       championBuild = null;
@@ -675,7 +781,8 @@ function createLiveMatch(options = {}) {
 
     if (live.inGame) {
       const gameId = (session && session.gameData && session.gameData.gameId) || "live-" + live.championName;
-      resetMatch(String(gameId));
+      resetMatch(`live-${gameId}-${live.championName || ""}`);
+      benchOptions = [];
       lastLive = live;
       const roster = decorateRoster(
         interpretRoster(payload, {
@@ -698,10 +805,8 @@ function createLiveMatch(options = {}) {
 
     if (selectSession && champSelect) {
       resetMatch(`select-${champSelect.queueId}-${champSelect.championNumericId}`);
-      const mapped =
-        championFromNumeric(champSelect.championNumericId) ||
-        (lastLookups.champsByNumeric && lastLookups.champsByNumeric[champSelect.championNumericId]) ||
-        null;
+      refreshChampStatsInBackground();
+      const mapped = resolveChampion(champSelect.championNumericId);
       lastLive = { ...live, inGame: false, championName: (mapped && mapped.name) || "" };
       lastRoster = decorateRoster(
         interpretChampSelectRoster(selectSession, {
@@ -722,6 +827,9 @@ function createLiveMatch(options = {}) {
     resetMatch("");
     championBuild = null;
     champSelect = null;
+    benchOptions = [];
+    champStatsIndex = null;
+    champStatsMode = "";
     lastLive = live;
     lastRoster = emptyRoster({ region, patch: options.patch || "26.24" });
     return currentSnapshot();
@@ -745,6 +853,7 @@ function createLiveMatch(options = {}) {
     requestFor,
     selectBuild,
     lobbyHistory,
+    rebuildChampionBuild: () => resolveChampionBuild(lastBuildLive, lastBuildSnapshot, lastBuildMode),
   };
 }
 

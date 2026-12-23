@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Skill orders now come from the published champion page or OP.GG / U.GG path for the active mode. Hardcoded Mayhem priorities are gone, so Vel'Koz follows the published Q max instead of a leftover E max. Champ select swaps and new games clear the previous champion's skill order in the desktop guide and the in-game level-up cue.
+- ARAM and ARAM Mayhem champ select show win rate and tier for the current champion and every bench option, using mode-separated public stats. Missing values stay as —.
+- Tightened the 2-column Players rows so the LoG profile link stays fully visible at standard desktop widths.
 - Rebuilt the desktop companion in the approved Obsidian Pro Companion layout, with a wider unclipped sidebar and the same real Data Dragon / arammayhem.com sources.
 - Shortened shop item set titles to `MN: <Build>`.
 - Players tab scouting now times out stuck League client requests, fills wins and losses progressively, and no longer freezes on `Loading recent games` after champ select becomes a live game.

@@ -112,6 +112,15 @@ function isChampionLocked(session) {
   return Boolean(action && action.completed === true);
 }
 
+function benchChampionIds(session) {
+  const ids = [];
+  for (const row of (session && session.benchChampions) || []) {
+    const id = Number(row && (row.championId || row.championID)) || 0;
+    if (id > 0 && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
 function champSelectSnapshot(session) {
   const player = localChampSelectPlayer(session);
   if (!session || !player) return null;
@@ -126,6 +135,9 @@ function champSelectSnapshot(session) {
     localPlayerCellId: session.localPlayerCellId,
     myTeam: session.myTeam || [],
     theirTeam: session.theirTeam || [],
+    benchEnabled: Boolean(session.benchEnabled) || benchChampionIds(session).length > 0,
+    benchChampionIds: benchChampionIds(session),
+    benchChampions: Array.isArray(session.benchChampions) ? session.benchChampions : [],
   };
 }
 
@@ -138,4 +150,5 @@ module.exports = {
   activeChampionNumericId,
   isChampionLocked,
   champSelectSnapshot,
+  benchChampionIds,
 };

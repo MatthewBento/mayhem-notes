@@ -1,7 +1,6 @@
 "use strict";
 
 const { mana, recipes, version } = require("../../bundled/shop.json");
-const { asId } = require("../shared/itemBuild");
 const has = (id, tag) => recipes[id]?.[2].includes(tag);
 const price = id => recipes[id]?.[0];
 const parts = id => recipes[id]?.[1] || [];
@@ -89,40 +88,14 @@ const fortune = [
 
 function buildChoices(champion, choices) {
   const key = String(champion).toLowerCase().replace(/[^a-z]/g, "");
-  if (key !== "missfortune") return choices.map(choice => withBuildOrder(key, choice));
+  if (key !== "missfortune") return choices;
   const extra = fortune.map(([name, ids]) => {
     const final = ids.map(id => ({id, name: itemNames.get(id) || String(id),
       icon: "https://ddragon.leagueoflegends.com/cdn/" + version + "/img/item/" + id + ".png"}));
     return {slug: "mf-" + name.split(" ")[0].toLowerCase(), name, title:name,
       sourceLabel:"Mayhem Notes • curated", items:{final, core:final, starter:[], boots:[], situational:[]}};
   });
-  return [...choices, ...extra].map(choice => {
-    const ap = style(choice.items.final.map(asId)) === "ap" || /wooglet|eureka|skilled sniper|mind to matter/i.test(choice.name);
-    const skills = ap ? ["E","Q","W"] : ["Q","W","E"];
-    return {...choice, skills, skillOrder:skills.join(" > "), skillPath:[]};
-  });
-}
-
-// Only override a generic champion order when the items identify a known variant.
-const variants = {
-  kogmaw: {ap:"EQW", ad:"WQE"},
-  varus: {ap:"WQE"},
-  ezreal: {ap:"WEQ", ad:"QEW"},
-  kaisa: {ap:"WQE", ad:"QEW"},
-  twitch: {ap:"EWQ", ad:"EQW"},
-  lucian: {ap:"WQE", ad:"QEW"},
-  nasus: {ap:"EQW", ad:"QWE"},
-  shaco: {ap:"WEQ", ad:"EQW"},
-  shyvana: {ap:"EWQ"},
-};
-
-function withBuildOrder(key, choice) {
-  if (choice.skillPath?.length || !variants[key]) return choice;
-  const ids = choice.items.final.map(asId);
-  const order = variants[key][style(ids)];
-  if (!order || ids.length < 2) return choice;
-  const skills = order.split("");
-  return {...choice, skills, skillOrder:skills.join(" > "), skillPath:[]};
+  return [...choices, ...extra];
 }
 
 module.exports = { shopBlocks, buildChoices };

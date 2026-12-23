@@ -62,6 +62,16 @@ function parseBuild(html) {
   };
 }
 
+function parseSkillPath(chunk) {
+  const sequence = String(chunk || "").match(/Skill Sequence:\s*([QWER](?:\s+[QWER]){2,})/i);
+  if (!sequence) return [];
+  return sequence[1]
+    .trim()
+    .split(/\s+/)
+    .map((letter) => letter.toUpperCase())
+    .filter((letter) => letter === "Q" || letter === "W" || letter === "E" || letter === "R");
+}
+
 function parseSkills(html) {
   const chunk = sliceBetween(html, "Skill Priority", "Core Builds");
   const order = chunk.match(/text-primary[^>]*>\s*([QWER](?:&gt;|>)[QWER](?:&gt;|>)[QWER])/);
@@ -70,8 +80,23 @@ function parseSkills(html) {
   const win = chunk.match(/Win Rate[\s\S]*?font-data[^>]*>([0-9.]+%)/);
   return {
     order: decode(order[1]).replace(/>/g, " > "),
+    path: parseSkillPath(chunk),
     pickRate: pick ? pick[1] : "",
     winRate: win ? win[1] : "",
+  };
+}
+
+function parseChampionStats(html) {
+  const text = String(html || "");
+  const win = text.match(/Win Rate<\/dt>\s*<dd[^>]*>\s*([0-9.]+%)/i) || text.match(/Win Rate[\s\S]{0,180}?([0-9.]+%)/i);
+  const tier =
+    text.match(/champion-tier-chip[^>]*>\s*([SABCD]\+?)/i) ||
+    text.match(/Tier<\/dt>[\s\S]{0,240}?>([SABCD]\+?)</i) ||
+    text.match(/\b([SABCD]\+?)\s*tier\b/i);
+  if (!win && !tier) return null;
+  return {
+    winRate: win ? win[1] : "",
+    tier: tier ? String(tier[1]).toUpperCase() : "",
   };
 }
 
@@ -96,9 +121,12 @@ function parseBuildPage(html) {
     build: parseBuild(html),
     skills: parseSkills(html),
     combos: parseCombos(html),
+    stats: parseChampionStats(html),
   };
 }
 
 module.exports = {
   parseBuildPage,
+  parseSkills,
+  parseChampionStats,
 };

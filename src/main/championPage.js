@@ -28,7 +28,7 @@ async function loadChampionPage(userDataDir, champion) {
   if (!slug) return null;
   const file = cacheFile(userDataDir, slug);
   const cached = readCache(file);
-  if (cached?.patch && cached.ways && fresh(cached)) return cached;
+  if (cached?.patch && cached.ways && cached.skills?.order && fresh(cached)) return cached;
   const url = `https://arammayhem.com/build/${slug}/`;
   try {
     const response = await fetch(url, {
@@ -51,6 +51,7 @@ async function loadChampionPage(userDataDir, champion) {
       build: parsed.build,
       ways: require("../shared/ways").parseWays(html),
       skills: parsed.skills,
+      stats: parsed.stats,
       combos: parsed.combos,
     };
     fs.mkdirSync(path.dirname(file), { recursive: true });
