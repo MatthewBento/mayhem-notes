@@ -90,6 +90,33 @@ function sourceLabel(sources) {
   return sites.join(" + ");
 }
 
+function ratingRank(rating) {
+  const key = String(rating || "").trim().toUpperCase();
+  if (key === "S+") return 0;
+  if (key === "S") return 1;
+  if (key === "A") return 2;
+  if (key === "B") return 3;
+  if (key === "C") return 4;
+  if (key === "D") return 5;
+  return 9;
+}
+
+function sortIdsByRating(ids, byId) {
+  return (ids || []).slice().sort((leftId, rightId) => {
+    const left = byId[leftId];
+    const right = byId[rightId];
+    return ratingRank(left && left.sourceRating) - ratingRank(right && right.sourceRating);
+  });
+}
+
+function sortIdMap(map, byId) {
+  const next = {};
+  for (const [name, ids] of Object.entries(map || {})) {
+    next[name] = sortIdsByRating(ids, byId);
+  }
+  return next;
+}
+
 function indexFunBuilds(data, extras = {}) {
   const builds = Array.isArray(data.builds) ? data.builds : [];
   const traps = Array.isArray(data.traps) ? data.traps : [];
@@ -98,10 +125,13 @@ function indexFunBuilds(data, extras = {}) {
   const trapById = {};
   for (const trap of traps) trapById[trap.id] = decorateBuild(trap, extras);
 
+  const byChampion = sortIdMap(data.byChampion, byId);
+  const byAugment = sortIdMap(data.byAugment, byId);
+
   const champions = [];
-  const championNames = Object.keys(data.byChampion || {}).sort((a, b) => a.localeCompare(b));
+  const championNames = Object.keys(byChampion).sort((a, b) => a.localeCompare(b));
   for (const name of championNames) {
-    const ids = data.byChampion[name] || [];
+    const ids = byChampion[name] || [];
     const meta = extras.champions && extras.champions.byName[name];
     champions.push({
       name,
@@ -133,8 +163,8 @@ function indexFunBuilds(data, extras = {}) {
   for (const row of data.augmentCoverage || []) coverageByName[row.name] = row;
 
   const augments = [];
-  for (const name of Object.keys(data.byAugment || {})) {
-    const ids = data.byAugment[name] || [];
+  for (const name of Object.keys(byAugment)) {
+    const ids = byAugment[name] || [];
     const coverage = coverageByName[name] || {};
     const known = (extras.catalogList || []).find((entry) => entry.name === name) || {};
     const champs = new Set();
@@ -171,8 +201,8 @@ function indexFunBuilds(data, extras = {}) {
     trapOnlyChampions: trapOnly,
     augments,
     trapsByChampion,
-    byChampion: data.byChampion || {},
-    byAugment: data.byAugment || {},
+    byChampion,
+    byAugment,
   };
 }
 
@@ -288,4 +318,5 @@ module.exports = {
   buildsForLiveChampion,
   funBuildCallout,
   sourceLabel,
+  ratingRank,
 };

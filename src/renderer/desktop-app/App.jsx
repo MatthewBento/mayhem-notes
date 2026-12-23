@@ -205,7 +205,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="main">
+      <main className={`main${tab === "builds" ? " main-fill" : ""}`}>
         {tab === "live" && (
           <section>
             <header className="live-hero">
@@ -677,6 +677,7 @@ function BuildsView({
   onAugment,
 }) {
   const listRef = useRef(null);
+  const detailRef = useRef(null);
   const mode = buildMode || "champion";
   const selected = mode === "champion" ? selectedChampion : selectedAugment;
   const search = funBuilds ? searchBuilds(funBuilds, mode, query, selected) : { rows: [], selected };
@@ -686,45 +687,58 @@ function BuildsView({
     const active = root && root.querySelector(".list-row.active");
     if (active) active.scrollIntoView({ block: "nearest" });
   }, [nextSelected, mode, query, funBuilds]);
+  useEffect(() => {
+    if (detailRef.current) detailRef.current.scrollTop = 0;
+  }, [nextSelected, mode]);
   if (!funBuilds) return <div className="waiting">Loading Fun Builds…</div>;
   const rows = search.rows;
   const champ = [...(funBuilds.champions || []), ...(funBuilds.trapOnlyChampions || [])].find(
     (row) => row.name === (mode === "champion" ? nextSelected : selectedChampion),
   );
   const augment = (funBuilds.augments || []).find((row) => row.name === (mode === "augment" ? nextSelected : selectedAugment));
+  const championBuilds = mode === "champion" && champ
+    ? (champ.buildIds || []).map((id) => funBuilds.byId[id]).filter(Boolean)
+    : [];
+  const augmentBuilds = mode === "augment" && augment
+    ? (augment.buildIds || []).map((id) => funBuilds.byId[id]).filter(Boolean)
+    : [];
+  const detailBuilds = mode === "champion" ? championBuilds : augmentBuilds;
   return (
-    <div className="page">
-      <h1>Fun Builds</h1>
-      <p className="champ-meta">Augment and item builds players share · Patch {patch}</p>
-      <div style={{ display: "flex", gap: 10, margin: "16px 0" }}>
-        <div style={{ position: "relative", flex: 1 }}>
-          <Search size={15} style={{ position: "absolute", left: 10, top: 11, color: "#6d7684" }} />
-          <input
-            ref={searchRef}
-            className="search"
-            style={{ paddingLeft: 32 }}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search champions, augments or items"
-            aria-label="Search champions, augments or items"
-          />
+    <div className="fun-builds-page">
+      <header className="fun-builds-head">
+        <div>
+          <h1>Fun Builds</h1>
+          <p className="champ-meta">Augment and item builds players share · Patch {patch}</p>
         </div>
-        <div className="seg">
-          <button type="button" className={`seg-btn${mode === "champion" ? " active" : ""}`} onClick={() => onMode("champion")}>
-            By Champion
-          </button>
-          <button type="button" className={`seg-btn${mode === "augment" ? " active" : ""}`} onClick={() => onMode("augment")}>
-            By Augment
-          </button>
+        <div className="fun-builds-toolbar">
+          <div className="fun-builds-search">
+            <Search size={15} />
+            <input
+              ref={searchRef}
+              className="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search champions, augments or items"
+              aria-label="Search champions, augments or items"
+            />
+          </div>
+          <div className="seg">
+            <button type="button" className={`seg-btn${mode === "champion" ? " active" : ""}`} onClick={() => onMode("champion")}>
+              By Champion
+            </button>
+            <button type="button" className={`seg-btn${mode === "augment" ? " active" : ""}`} onClick={() => onMode("augment")}>
+              By Augment
+            </button>
+          </div>
         </div>
-      </div>
-      <div className="guide-layout" style={{ padding: 0 }}>
-        <div className="panel" ref={listRef} style={{ maxHeight: "calc(100vh - 180px)", overflow: "auto" }}>
-          {rows.map((row) => (
+      </header>
+      <div className="fun-builds-split">
+        <div className="fun-builds-list" ref={listRef}>
+          {rows.length ? rows.map((row) => (
             <button
               key={row.name}
               type="button"
-              className={`other-row list-row${row.name === nextSelected ? " active" : ""}`}
+              className={`fun-builds-row list-row${row.name === nextSelected ? " active" : ""}`}
               onClick={() => (mode === "champion" ? onChampion(row.name) : onAugment(row.name))}
             >
               <Icon
@@ -732,24 +746,37 @@ function BuildsView({
                 name={row.name}
                 className="portrait"
               />
-              <span>
-                <b>{row.name}</b>
-              </span>
-              <span>{row.buildCount}</span>
+              <span className="fun-builds-row-name">{row.name}</span>
+              <span className="fun-builds-row-count">{row.buildCount}</span>
             </button>
-          ))}
+          )) : (
+            <p className="champ-meta fun-builds-empty">No matching champions or augments.</p>
+          )}
         </div>
-        <div>
-          {mode === "champion" && champ
-            ? (champ.buildIds || []).map((id) => funBuilds.byId[id]).filter(Boolean).map((build) => (
-                <BuildCard key={build.id} build={build} />
-              ))
-            : null}
-          {mode === "augment" && augment
-            ? (augment.buildIds || []).map((id) => funBuilds.byId[id]).filter(Boolean).map((build) => (
-                <BuildCard key={build.id} build={build} />
-              ))
-            : null}
+        <div className="fun-builds-detail" ref={detailRef}>
+          {mode === "champion" && champ ? (
+            <div className="fun-builds-detail-head">
+              <Icon src={portraitUrl(champ.portraitId || champ.championId)} name={champ.name} className="portrait" />
+              <div>
+                <h2>{champ.name}</h2>
+                <p className="champ-meta">{detailBuilds.length} {detailBuilds.length === 1 ? "build" : "builds"}</p>
+              </div>
+            </div>
+          ) : null}
+          {mode === "augment" && augment ? (
+            <div className="fun-builds-detail-head">
+              <Icon src={augment.icon} name={augment.name} className="portrait" />
+              <div>
+                <h2>{augment.name}</h2>
+                <p className="champ-meta">{detailBuilds.length} {detailBuilds.length === 1 ? "build" : "builds"}</p>
+              </div>
+            </div>
+          ) : null}
+          {detailBuilds.length ? detailBuilds.map((build) => (
+            <BuildCard key={build.id} build={build} />
+          )) : (
+            <p className="champ-meta fun-builds-empty">No researched Fun Builds for this selection.</p>
+          )}
         </div>
       </div>
     </div>
@@ -758,34 +785,55 @@ function BuildsView({
 
 function BuildCard({ build }) {
   const [status, setStatus] = useState("");
+  const items = build.items || [];
+  const augments = build.augments || [];
+  const rating = String(build.sourceRating || "").trim();
   return (
-    <article className="panel" style={{ marginBottom: 12 }}>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <b>{build.title}</b>
-        {build.playstyleTag ? <span className="champ-meta">{build.playstyleTag}</span> : null}
-      </div>
-      <p style={{ color: "#c5ced8", lineHeight: 1.5 }}>{build.whyItWorks}</p>
-      <div className="augment-row">
-        {(build.augments || []).map((augment) => (
-          <span className="augment-pill" key={augment.name}>
-            {augment.name}
-          </span>
-        ))}
-      </div>
-      {(build.items || []).length ? (
-        <button
-          type="button"
-          className="btn-gold"
-          style={{ marginTop: 12 }}
-          onClick={async () => {
-            const result = await window.mayhem.addItemSet({ from: "fun", buildId: build.id });
-            setStatus(result?.message || "");
-          }}
-        >
-          Add Item Set
-        </button>
+    <article className="fun-build-card">
+      <header className="fun-build-head">
+        <div className="fun-build-heading">
+          <h3>{build.title}</h3>
+          {build.playstyleTag ? <span className="fun-build-tag">{build.playstyleTag}</span> : null}
+          {rating ? <span className="fun-build-tier">{rating}</span> : null}
+        </div>
+        {items.length ? (
+          <button
+            type="button"
+            className="btn-gold"
+            onClick={async () => {
+              const result = await window.mayhem.addItemSet({ from: "fun", buildId: build.id });
+              setStatus(result?.message || "");
+            }}
+          >
+            Add Item Set
+          </button>
+        ) : null}
+      </header>
+      {build.whyItWorks ? <p className="fun-build-why">{build.whyItWorks}</p> : null}
+      {augments.length ? (
+        <section className="fun-build-section">
+          <div className="section-label">Augments</div>
+          <div className="fun-augment-grid">
+            {augments.map((augment) => (
+              <div className="fun-augment-tile" key={augment.augmentId || augment.name} title={augment.name}>
+                <Icon src={augment.icon} name={augment.name} />
+                <span>{augment.name}</span>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : null}
-      {status ? <p className="champ-meta">{status}</p> : null}
+      {items.length ? (
+        <section className="fun-build-section">
+          <div className="section-label">Core Items</div>
+          <div className="item-row">
+            {items.map((item) => (
+              <ItemTile key={item.gameItemId || item.name} item={item} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {status ? <p className="champ-meta fun-build-status">{status}</p> : null}
     </article>
   );
 }

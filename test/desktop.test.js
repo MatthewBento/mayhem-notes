@@ -19,6 +19,7 @@ const {
   buildsForChampion,
   buildsForAugment,
   trapsForChampion,
+  ratingRank,
 } = require("../src/shared/funBuilds");
 const { indexData } = require("../src/shared/catalog");
 const {
@@ -178,6 +179,52 @@ test("loads, searches and groups the bundled fun builds", () => {
   const titles = new Set(data.builds.map((build) => build.title));
   for (const build of index.builds) {
     assert.ok(titles.has(build.title));
+  }
+});
+
+test("Fun Builds keep real arammayhem.com ratings and list top-rated combos first", () => {
+  const data = readFunBuilds();
+  const augments = JSON.parse(fs.readFileSync(path.join(root, "bundled/arammayhem/augments.json"), "utf8"));
+  const descriptions = JSON.parse(fs.readFileSync(path.join(root, "bundled/descriptions.json"), "utf8"));
+  const items = JSON.parse(fs.readFileSync(path.join(root, "bundled/arammayhem/items.json"), "utf8"));
+  const champions = JSON.parse(fs.readFileSync(path.join(root, "bundled/arammayhem/champions.json"), "utf8"));
+  const catalog = indexData(augments, descriptions);
+  const index = indexFunBuilds(data, {
+    catalogById: catalog.byId,
+    catalogList: catalog.list,
+    itemsByName: indexItems(items),
+    champions: championMeta(champions),
+  });
+
+  const sourced = data.builds.filter((build) =>
+    (build.sources || []).some((source) => source.site === "arammayhem.com"),
+  );
+  assert.equal(sourced.length, 388);
+  for (const build of sourced) {
+    const source = (build.sources || []).find((row) => row.site === "arammayhem.com");
+    assert.match(source.url, /^https:\/\/arammayhem\.com\/combo\//);
+    assert.ok(["S+", "S", "A", "B", "C"].includes(build.sourceRating), build.id);
+    assert.match(source.title, new RegExp(`\\(${build.sourceRating.replace("+", "\\+")} on arammayhem\\.com\\)`));
+  }
+
+  const singed = buildsForChampion(index, "Singed");
+  assert.deepEqual(
+    singed.map((build) => build.id),
+    [
+      "singed-ethereal-weapon-812",
+      "singed-infernal-conduit",
+      "singed-shrink-engine-1038",
+      "singed-slap-around-1031",
+    ],
+  );
+  assert.ok(singed.every((build) => build.sourceRating === "S"));
+  assert.ok(singed.every((build) => String(build.sourceUrl).startsWith("https://arammayhem.com/combo/")));
+  assert.equal(singed[0].items[0].gameItemId, "3153");
+  assert.ok(singed[0].augments[0].icon);
+
+  for (const champ of index.champions) {
+    const ranks = (champ.buildIds || []).map((id) => ratingRank(index.byId[id] && index.byId[id].sourceRating));
+    assert.deepEqual(ranks, ranks.slice().sort((a, b) => a - b), champ.name);
   }
 });
 
