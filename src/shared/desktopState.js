@@ -48,6 +48,8 @@ function bootDesktopPayload(state) {
     appVersion: (state && state.appVersion) || "",
     importPlan: (state && state.importPlan) || null,
     counterTips: (state && state.counterTips) || [],
+    yearInAccount: (state && state.yearInAccount) || null,
+    yearInLolYear: (state && state.yearInLolYear) || 0,
   };
   if (state && state.forceTab) payload.forceTab = true;
   if (state && state.refreshCatalog) payload.refreshCatalog = true;
@@ -74,6 +76,8 @@ function liveDesktopPayload(state) {
     appVersion: (state && state.appVersion) || "",
     importPlan: (state && state.importPlan) || null,
     counterTips: (state && state.counterTips) || [],
+    yearInAccount: (state && state.yearInAccount) || null,
+    yearInLolYear: (state && state.yearInLolYear) || 0,
   };
 }
 
@@ -108,6 +112,8 @@ function createUiState() {
     appVersion: "",
     importPlan: null,
     counterTips: [],
+    yearInAccount: null,
+    yearInLolYear: 0,
     clientConnected: false,
     patch: "",
     tabChanged: false,
@@ -154,6 +160,8 @@ function applyDesktopPayload(ui, payload) {
     appVersion: current.appVersion || "",
     importPlan: current.importPlan,
     counterTips: current.counterTips || [],
+    yearInAccount: current.yearInAccount,
+    yearInLolYear: current.yearInLolYear || 0,
     clientConnected: current.clientConnected,
     patch: current.patch,
     tabChanged: false,
@@ -285,6 +293,12 @@ function applyDesktopPayload(ui, payload) {
   }
   if (payload && Object.prototype.hasOwnProperty.call(payload, "counterTips")) {
     next.counterTips = payload.counterTips || [];
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "yearInAccount")) {
+    next.yearInAccount = payload.yearInAccount || null;
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "yearInLolYear")) {
+    next.yearInLolYear = Number(payload.yearInLolYear) || 0;
   }
 
   return next;

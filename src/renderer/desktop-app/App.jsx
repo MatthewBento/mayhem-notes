@@ -6,10 +6,13 @@ import {
   ChevronRight,
   Compass,
   History,
+  ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
+  RotateCw,
   Search,
   Settings,
+  Sparkles,
 } from "lucide-react";
 import desktopStateApi from "../../shared/desktopState.js";
 import liveGuideApi from "../../shared/liveGuide.js";
@@ -17,6 +20,11 @@ import searchBuilds from "../../shared/buildSearch.js";
 import updatesApi from "../../shared/updates.js";
 import localHistoryApi from "../../shared/localHistory.js";
 import personalNotesApi from "../../shared/personalNotes.js";
+import {
+  YEARIN_RECAP_YEARS,
+  YEARIN_CURRENT_YEAR,
+  parseRiotIdInput,
+} from "../../shared/yearInLol.js";
 
 const {
   MAX_NOTE_LENGTH,
@@ -31,6 +39,8 @@ const { updateBannerCopy } = updatesApi;
 const { kdaLabel, resultLabel } = localHistoryApi;
 
 const SIDEBAR_PREF_KEY = "mayhem-sidebar-collapsed";
+
+const YEARIN_REGIONS = ["na", "euw", "eune", "kr", "oce", "br", "lan", "las", "tr", "ru", "jp", "ph", "sg", "th", "tw", "vn"];
 
 function readSidebarCollapsed() {
   try {
@@ -221,6 +231,7 @@ export default function App() {
             ["live", "Live Game", Binoculars],
             ["builds", "Fun Builds", Compass],
             ["history", "History", History],
+            ["recaps", "Year in LoL", Sparkles],
             ["settings", "Settings", Settings],
           ].map(([id, label, IconCmp]) => (
             <button
@@ -258,7 +269,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={`main view-${tab}${tab === "builds" || tab === "history" ? " main-fill" : ""}`}>
+      <main className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
         <UpdateBanner
           update={ui.update}
           onInstall={async () => {
@@ -399,6 +410,18 @@ export default function App() {
             onMode={(mode) => setUi((current) => ({ ...current, buildMode: mode }))}
             onChampion={(name) => setUi((current) => ({ ...current, selectedChampion: name }))}
             onAugment={(name) => setUi((current) => ({ ...current, selectedAugment: name }))}
+          />
+        )}
+
+        {tab === "recaps" && (
+          <RecapsView
+            account={ui.yearInAccount}
+            year={ui.yearInLolYear || YEARIN_CURRENT_YEAR}
+            settings={ui.settings}
+            connected={ui.clientConnected}
+            roster={roster}
+            persist={persist}
+            sidebarCollapsed={sidebarCollapsed}
           />
         )}
 
@@ -1224,11 +1247,273 @@ function BuildCard({ build }) {
   );
 }
 
+function RecapsView({ account, year, settings, connected, roster, persist, sidebarCollapsed }) {
+  const surfaceRef = useRef(null);
+  const [yearSel, setYearSel] = useState(year || YEARIN_CURRENT_YEAR);
+  const [riotInput, setRiotInput] = useState("");
+  const [region, setRegion] = useState("");
+  const [status, setStatus] = useState("");
+  const [editing, setEditing] = useState(false);
+  const saved = (settings && settings.yearInLol) || {};
+
+  useEffect(() => {
+    if (account && account.riotId) setRiotInput(account.riotId);
+    else if (saved.gameName && saved.tagLine) setRiotInput(`${saved.gameName}#${saved.tagLine}`);
+    if (account && account.region) setRegion(account.region);
+    else if (saved.region) setRegion(saved.region);
+    else if (roster && roster.region) setRegion(roster.region);
+  }, [account, saved.gameName, saved.tagLine, saved.region, roster]);
+
+  useEffect(() => {
+    if (year) setYearSel(year);
+  }, [year]);
+
+  const measure = () => {
+    const el = surfaceRef.current;
+    if (!el || !window.mayhem) return;
+    const rect = el.getBoundingClientRect();
+    window.mayhem.yearInSetBounds({
+      x: Math.round(rect.left),
+      y: Math.round(rect.top),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    });
+  };
+
+  useEffect(() => {
+    if (!window.mayhem) return undefined;
+    window.mayhem.yearInSetVisible(true);
+    measure();
+    const el = surfaceRef.current;
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => measure()) : null;
+    if (el && observer) observer.observe(el);
+    const offMeasure = window.mayhem.onYearInMeasure?.(() => measure());
+    window.addEventListener("resize", measure);
+    return () => {
+      window.mayhem.yearInSetVisible(false);
+      observer?.disconnect();
+      offMeasure?.();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(measure, 280);
+    return () => clearTimeout(t);
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    if (!window.mayhem || editing) return;
+    const parsed = parseRiotIdInput(riotInput);
+    const acct = parsed || (account?.gameName && account?.tagLine ? account : null);
+    if (!acct) return;
+    window.mayhem.yearInLoad({ year: yearSel }).then((result) => {
+      if (result && !result.ok) setStatus(result.message || "Couldn't load recap.");
+    });
+  }, [account, riotInput, yearSel, editing]);
+
+  async function saveAccount() {
+    const parsed = parseRiotIdInput(riotInput);
+    if (!parsed) {
+      setStatus("Enter your Riot ID as Name#TAG.");
+      return;
+    }
+    setStatus("");
+    await persist({
+      yearInLol: {
+        gameName: parsed.gameName,
+        tagLine: parsed.tagLine,
+        region: String(region || "").trim().toLowerCase(),
+      },
+    });
+    setEditing(false);
+    const result = await window.mayhem?.yearInLoad({ year: yearSel });
+    if (result && !result.ok) setStatus(result.message || "Couldn't load recap.");
+  }
+
+  async function chooseYear(nextYear) {
+    setYearSel(nextYear);
+    setStatus("");
+    await persist({ yearInLolYear: nextYear });
+    if (!parseRiotIdInput(riotInput) && !(account && account.gameName)) return;
+    const result = await window.mayhem?.yearInLoad({ year: nextYear });
+    if (result && !result.ok) setStatus(result.message || "Couldn't load recap.");
+  }
+
+  const ready = Boolean(
+    !editing && (parseRiotIdInput(riotInput) || (account && account.gameName && account.tagLine)),
+  );
+  const showSetup = editing || !ready;
+  const sourceHint =
+    account && account.source === "roster"
+      ? "From your current game"
+      : account && account.source === "lcu"
+        ? "From League client"
+        : account && account.source === "settings"
+          ? "Saved in Mayhem Notes"
+          : connected
+            ? "Open League or enter your Riot ID below"
+            : "Enter your Riot ID below";
+
+  return (
+    <div className="recaps-page">
+      <header className="recaps-toolbar panel">
+        <div className="recaps-toolbar-top">
+          <h1 className="recaps-title">Year in LoL</h1>
+          <div className="recaps-actions">
+            <button
+              type="button"
+              className="btn-ghost"
+              title="Reload recap"
+              aria-label="Reload recap"
+              disabled={!ready}
+              onClick={() => window.mayhem?.yearInReload()}
+            >
+              <RotateCw size={16} />
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              title="Open in browser"
+              aria-label="Open in browser"
+              disabled={!ready}
+              onClick={() => window.mayhem?.yearInOpenExternal()}
+            >
+              <ExternalLink size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="seg recaps-years" role="tablist" aria-label="Recap year">
+          {YEARIN_RECAP_YEARS.map((y) => (
+            <button
+              key={y}
+              type="button"
+              role="tab"
+              className={`seg-btn${yearSel === y ? " active" : ""}`}
+              aria-selected={yearSel === y ? "true" : "false"}
+              onClick={() => chooseYear(y)}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+        {showSetup ? (
+          <div className="recaps-setup">
+            <p className="champ-meta">{sourceHint}</p>
+            <div className="recaps-fields">
+              <input
+                className="recaps-input"
+                type="text"
+                placeholder="Riot ID · Name#TAG"
+                value={riotInput}
+                onChange={(e) => setRiotInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") saveAccount();
+                }}
+              />
+              <select
+                className="recaps-select"
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
+                aria-label="Region"
+              >
+                <option value="">Region</option>
+                {YEARIN_REGIONS.map((code) => (
+                  <option key={code} value={code}>
+                    {code.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+              <button type="button" className="btn-gold" onClick={saveAccount}>
+                Load recap
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="champ-meta recaps-account-line">
+            {account?.riotId || riotInput}
+            {region ? ` · ${region.toUpperCase()}` : ""}
+            <span className="recaps-account-hint"> · {sourceHint}</span>
+            <button type="button" className="link-chip recaps-edit" onClick={() => setEditing(true)}>
+              Change
+            </button>
+          </p>
+        )}
+        {status ? <p className="champ-meta recaps-status">{status}</p> : null}
+      </header>
+      <div
+        ref={surfaceRef}
+        className={`recaps-surface${ready ? "" : " recaps-surface-empty"}`}
+        aria-label="YearIn.LoL recap"
+      >
+        {!ready ? (
+          <div className="waiting recaps-empty">
+            <p>Add your Riot ID to load your YearIn.LoL recap here.</p>
+            <p className="champ-meta">No Riot password needed — same search as yearin.lol.</p>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion, updateStatus, setUpdateStatus }) {
   const next = settings || {};
+  const yearIn = next.yearInLol || {};
   return (
     <div className="page">
       <h1>Settings</h1>
+      <section className="panel" style={{ marginTop: 16 }}>
+        <div className="kicker">Year in LoL</div>
+        <div className="champ-meta" style={{ marginBottom: 12 }}>
+          Riot ID used on the Year in LoL tab. Leave blank to pick it up from League when you are in a game.
+        </div>
+        <div className="recaps-fields settings-recaps">
+          <input
+            className="recaps-input"
+            type="text"
+            placeholder="Name#TAG"
+            value={
+              yearIn.gameName && yearIn.tagLine ? `${yearIn.gameName}#${yearIn.tagLine}` : ""
+            }
+            onChange={(e) => {
+              const parsed = parseRiotIdInput(e.target.value);
+              if (!parsed) {
+                persist({ yearInLol: { gameName: "", tagLine: "", region: yearIn.region || "" } });
+                return;
+              }
+              persist({
+                yearInLol: {
+                  gameName: parsed.gameName,
+                  tagLine: parsed.tagLine,
+                  region: yearIn.region || "",
+                },
+              });
+            }}
+          />
+          <select
+            className="recaps-select"
+            value={yearIn.region || ""}
+            onChange={(e) =>
+              persist({
+                yearInLol: {
+                  gameName: yearIn.gameName || "",
+                  tagLine: yearIn.tagLine || "",
+                  region: e.target.value,
+                },
+              })
+            }
+            aria-label="YearIn.LoL region"
+          >
+            <option value="">Region</option>
+            {YEARIN_REGIONS.map((code) => (
+              <option key={code} value={code}>
+                {code.toUpperCase()}
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="kicker">Updates</div>
         <div className="setting-row">

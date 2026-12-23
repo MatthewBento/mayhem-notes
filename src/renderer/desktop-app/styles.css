@@ -217,6 +217,7 @@ button, input { font: inherit; }
 .main.view-live > section,
 .main.view-builds > .fun-builds-page,
 .main.view-history > .history-page,
+.main.view-recaps > .recaps-page,
 .main.view-settings > .page {
   animation: view-in 0.24s ease;
 }
@@ -1196,6 +1197,143 @@ button, input { font: inherit; }
 .history-empty {
   margin: 0;
   flex: 1;
+}
+
+.recaps-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 22px 24px 16px;
+  gap: 12px;
+}
+
+.recaps-toolbar {
+  margin: 0;
+  padding: 16px 18px;
+  flex-shrink: 0;
+}
+
+.recaps-toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.recaps-title {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.recaps-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: transparent;
+  color: #9aa3b2;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: #eef2f6;
+  border-color: rgba(229, 184, 88, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.recaps-years {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.recaps-setup {
+  margin-top: 4px;
+}
+
+.recaps-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.settings-recaps {
+  margin-top: 0;
+}
+
+.recaps-input,
+.recaps-select {
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: #0f1218;
+  color: #eef2f6;
+  padding: 9px 12px;
+  min-width: 0;
+}
+
+.recaps-input {
+  flex: 1 1 200px;
+}
+
+.recaps-select {
+  flex: 0 0 auto;
+}
+
+.recaps-account-line {
+  margin: 0;
+}
+
+.recaps-account-hint {
+  color: var(--color-faint);
+}
+
+.recaps-edit {
+  margin-left: 8px;
+}
+
+.recaps-status {
+  margin: 10px 0 0;
+  color: #e5b858;
+}
+
+.recaps-surface {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background: #06080c;
+  overflow: hidden;
+}
+
+.recaps-surface-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recaps-empty {
+  max-width: 360px;
+  text-align: center;
+  padding: 24px;
 }
 
 @media (max-width: 1100px) {

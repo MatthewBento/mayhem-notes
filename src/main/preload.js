@@ -39,4 +39,14 @@ contextBridge.exposeInMainWorld("mayhem", {
   removeItemSets: () => ipcRenderer.invoke("remove-item-sets"),
   selectBuild: (payload) => ipcRenderer.invoke("select-build", payload),
   hudNudge: (dx, dy) => ipcRenderer.invoke("hud-nudge", dx, dy),
+  yearInSetBounds: (bounds) => ipcRenderer.invoke("yearin-set-bounds", bounds),
+  yearInSetVisible: (visible) => ipcRenderer.invoke("yearin-set-visible", visible),
+  yearInLoad: (payload) => ipcRenderer.invoke("yearin-load", payload),
+  yearInReload: () => ipcRenderer.invoke("yearin-reload"),
+  yearInOpenExternal: () => ipcRenderer.invoke("yearin-open-external"),
+  onYearInMeasure: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on("yearin-measure", listener);
+    return () => ipcRenderer.removeListener("yearin-measure", listener);
+  },
 });
