@@ -8,6 +8,14 @@ ipcRenderer.on("scout",(_,model)=>{
     return el;
   };
   document.querySelector("header span").textContent=model.selecting?"CHAMP SELECT":"LOADING";
+  document.querySelector(".ally").textContent=model.neutral?"BLUE TEAM":"YOUR TEAM";
+  document.querySelector(".enemy").textContent=model.neutral?"RED TEAM":"ENEMIES";
+  const rankCell=value=>{
+    const [tier,lp]=value.split(/ (?=\d+ LP$)/);
+    const cell=node("b",tier,"tier");
+    if(lp)cell.append(node("small",lp));
+    return cell;
+  };
   for (const key of ["allies","enemies"]) {
     const list=document.getElementById(key);
     list.replaceChildren();
@@ -19,7 +27,7 @@ ipcRenderer.on("scout",(_,model)=>{
       record.append(node("small",p.scope));
       const call=node("b",p.label,p.tone);
       call.append(node("small",p.streak));
-      row.append(name,node("span",p.rank),record,node("span",p.kda),call);
+      row.append(name,rankCell(p.rank),rankCell(p.flex),record,node("span",p.kda),call);
       list.append(row);
     }
     if(!model[key].length) list.append(node("div","Waiting for League to reveal players…","waiting"));

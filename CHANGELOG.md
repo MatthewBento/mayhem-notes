@@ -1,5 +1,9 @@
 # Mayhem Notes changelog
 
+## 0.6.1 (local test build)
+
+- Show Solo/Duo and Flex ranks with LP for both teams during loading. Use Blue and Red labels while League resolves the local player's team. Keep anonymous ranks hidden.
+
 ## 0.6.0 (local test build, based on 0.4.10)
 
 - Adjust published grades for selected build, inventory, listed pairings and personal outcomes. S++ requires a top-tier pairing. F marks kit conflicts. Three distinct graded C-or-lower offers trigger a reroll hint.

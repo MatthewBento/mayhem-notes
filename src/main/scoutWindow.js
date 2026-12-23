@@ -33,7 +33,7 @@ async function update(snapshot, enabled) {
   }
   await ready;
   if (revision !== token || win.isDestroyed()) return;
-  const width=Math.min(456,bounds.width);
+  const width=Math.min(560,bounds.width-10);
   const height=Math.min(bounds.height,142+38*(model.allies.length+model.enemies.length)+(model.enemies.length?0:34));
   const rect={width,height,x:bounds.x+bounds.width-width-10,y:bounds.y+Math.max(0,Math.floor((bounds.height-height)/2))};
   const key=JSON.stringify([rect,model]);
