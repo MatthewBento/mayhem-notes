@@ -101,8 +101,14 @@ function localPickAction(session) {
 function activeChampionNumericId(session) {
   const player = localChampSelectPlayer(session);
   if (!player) return 0;
-  if (Number(player.championId) > 0) return Number(player.championId);
-  if (Number(player.championPickIntent) > 0) return Number(player.championPickIntent);
+  const championId = Number(player.championId) || 0;
+  const pickIntent = Number(player.championPickIntent) || 0;
+  const benchOn = Boolean(session && session.benchEnabled) || benchChampionIds(session).length > 0;
+  if (benchOn && championId > 0 && pickIntent > 0 && championId !== pickIntent) {
+    return pickIntent;
+  }
+  if (championId > 0) return championId;
+  if (pickIntent > 0) return pickIntent;
   const action = localPickAction(session);
   return Number(action && action.championId) || 0;
 }
