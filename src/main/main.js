@@ -2084,6 +2084,7 @@ async function boot() {
     getItemsByName: () => itemsByName,
     getSettings: () => settings,
     logTiming: timingLog,
+    log,
     onLobbyUpdate: (next) => {
       if (!next) return;
       if (next.live) live = next.live;

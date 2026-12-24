@@ -5,6 +5,7 @@ const path = require("path");
 
 const MAYHEM_PAGE_PREFIX = "Mayhem Notes";
 const MAYHEM_SET_PREFIX = "mayhem-notes-";
+const ITEM_SETS_PUT_BYTE_BUDGET = 48 * 1024;
 const VALID_STYLES = new Set([8000, 8100, 8200, 8300, 8400]);
 
 function isIntId(value) {
@@ -157,11 +158,51 @@ function buildItemSet(options) {
   };
 }
 
-function mergeItemSets(existingSets, nextSet) {
+function isMayhemItemSet(set) {
+  return String((set && set.uid) || "").startsWith(MAYHEM_SET_PREFIX);
+}
+
+function mergeItemSets(existingSets, nextSet, options = {}) {
   const incoming = Array.isArray(nextSet) ? nextSet : [nextSet];
   const uids = new Set(incoming.map((set) => set && set.uid).filter(Boolean));
-  const kept = (existingSets || []).filter((set) => !set || !uids.has(set.uid));
+  let kept = (existingSets || []).filter((set) => !set || !uids.has(set.uid));
+  if (options.replaceMayhem) {
+    kept = kept.filter((set) => !isMayhemItemSet(set));
+  }
   return [...kept, ...incoming];
+}
+
+function itemSetsPutPayload(current, itemSets) {
+  return {
+    accountId: current.accountId,
+    timestamp: Date.now(),
+    itemSets,
+  };
+}
+
+function itemSetsPutByteLength(current, itemSets) {
+  return Buffer.byteLength(JSON.stringify(itemSetsPutPayload(current, itemSets)), "utf8");
+}
+
+function pruneMayhemItemSetsForBudget(itemSets, current, options = {}) {
+  const budget = options.byteBudget ?? ITEM_SETS_PUT_BYTE_BUDGET;
+  const protectedUids = new Set(
+    (options.protectedUids || []).filter(Boolean).map((uid) => String(uid)),
+  );
+  const next = [...(itemSets || [])];
+  while (itemSetsPutByteLength(current, next) > budget) {
+    const victim = next.findIndex(
+      (set) => isMayhemItemSet(set) && !protectedUids.has(String(set.uid || "")),
+    );
+    if (victim < 0) break;
+    next.splice(victim, 1);
+  }
+  return next;
+}
+
+function staleMayhemItemSets(existingSets, incomingSets) {
+  const incomingUids = new Set((incomingSets || []).map((set) => set && set.uid).filter(Boolean));
+  return (existingSets || []).some((set) => isMayhemItemSet(set) && !incomingUids.has(set.uid));
 }
 
 function stripMayhemItemSets(existingSets) {
@@ -229,9 +270,12 @@ async function addItemSet(request, options = {}) {
   if (usable.some(set => !(set.associatedChampions?.[0] > 0))) {
     return { ok: false, message: "Champion ID unavailable. Try again before loading into game." };
   }
+  const replaceMayhem = options.replaceMayhem === true;
   const current = await readSummonerSets(request);
   writeBackupOnce(options.userDataDir, current.raw && Object.keys(current.raw).length ? current.raw : { itemSets: current.itemSets });
-  const merged = mergeItemSets(current.itemSets, usable);
+  let merged = mergeItemSets(current.itemSets, usable, { replaceMayhem });
+  const protectedUids = usable.map((set) => set.uid);
+  merged = pruneMayhemItemSetsForBudget(merged, current, { protectedUids });
   const path = "/lol-item-sets/v1/item-sets/" + current.summonerId + "/sets";
   const signature = blocks => Array.isArray(blocks) && JSON.stringify(
     blocks.map(block => Array.isArray(block?.items) ? block.items.map(item => String(item?.id)) : null));
@@ -240,17 +284,24 @@ async function addItemSet(request, options = {}) {
     Number(saved.associatedChampions?.[0]) === next.associatedChampions[0] &&
     saved.map === next.map &&
     signature(saved.blocks) === signature(next.blocks)));
-  if (!contains(current.itemSets)) {
+  const needsWrite =
+    (replaceMayhem && staleMayhemItemSets(current.itemSets, usable)) || !contains(current.itemSets);
+  if (needsWrite) {
     await putItemSets(request, current, merged);
     const saved = await request("GET", path);
-    if (!contains(saved?.itemSets)) return { ok: false, message: "League did not confirm the new item set." };
+    if (!contains(saved?.itemSets) || (replaceMayhem && staleMayhemItemSets(saved?.itemSets, usable))) {
+      return { ok: false, message: "League did not confirm the new item set." };
+    }
   }
   const count = usable.length;
+  const payloadBytes = itemSetsPutByteLength(current, merged);
   return {
     ok: true,
     message: "League saved " + count + " · Shop → Item Sets → Mayhem Notes",
     uid: usable[0].uid,
     uids: usable.map((set) => set.uid),
+    setCount: merged.length,
+    payloadBytes,
   };
 }
 
@@ -267,6 +318,10 @@ async function removeMayhemItemSets(request, options = {}) {
 module.exports = {
   MAYHEM_PAGE_PREFIX,
   MAYHEM_SET_PREFIX,
+  ITEM_SETS_PUT_BYTE_BUDGET,
+  isMayhemItemSet,
+  itemSetsPutByteLength,
+  pruneMayhemItemSetsForBudget,
   validateRuneWrite,
   findMayhemPage,
   applyRunes,
