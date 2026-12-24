@@ -1344,16 +1344,14 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
     !editing && (parseRiotIdInput(riotInput) || (account && account.gameName && account.tagLine)),
   );
   const showSetup = editing || !ready;
-  const sourceHint =
+  const setupHint =
     account && account.source === "roster"
-      ? "From your current game"
+      ? "Using the Riot ID from your current game."
       : account && account.source === "lcu"
-        ? "From League client"
-        : account && account.source === "settings"
-          ? "Saved in Mayhem Notes"
-          : connected
-            ? "Open League or enter your Riot ID below"
-            : "Enter your Riot ID below";
+        ? "Using the signed-in League client account."
+        : connected
+          ? "Enter your Riot ID, or open League to fill it automatically."
+          : "Enter your Riot ID to load your recap.";
 
   return (
     <div className="recaps-page">
@@ -1399,12 +1397,12 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
         </div>
         {showSetup ? (
           <div className="recaps-setup">
-            <p className="champ-meta">{sourceHint}</p>
+            <p className="champ-meta recaps-setup-hint">{setupHint}</p>
             <div className="recaps-fields">
               <input
                 className="recaps-input"
                 type="text"
-                placeholder="Riot ID · Name#TAG"
+                placeholder="Name#TAG"
                 value={riotInput}
                 onChange={(e) => setRiotInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -1430,14 +1428,15 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
             </div>
           </div>
         ) : (
-          <p className="champ-meta recaps-account-line">
-            {account?.riotId || riotInput}
-            {region ? ` · ${region.toUpperCase()}` : ""}
-            <span className="recaps-account-hint"> · {sourceHint}</span>
+          <div className="recaps-account-row">
+            <p className="recaps-account-line">
+              <span className="recaps-account-id">{account?.riotId || riotInput}</span>
+              {region ? <span className="recaps-account-region">{region.toUpperCase()}</span> : null}
+            </p>
             <button type="button" className="link-chip recaps-edit" onClick={() => setEditing(true)}>
-              Change
+              Change account
             </button>
-          </p>
+          </div>
         )}
         {status ? <p className="champ-meta recaps-status">{status}</p> : null}
       </header>
@@ -1448,8 +1447,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
       >
         {!ready ? (
           <div className="waiting recaps-empty">
-            <p>Add your Riot ID to load your YearIn.LoL recap here.</p>
-            <p className="champ-meta">No Riot password needed — same search as yearin.lol.</p>
+            <p>Add your Riot ID above to load your YearIn.LoL recap.</p>
           </div>
         ) : null}
       </div>
