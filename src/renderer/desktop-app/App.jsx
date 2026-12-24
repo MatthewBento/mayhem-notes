@@ -25,6 +25,19 @@ import {
   YEARIN_CURRENT_YEAR,
   parseRiotIdInput,
 } from "../../shared/yearInLol.js";
+import {
+  draftFromSources,
+  hasSavedYearInAccount,
+  recapsCancelEditDraft,
+  recapsEmbedReady,
+  recapsLoadSignature,
+  savedYearInAccount,
+  shouldShowRecapsSetup,
+  shouldSyncRecapsDraft,
+  shouldTriggerRecapsLoad,
+  runRecapRequest,
+  recapsNativeContentVisible,
+} from "../../shared/yearInRecapsUi.js";
 
 const {
   MAX_NOTE_LENGTH,
@@ -1214,17 +1227,33 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
   const [yearSel, setYearSel] = useState(year || YEARIN_CURRENT_YEAR);
   const [riotInput, setRiotInput] = useState("");
   const [region, setRegion] = useState("");
-  const [status, setStatus] = useState("");
+  const [formStatus, setFormStatus] = useState("");
+  const [embedPhase, setEmbedPhase] = useState("idle");
+  const [embedMessage, setEmbedMessage] = useState("");
   const [editing, setEditing] = useState(false);
+  const [sessionConfirmed, setSessionConfirmed] = useState(() =>
+    Boolean(savedYearInAccount(settings)),
+  );
+  const draftDirtyRef = useRef(false);
+  const requestRef = useRef(null);
+  const signature = recapsLoadSignature(settings, yearSel);
   const saved = (settings && settings.yearInLol) || {};
+  const embedReady = recapsEmbedReady({ settings, sessionConfirmed, editing });
+  const showSetup = shouldShowRecapsSetup({ settings, sessionConfirmed, editing });
+  const showNativeEmbed = recapsNativeContentVisible({ embedReady, showSetup, embedPhase });
+  const displayAccount = savedYearInAccount(settings) || account;
 
   useEffect(() => {
-    if (account && account.riotId) setRiotInput(account.riotId);
-    else if (saved.gameName && saved.tagLine) setRiotInput(`${saved.gameName}#${saved.tagLine}`);
-    if (account && account.region) setRegion(account.region);
-    else if (saved.region) setRegion(saved.region);
-    else if (roster && roster.region) setRegion(roster.region);
-  }, [account, saved.gameName, saved.tagLine, saved.region, roster]);
+    if (sessionConfirmed) return;
+    if (savedYearInAccount(settings)) setSessionConfirmed(true);
+  }, [settings, sessionConfirmed]);
+
+  useEffect(() => {
+    if (!shouldSyncRecapsDraft({ editing, draftDirty: draftDirtyRef.current })) return;
+    const draft = draftFromSources({ account, settings, roster });
+    setRiotInput(draft.riotInput);
+    setRegion(draft.region);
+  }, [account, settings, roster, editing]);
 
   useEffect(() => {
     if (year) setYearSel(year);
@@ -1265,22 +1294,36 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
   }, [sidebarCollapsed]);
 
   useEffect(() => {
-    if (!window.mayhem || editing) return;
-    const parsed = parseRiotIdInput(riotInput);
-    const acct = parsed || (account?.gameName && account?.tagLine ? account : null);
-    if (!acct) return;
-    window.mayhem.yearInLoad({ year: yearSel }).then((result) => {
-      if (result && !result.ok) setStatus(result.message || "Couldn't load recap.");
-    });
-  }, [account, riotInput, yearSel, editing]);
+    if (!window.mayhem?.yearInSetContentVisible) return undefined;
+    window.mayhem.yearInSetContentVisible(showNativeEmbed);
+    return () => {
+      window.mayhem.yearInSetContentVisible(false);
+    };
+  }, [showNativeEmbed]);
+
+  function requestRecap(reload = false) {
+    return runRecapRequest(requestRef, signature,
+      () => reload ? window.mayhem.yearInReload() : window.mayhem.yearInLoad({ year: yearSel }),
+      (phase, message) => {
+        setEmbedPhase(phase);
+        setEmbedMessage(message);
+      },
+    );
+  }
+
+  useEffect(() => {
+    if (!shouldTriggerRecapsLoad({ signature, editing, embedReady })) return;
+    if (requestRef.current?.signature !== signature) requestRecap();
+  }, [signature, yearSel, editing, embedReady]);
 
   async function saveAccount() {
     const parsed = parseRiotIdInput(riotInput);
     if (!parsed) {
-      setStatus("Enter your Riot ID as Name#TAG.");
+      setFormStatus("Enter your Riot ID as Name#TAG.");
       return;
     }
-    setStatus("");
+    setFormStatus("");
+    draftDirtyRef.current = false;
     await persist({
       yearInLol: {
         gameName: parsed.gameName,
@@ -1288,24 +1331,26 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
         region: String(region || "").trim().toLowerCase(),
       },
     });
+    setSessionConfirmed(true);
     setEditing(false);
-    const result = await window.mayhem?.yearInLoad({ year: yearSel });
-    if (result && !result.ok) setStatus(result.message || "Couldn't load recap.");
   }
 
   async function chooseYear(nextYear) {
+    if (nextYear === yearSel) return;
     setYearSel(nextYear);
-    setStatus("");
+    setFormStatus("");
     await persist({ yearInLolYear: nextYear });
-    if (!parseRiotIdInput(riotInput) && !(account && account.gameName)) return;
-    const result = await window.mayhem?.yearInLoad({ year: nextYear });
-    if (result && !result.ok) setStatus(result.message || "Couldn't load recap.");
   }
 
-  const ready = Boolean(
-    !editing && (parseRiotIdInput(riotInput) || (account && account.gameName && account.tagLine)),
-  );
-  const showSetup = editing || !ready;
+  function cancelAccountEdit() {
+    const draft = recapsCancelEditDraft({ account, settings });
+    draftDirtyRef.current = false;
+    setRiotInput(draft.riotInput);
+    setRegion(draft.region);
+    setFormStatus("");
+    setEditing(false);
+  }
+
   const setupHint =
     account && account.source === "roster"
       ? "Using the Riot ID from your current game."
@@ -1326,8 +1371,8 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
               className="btn-ghost"
               title="Reload recap"
               aria-label="Reload recap"
-              disabled={!ready}
-              onClick={() => window.mayhem?.yearInReload()}
+              disabled={!embedReady || embedPhase === "loading"}
+              onClick={() => requestRecap(embedPhase === "ready")}
             >
               <RotateCw size={16} />
             </button>
@@ -1336,7 +1381,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
               className="btn-ghost"
               title="Open in browser"
               aria-label="Open in browser"
-              disabled={!ready}
+              disabled={!embedReady}
               onClick={() => window.mayhem?.yearInOpenExternal()}
             >
               <ExternalLink size={16} />
@@ -1366,7 +1411,10 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
                 type="text"
                 placeholder="Name#TAG"
                 value={riotInput}
-                onChange={(e) => setRiotInput(e.target.value)}
+                onChange={(e) => {
+                  draftDirtyRef.current = true;
+                  setRiotInput(e.target.value);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") saveAccount();
                 }}
@@ -1374,7 +1422,10 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
               <select
                 className="recaps-select"
                 value={region}
-                onChange={(e) => setRegion(e.target.value)}
+                onChange={(e) => {
+                  draftDirtyRef.current = true;
+                  setRegion(e.target.value);
+                }}
                 aria-label="Region"
               >
                 <option value="">Region</option>
@@ -1387,29 +1438,65 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
               <button type="button" className="btn-gold" onClick={saveAccount}>
                 Load recap
               </button>
+              {editing && (sessionConfirmed || hasSavedYearInAccount(settings)) ? (
+                <button type="button" className="btn-ghost recaps-cancel" onClick={cancelAccountEdit}>
+                  Cancel
+                </button>
+              ) : null}
             </div>
           </div>
         ) : (
           <div className="recaps-account-row">
             <p className="recaps-account-line">
-              <span className="recaps-account-id">{account?.riotId || riotInput}</span>
-              {region ? <span className="recaps-account-region">{region.toUpperCase()}</span> : null}
+              <span className="recaps-account-id">{displayAccount?.riotId || riotInput}</span>
+              {displayAccount?.region || region ? (
+                <span className="recaps-account-region">
+                  {(displayAccount?.region || region).toUpperCase()}
+                </span>
+              ) : null}
             </p>
-            <button type="button" className="link-chip recaps-edit" onClick={() => setEditing(true)}>
+            <button
+              type="button"
+              className="link-chip recaps-edit"
+              onClick={() => {
+                draftDirtyRef.current = false;
+                const draft = recapsCancelEditDraft({ account, settings });
+                setRiotInput(draft.riotInput);
+                setRegion(draft.region);
+                setEditing(true);
+              }}
+            >
               Change account
             </button>
           </div>
         )}
-        {status ? <p className="champ-meta recaps-status">{status}</p> : null}
+        {formStatus ? <p className="champ-meta recaps-status">{formStatus}</p> : null}
       </header>
       <div
         ref={surfaceRef}
-        className={`recaps-surface${ready ? "" : " recaps-surface-empty"}`}
+        className={`recaps-surface${embedReady ? "" : " recaps-surface-empty"}`}
         aria-label="YearIn.LoL recap"
+        aria-busy={embedPhase === "loading" ? "true" : "false"}
       >
-        {!ready ? (
+        {!embedReady ? (
           <div className="waiting recaps-empty">
             <p>Add your Riot ID above to load your YearIn.LoL recap.</p>
+          </div>
+        ) : embedPhase === "loading" ? (
+          <div className="waiting recaps-overlay" role="status">
+            <p>Loading recap…</p>
+          </div>
+        ) : embedPhase === "error" ? (
+          <div className="waiting recaps-overlay recaps-error" role="alert">
+            <p>{embedMessage || "Couldn't load recap."}</p>
+            <div className="recaps-error-actions">
+              <button type="button" className="btn-gold" onClick={() => requestRecap()}>
+                Retry
+              </button>
+              <button type="button" className="btn-ghost recaps-open-ext" onClick={() => window.mayhem?.yearInOpenExternal()}>
+                Open in browser
+              </button>
+            </div>
           </div>
         ) : null}
       </div>

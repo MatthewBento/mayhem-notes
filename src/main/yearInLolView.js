@@ -2,16 +2,25 @@
 
 const { WebContentsView, shell } = require("electron");
 const { yearInLolRecapUrl, isYearInLolUrl } = require("../shared/yearInLol");
+const { beginMainFrameLoad } = require("../shared/yearInLolLoad");
 
 const PARTITION = "persist:yearinlol";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-function createYearInLolView(getHostWindow) {
+function createYearInLolView(getHostWindow, options = {}) {
+  const emitState =
+    typeof options.onLoadState === "function"
+      ? options.onLoadState
+      : () => {};
+
   let view = null;
   let attached = false;
-  let visible = false;
+  let tabVisible = false;
+  let contentVisible = false;
   let lastBounds = { x: 0, y: 0, width: 0, height: 0 };
+  let loadGeneration = 0;
+  let cancelActiveLoad = null;
 
   function host() {
     const win = typeof getHostWindow === "function" ? getHostWindow() : null;
@@ -36,19 +45,19 @@ function createYearInLolView(getHostWindow) {
         wc.loadURL(url).catch(() => {});
         return { action: "deny" };
       }
-      shell.openExternal(url).catch(() => {});
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
       return { action: "deny" };
     });
     wc.on("will-navigate", (event, url) => {
       if (!isYearInLolUrl(url)) {
         event.preventDefault();
-        shell.openExternal(url).catch(() => {});
+        if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
       }
     });
     wc.on("did-finish-load", () => {
-      wc.insertCSS(
-        "html,body{overflow:hidden!important;height:100%!important;margin:0}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}",
-      ).catch(() => {});
+      if (!wc.isDestroyed()) {
+        wc.insertCSS("html,body{margin:0;min-height:100%}").catch(() => {});
+      }
     });
     return view;
   }
@@ -74,9 +83,14 @@ function createYearInLolView(getHostWindow) {
     attached = false;
   }
 
+  function nativeShouldDisplay() {
+    return tabVisible && contentVisible && lastBounds.width > 0 && lastBounds.height > 0;
+  }
+
   function applyBounds() {
     if (!view || view.webContents.isDestroyed()) return;
-    if (visible && lastBounds.width > 0 && lastBounds.height > 0) {
+    if (nativeShouldDisplay()) {
+      attach();
       view.setBounds(lastBounds);
     } else {
       view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
@@ -84,12 +98,15 @@ function createYearInLolView(getHostWindow) {
   }
 
   function setVisible(on) {
-    visible = Boolean(on);
-    if (!visible) {
-      applyBounds();
-      return;
+    tabVisible = Boolean(on);
+    applyBounds();
+    if (!tabVisible) {
+      contentVisible = false;
     }
-    attach();
+  }
+
+  function setContentVisible(on) {
+    contentVisible = Boolean(on);
     applyBounds();
   }
 
@@ -104,16 +121,49 @@ function createYearInLolView(getHostWindow) {
     applyBounds();
   }
 
-  function loadRecap(account, year) {
-    const url = yearInLolRecapUrl({ ...account, year });
-    if (!url) return { ok: false, message: "Add your Riot ID to load a recap." };
+  async function navigate(url, start) {
+    // Electron navigation events have no request identifier. Retire a view
+    // with outstanding work before installing listeners for a new request.
+    if (cancelActiveLoad || view?.webContents.isLoadingMainFrame?.()) destroy();
+    const generation = ++loadGeneration;
+    contentVisible = false;
+    applyBounds();
     attach();
-    ensureView().webContents.loadURL(url).catch(() => {});
-    return { ok: true, url };
+    const wc = ensureView().webContents;
+    emitState({ phase: "loading", url });
+    const wait = beginMainFrameLoad(wc, url, {
+      isActive: () => generation === loadGeneration,
+      emitState,
+    });
+    cancelActiveLoad = wait.cancel;
+    // The event waiter owns the timeout even if loadURL never settles.
+    try {
+      Promise.resolve(start(wc)).catch(wait.fail);
+    } catch (error) {
+      wait.fail(error);
+    }
+    const result = await wait.promise;
+    if (generation !== loadGeneration) return { ok: false, cancelled: true, url };
+    cancelActiveLoad = null;
+    if (result.timedOut && !wc.isDestroyed()) wc.stop();
+    return result;
   }
 
-  function reload() {
-    if (view && !view.webContents.isDestroyed()) view.webContents.reload();
+  async function loadRecap(account, year) {
+    const url = yearInLolRecapUrl({ ...account, year });
+    if (!url) {
+      const message = "Add your Riot ID to load a recap.";
+      emitState({ phase: "error", message });
+      return { ok: false, message };
+    }
+
+    return navigate(url, (wc) => wc.loadURL(url));
+  }
+
+  async function reload() {
+    const url = currentUrl();
+    if (!url) return { ok: false, message: "Nothing to reload yet." };
+    return navigate(url, (wc) => wc.loadURL(url));
   }
 
   function currentUrl() {
@@ -126,6 +176,11 @@ function createYearInLolView(getHostWindow) {
   }
 
   function destroy() {
+    loadGeneration += 1;
+    if (cancelActiveLoad) {
+      cancelActiveLoad();
+      cancelActiveLoad = null;
+    }
     detach();
     if (view && !view.webContents.isDestroyed()) {
       view.webContents.close();
@@ -135,6 +190,7 @@ function createYearInLolView(getHostWindow) {
 
   return {
     setVisible,
+    setContentVisible,
     setBounds,
     loadRecap,
     reload,

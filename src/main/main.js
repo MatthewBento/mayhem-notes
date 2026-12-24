@@ -574,9 +574,16 @@ function selectedYearInLolYear() {
   return YEARIN_CURRENT_YEAR;
 }
 
+function sendYearInLoadState(state) {
+  if (!desktop || desktop.isDestroyed()) return;
+  desktop.webContents.send("yearin-load-state", state);
+}
+
 function ensureYearInLolView() {
   if (yearInLolView) return yearInLolView;
-  yearInLolView = createYearInLolView(() => desktop);
+  yearInLolView = createYearInLolView(() => desktop, {
+    onLoadState: sendYearInLoadState,
+  });
   return yearInLolView;
 }
 
@@ -1771,7 +1778,10 @@ function registerIpc() {
   ipcMain.handle("yearin-set-visible", (_event, visible) => {
     ensureYearInLolView().setVisible(Boolean(visible));
   });
-  ipcMain.handle("yearin-load", (_event, payload) => {
+  ipcMain.handle("yearin-set-content-visible", (_event, visible) => {
+    ensureYearInLolView().setContentVisible(Boolean(visible));
+  });
+  ipcMain.handle("yearin-load", async (_event, payload) => {
     const account = desktopYearInAccount();
     const year = Number(payload && payload.year) || selectedYearInLolYear();
     if (payload && payload.year) {
@@ -1780,10 +1790,7 @@ function registerIpc() {
     }
     return ensureYearInLolView().loadRecap(account || {}, year);
   });
-  ipcMain.handle("yearin-reload", () => {
-    ensureYearInLolView().reload();
-    return { ok: true };
-  });
+  ipcMain.handle("yearin-reload", async () => ensureYearInLolView().reload());
   ipcMain.handle("yearin-open-external", async () => {
     const account = desktopYearInAccount();
     const url = yearInLolRecapUrl({ ...account, year: selectedYearInLolYear() });
