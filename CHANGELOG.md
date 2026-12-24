@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.7
+
+- Overhaul the Live Game Players/Lobby UI: full-width scouting rows, tier-colored rank badges, visual W/L form strips, horizontal OP.GG/U.GG/LoG links, and an upgraded ARAM Mayhem bench bar ([#36](https://github.com/MatthewBento/mayhem-notes/pull/36)).
+
 ## 0.6.6
 
 - Performance: recheck game focus every 200 ms with a persistent window helper so the overlay returns faster after clicking back into League ([#35](https://github.com/MatthewBento/mayhem-notes/pull/35)).
