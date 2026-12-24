@@ -1670,10 +1670,12 @@ function loadMayhemSelectFixture() {
     interpretChampSelectRoster(fixture.session, {
       region: fixture.region,
       patch: fixture.patch || "26.24",
+      ranksByPuuid: fixture.ranks || {},
       champByNumeric: fixture.champByNumeric || {},
       gameModeLabel: fixture.gameModeLabel || "ARAM Mayhem",
       gameModeRaw: fixture.gameModeRaw || "KIWI",
     }),
+    loadScoutHistories("desktop-mayhem-select.json"),
   );
   live = {
     inGame: false,

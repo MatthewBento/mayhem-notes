@@ -898,32 +898,100 @@ function isAramChampSelect(roster, mode) {
   return key.includes("aram") || key.includes("mayhem") || key === "kiwi";
 }
 
+function parseWinRatePercent(label) {
+  const value = Number(String(label || "").replace("%", "").trim());
+  return Number.isFinite(value) ? value : null;
+}
+
+function benchWinRateClass(label) {
+  const value = parseWinRatePercent(label);
+  if (value == null) return "";
+  if (value >= 52) return "wr-strong";
+  if (value < 48) return "wr-weak";
+  return "wr-neutral";
+}
+
+function benchTierClass(tier) {
+  const letter = String(tier || "").trim().charAt(0).toUpperCase();
+  if (letter === "S") return "tier-s";
+  if (letter === "A") return "tier-a";
+  if (letter === "B") return "tier-b";
+  if (letter === "C") return "tier-c";
+  if (letter === "D") return "tier-d";
+  return "tier-missing";
+}
+
+function rankTierClass(text, tier) {
+  const value = String(text || "").trim().toLowerCase();
+  if (!value || value === "—" || value === "hidden" || value === "anonymous") return "tier-unknown";
+  if (value === "unranked") return "tier-unranked";
+  const key = String(tier || value.split(" ")[0] || "").toLowerCase();
+  if (key) return `tier-${key}`;
+  return "tier-unknown";
+}
+
+function kdaStrengthClass(kda) {
+  if (kda == null || !Number.isFinite(kda)) return "";
+  if (kda >= 4) return "kda-high";
+  if (kda >= 2.5) return "kda-mid";
+  if (kda < 1.5) return "kda-low";
+  return "kda-mid";
+}
+
+function scoutTagToneClass(tone) {
+  const key = String(tone || "good").toLowerCase();
+  if (key === "threat") return "tone-threat";
+  if (key === "warn") return "tone-warn";
+  if (key === "rank") return "tone-rank";
+  if (key === "specialist") return "tone-specialist";
+  return "tone-good";
+}
+
+function lobbyPhaseLabel(roster) {
+  if (roster && roster.champSelect) return "Champ select";
+  const status = String((roster && roster.scout && roster.scout.status) || (roster && roster.status) || "").toLowerCase();
+  if (status.includes("loading") || status.includes("game start")) return "Loading";
+  if (status.includes("in progress") || (roster && roster.phase === "InProgress")) return "In game";
+  const raw = String((roster && roster.scout && roster.scout.status) || (roster && roster.status) || "").trim();
+  return raw || "Scouting";
+}
+
+function playerAccent(player, blockSide, yourSide) {
+  if (player && player.you) return "accent-you";
+  if (blockSide === yourSide) return "accent-ally";
+  return "accent-enemy";
+}
+
 function BenchStrip({ roster, mode, options }) {
   if (!isAramChampSelect(roster, mode) || !(options || []).length) return null;
   const mayhem = modeText(mode, roster).includes("mayhem");
   return (
     <div className="bench-strip" id="champ-select-bench">
-      <div className="bench-strip-head">
+      <header className="bench-strip-head">
         <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
-        <p className="champ-meta">Win rates for your pick and bench champions.</p>
-      </div>
+        <p className="champ-meta bench-strip-sub">Your pick and bench — win rates and tier grades</p>
+      </header>
       <div className="bench-row">
-        {options.map((option) => (
-          <div
-            key={`${option.numericId}-${option.current ? "you" : "bench"}`}
-            className={`bench-card${option.current ? " current" : ""}${option.best ? " best" : ""}`}
-          >
-            <Icon src={portraitUrl(option.championId)} name={option.championName} className="portrait" />
-            <div className="bench-copy">
-              <div className="bench-name">{option.championName || "Unknown"}</div>
-              <div className="champ-meta">{option.current ? "Your pick" : "Bench"}</div>
+        {options.map((option) => {
+          const wrLabel = option.winRateLabel || option.winRate || "—";
+          const tierLetter = option.tierLabel || option.tier || "";
+          return (
+            <div
+              key={`${option.numericId}-${option.current ? "you" : "bench"}`}
+              className={`bench-card${option.current ? " current" : ""}${option.best ? " best" : ""}`}
+            >
+              <Icon src={portraitUrl(option.championId)} name={option.championName} className="portrait" />
+              <div className="bench-copy">
+                <div className="bench-name">{option.championName || "Unknown"}</div>
+                <div className="champ-meta">{option.current ? "Your pick" : "Bench"}</div>
+              </div>
+              <div className="bench-stats">
+                <div className={`bench-wr mono ${benchWinRateClass(wrLabel)}`}>{wrLabel}</div>
+                <div className={`bench-tier ${benchTierClass(tierLetter)}`}>{tierLetter || "—"}</div>
+              </div>
             </div>
-            <div className="bench-stats">
-              <div className="bench-wr">{option.winRateLabel || option.winRate || "—"}</div>
-              <div className={`bench-tier${option.tier ? "" : " missing"}`}>{option.tierLabel || option.tier || "—"}</div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -931,32 +999,43 @@ function BenchStrip({ roster, mode, options }) {
 
 function PlayersView({ roster }) {
   const blocks = teamBlocks(roster);
-  const flags = roster.scout?.flags || [];
-  const status = roster.scout?.status || roster.status || "";
+  const you = youPlayer(roster);
+  const yourSide = you && you.team === "red" ? "red" : "blue";
+  const allyFlags = (roster.scout?.flags || []).filter((flag) => flag.side === "ally");
+  const enemyFlags = (roster.scout?.flags || []).filter((flag) => flag.side !== "ally");
+  const phase = lobbyPhaseLabel(roster);
   return (
     <div className="lobby-page">
-      <header className="lobby-head">
-        <p className="lobby-status">{status || roster.scout?.emptyText || "Scouting lobby"}</p>
-        {flags.length ? (
-          <div className="lobby-flags">
-            {flags.map((flag) => (
-              <span key={flag.side + flag.text} className={`lobby-flag tone-${flag.tone || "good"}`}>
-                {flag.side === "ally" ? "Ally" : "Enemy"} · {flag.label}
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </header>
+      <div className="lobby-page-bar">
+        <span className="phase-badge">{phase}</span>
+      </div>
       <div className={`lobby-teams${blocks.length === 1 ? " single" : ""}`}>
-        {blocks.map((block) => (
-          <section className="lobby-team panel" key={block.side}>
-            <h2 className="lobby-team-title">
-              {block.title}
-              <span className="lobby-team-count">{block.players.length}</span>
-            </h2>
-            <FlatPlayerList players={block.players} />
-          </section>
-        ))}
+        {blocks.map((block) => {
+          const teamFlags = block.side === yourSide ? allyFlags : enemyFlags;
+          return (
+            <section className="lobby-team panel" key={block.side}>
+              <header className="lobby-team-head">
+                <h2 className="lobby-team-title">
+                  <span className="lobby-team-label">{block.title}</span>
+                  <span className="lobby-team-count">{block.players.length}</span>
+                </h2>
+                {teamFlags.length ? (
+                  <div className="lobby-team-flags" aria-label="Team scouting callouts">
+                    {teamFlags.map((flag) => (
+                      <span
+                        key={flag.side + flag.text}
+                        className={`lobby-flag ${scoutTagToneClass(flag.tone)}`}
+                      >
+                        {flag.label}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </header>
+              <FlatPlayerList players={block.players} blockSide={block.side} yourSide={yourSide} />
+            </section>
+          );
+        })}
       </div>
       <p className="champ-meta lobby-foot">
         Ranks from the League client. Hidden names stay blank in Streamer Mode.
@@ -965,41 +1044,131 @@ function PlayersView({ roster }) {
   );
 }
 
-function FlatPlayerList({ players }) {
+function FlatPlayerList({ players, blockSide, yourSide }) {
   return (
-    <ul className="player-list">
+    <ul className="scout-list">
       {players.map((player) => (
         <li key={`${player.puuid || player.riotId || player.championName}-${player.championName}`}>
-          <PlayerRow player={player} />
+          <PlayerRow player={player} accent={playerAccent(player, blockSide, yourSide)} />
         </li>
       ))}
     </ul>
   );
 }
 
-function PlayerRow({ player }) {
+function RankBadge({ queue, text, tier }) {
+  const display = text && text !== "—" ? text : "Unranked";
+  return (
+    <div className={`rank-badge ${rankTierClass(text, tier)}`} title={display}>
+      <span className="rank-queue">{queue}</span>
+      <span className="rank-value">{display}</span>
+    </div>
+  );
+}
+
+function FormStrip({ scout }) {
+  if (!scout || !scout.form || !scout.form.games) {
+    return <span className="form-empty">{scout?.reason || "—"}</span>;
+  }
+  const pct = Math.round((scout.form.wins / scout.form.games) * 100);
+  return (
+    <div className="form-strip" title={scout.form.text}>
+      <div className="form-record">
+        <span className="form-wl mono">{scout.form.shortText}</span>
+        <span className="form-pct mono">{pct}%</span>
+      </div>
+      <div className="form-micros" aria-hidden="true">
+        {(scout.form.results || []).map((result, index) => (
+          <span key={index} className={`form-micro ${result === "W" ? "win" : "loss"}`}>
+            {result}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PlayerRow({ player, accent }) {
   const scout = player.scout || {};
   const identity = player.hidden
     ? "Hidden · Streamer Mode"
     : player.anonymous
       ? "Anonymous"
       : player.riotId || "Unknown";
+  const champRecord =
+    scout.champion && scout.champion.games > 0
+      ? `${scout.champion.wins}W–${scout.champion.losses}L on ${player.championName || "champ"}`
+      : "";
+  const gamesNote =
+    scout.champion && scout.champion.games > 0
+      ? `${scout.champion.games} game${scout.champion.games === 1 ? "" : "s"} · ${scout.confidence || "Sample"}`
+      : "";
+  const frequent =
+    scout.champion &&
+    scout.champion.games >= 6 &&
+    scout.champion.games >= (scout.historyGames || 0) * 0.6;
+
   return (
-    <article className={`player-card${player.you ? " you" : ""}`}>
-      <div className="player-card-main">
-        <Icon src={portraitUrl(player.championId)} name={player.championName} className="portrait" />
-        <div className="player-card-copy">
-          <div className="player-name">
-            {player.championName || "Unknown"}
+    <article className={`scout-row ${accent}${player.you ? " is-you" : ""}`}>
+      <div className="scout-col scout-identity">
+        <Icon
+          src={portraitUrl(player.championId)}
+          name={player.championName}
+          className={`portrait scout-portrait${player.you ? " you-ring" : ""}`}
+        />
+        <div className="scout-identity-copy">
+          <div className="scout-champ-line">
+            <span className="scout-champ-name">{player.championName || "Unknown"}</span>
             {player.you ? <span className="you-chip">You</span> : null}
           </div>
-          <div className="champ-meta">{identity}</div>
-          <div className="player-rank-line">
-            <span>Solo {player.solo || "—"}</span>
-            <span>Flex {player.flex || "—"}</span>
+          <div className="scout-riot champ-meta">{identity}</div>
+          <div className="scout-inline-tags">
+            {(scout.tags || []).map((tag) => (
+              <span
+                key={tag.id}
+                className={`scout-inline-tag ${scoutTagToneClass(tag.tone)}`}
+                title={tag.proof}
+              >
+                {tag.label}
+              </span>
+            ))}
+            {scout.form?.shortText && scout.form.games ? (
+              <span className="scout-inline-tag tone-muted mono">{scout.form.shortText} last {scout.form.games}</span>
+            ) : null}
           </div>
         </div>
-        <div className="player-links">
+      </div>
+      <div className="scout-col scout-ranks">
+        <RankBadge queue="Solo" text={player.solo} tier={player.soloTier} />
+        <RankBadge queue="Flex" text={player.flex} tier={player.flexTier} />
+      </div>
+      <div className="scout-col scout-stats">
+        {scout.form && scout.form.kdaGames > 0 && Number.isFinite(scout.form.kda) ? (
+          <span className={`stat-line stat-kda mono ${kdaStrengthClass(scout.form.kda)}`}>
+            <span className="stat-scope">{scout.form.scope || "All modes"}</span>
+            <span className="stat-value">{scout.form.kda.toFixed(2)} KDA</span>
+          </span>
+        ) : (
+          <span className="stat-line stat-muted">Mode KDA —</span>
+        )}
+        {champRecord ? <span className="stat-line stat-champ">{champRecord}</span> : null}
+        {gamesNote ? (
+          <span className="stat-line stat-meta champ-meta">
+            {gamesNote}
+            {frequent ? " · Frequent" : ""}
+          </span>
+        ) : null}
+        {(scout.shared || []).map((line) => (
+          <span key={line} className="stat-line stat-meta champ-meta">
+            {line}
+          </span>
+        ))}
+      </div>
+      <div className="scout-col scout-form">
+        <FormStrip scout={scout} />
+      </div>
+      <div className="scout-col scout-links">
+        <div className="link-pill-group" role="group" aria-label="Profile links">
           {[
             ["OP.GG", player.links?.opgg],
             ["U.GG", player.links?.ugg],
@@ -1016,31 +1185,6 @@ function PlayerRow({ player }) {
             </button>
           ))}
         </div>
-      </div>
-      <div className="player-scout">
-        {scout.form?.games
-          ? `${scout.form.shortText} ${(scout.form.results || []).join(" ")}`
-          : scout.reason || "—"}
-        {scout.champion?.games > 0 ? (
-          <div>
-            {scout.champion.wins}W–{scout.champion.losses}L on champ · {scout.confidence}
-            {scout.champion.games >= 6 && scout.champion.games >= scout.historyGames * 0.6 ? " · Frequent" : ""}
-          </div>
-        ) : null}
-        {scout.shared?.map((s) => (
-          <div key={s}>{s}</div>
-        ))}
-        {scout.form ? (
-          <span>
-            {" "}
-            · {scout.form.scope} · {scout.form.kda?.toFixed(2) ?? "—"} KDA
-          </span>
-        ) : null}
-        {(scout.tags || []).map((tag) => (
-          <span key={tag.id} className="scout-tag" title={tag.proof}>
-            {tag.label}
-          </span>
-        ))}
       </div>
     </article>
   );

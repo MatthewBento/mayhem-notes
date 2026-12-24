@@ -136,6 +136,15 @@ function desktopSource() {
     .join("\n");
 }
 
+test("desktop players lobby uses dense scout rows and visual form strips", () => {
+  const source = desktopSource();
+  assert.match(source, /scout-row/);
+  assert.match(source, /form-micro/);
+  assert.match(source, /rank-badge/);
+  assert.match(source, /link-pill-group/);
+  assert.doesNotMatch(source, /lobby-status/);
+});
+
 test("desktop UI bundles Inter or Plus Jakarta Sans and uses custom switches", () => {
   const css = desktopSource();
   const html = desktopSource();
