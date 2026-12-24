@@ -22,8 +22,8 @@
         "championPickIntent": 161,
         "assignedPosition": "",
         "puuid": "sim-velkoz",
-        "gameName": "BentoShot",
-        "tagLine": "NA1"
+        "gameName": "Bamto",
+        "tagLine": "7777"
       },
       {
         "cellId": 1,
@@ -42,6 +42,24 @@
         "puuid": "sim-cait",
         "gameName": "Headshot",
         "tagLine": "NA1"
+      },
+      {
+        "cellId": 3,
+        "championId": 99,
+        "championPickIntent": 99,
+        "assignedPosition": "",
+        "puuid": "sim-lux",
+        "gameName": "Lumen",
+        "tagLine": "NA1"
+      },
+      {
+        "cellId": 4,
+        "championId": 17,
+        "championPickIntent": 17,
+        "assignedPosition": "",
+        "puuid": "sim-teemo",
+        "gameName": "MushCap",
+        "tagLine": "NA1"
       }
     ],
     "theirTeam": []
@@ -55,5 +73,59 @@
     "99": { "championId": "Lux", "name": "Lux", "numericId": 99, "slug": "lux" },
     "64": { "championId": "LeeSin", "name": "Lee Sin", "numericId": 64, "slug": "leesin" },
     "51": { "championId": "Caitlyn", "name": "Caitlyn", "numericId": 51, "slug": "caitlyn" }
+  },
+  "ranks": {
+    "sim-velkoz": { "solo": "Platinum II 98 LP", "flex": "Unranked", "soloTier": "platinum", "flexTier": "", "soloWins": 41, "soloLosses": 39, "soloScore": 2100 },
+    "sim-lee": { "solo": "Gold IV 18 LP", "flex": "Silver I 40 LP", "soloTier": "gold", "flexTier": "silver", "soloWins": 22, "soloLosses": 27, "soloScore": 1218 },
+    "sim-cait": { "solo": "Diamond IV 36 LP", "flex": "Platinum II 12 LP", "soloTier": "diamond", "flexTier": "platinum", "soloWins": 71, "soloLosses": 64, "soloScore": 2436 },
+    "sim-lux": { "solo": "Silver II 44 LP", "flex": "Gold IV 9 LP", "soloTier": "silver", "flexTier": "gold", "soloWins": 18, "soloLosses": 22, "soloScore": 1050 },
+    "sim-teemo": { "solo": "Emerald III 12 LP", "flex": "Unranked", "soloTier": "emerald", "flexTier": "", "soloWins": 33, "soloLosses": 30, "soloScore": 2055 }
+  },
+  "histories": {
+    "sim-velkoz": {
+      "status": "ok",
+      "matches": [
+        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 4, "deaths": 7, "assists": 9, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 11, "deaths": 4, "assists": 8, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 3, "deaths": 8, "assists": 6, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 5, "deaths": 9, "assists": 7, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 9, "deaths": 3, "assists": 12, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 2, "deaths": 6, "assists": 4, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 8, "deaths": 5, "assists": 11, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 4, "deaths": 7, "assists": 5, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 10, "deaths": 2, "assists": 9, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 1, "deaths": 8, "assists": 3, "queueId": 2400, "gameMode": "KIWI" }
+      ]
+    },
+    "sim-cait": {
+      "status": "ok",
+      "matches": [
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 12, "deaths": 3, "assists": 7, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 9, "deaths": 2, "assists": 8, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 14, "deaths": 4, "assists": 6, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 6, "deaths": 7, "assists": 4, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 11, "deaths": 3, "assists": 9, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 8, "deaths": 2, "assists": 10, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 15, "deaths": 5, "assists": 7, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 4, "deaths": 8, "assists": 3, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 10, "deaths": 4, "assists": 8, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Caitlyn", "championId": "Caitlyn", "kills": 13, "deaths": 3, "assists": 11, "queueId": 2400, "gameMode": "KIWI" }
+      ]
+    },
+    "sim-lux": {
+      "status": "ok",
+      "matches": [
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 2, "deaths": 8, "assists": 6, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 1, "deaths": 9, "assists": 4, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 3, "deaths": 7, "assists": 5, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Lux", "championId": "Lux", "kills": 5, "deaths": 6, "assists": 9, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 2, "deaths": 10, "assists": 7, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 4, "deaths": 8, "assists": 6, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 3, "deaths": 9, "assists": 8, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Lux", "championId": "Lux", "kills": 6, "deaths": 5, "assists": 12, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 1, "deaths": 11, "assists": 5, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Lux", "championId": "Lux", "kills": 2, "deaths": 9, "assists": 4, "queueId": 2400, "gameMode": "KIWI" }
+      ]
+    }
   }
 }
