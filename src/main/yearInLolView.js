@@ -2,7 +2,7 @@
 
 const { WebContentsView, shell } = require("electron");
 const { yearInLolRecapUrl, isYearInLolUrl } = require("../shared/yearInLol");
-const { waitForMainFrameLoad, loadFailureMessage } = require("../shared/yearInLolLoad");
+const { beginMainFrameLoad, loadFailureMessage } = require("../shared/yearInLolLoad");
 
 const PARTITION = "persist:yearinlol";
 const USER_AGENT =
@@ -16,9 +16,11 @@ function createYearInLolView(getHostWindow, options = {}) {
 
   let view = null;
   let attached = false;
-  let visible = false;
+  let tabVisible = false;
+  let contentVisible = false;
   let lastBounds = { x: 0, y: 0, width: 0, height: 0 };
   let loadGeneration = 0;
+  let cancelActiveLoad = null;
 
   function host() {
     const win = typeof getHostWindow === "function" ? getHostWindow() : null;
@@ -53,7 +55,9 @@ function createYearInLolView(getHostWindow, options = {}) {
       }
     });
     wc.on("did-finish-load", () => {
-      wc.insertCSS("html,body{margin:0;min-height:100%}").catch(() => {});
+      if (contentVisible) {
+        wc.insertCSS("html,body{margin:0;min-height:100%}").catch(() => {});
+      }
     });
     return view;
   }
@@ -79,9 +83,14 @@ function createYearInLolView(getHostWindow, options = {}) {
     attached = false;
   }
 
+  function nativeShouldDisplay() {
+    return tabVisible && contentVisible && lastBounds.width > 0 && lastBounds.height > 0;
+  }
+
   function applyBounds() {
     if (!view || view.webContents.isDestroyed()) return;
-    if (visible && lastBounds.width > 0 && lastBounds.height > 0) {
+    if (nativeShouldDisplay()) {
+      attach();
       view.setBounds(lastBounds);
     } else {
       view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
@@ -89,12 +98,15 @@ function createYearInLolView(getHostWindow, options = {}) {
   }
 
   function setVisible(on) {
-    visible = Boolean(on);
-    if (!visible) {
-      applyBounds();
-      return;
+    tabVisible = Boolean(on);
+    applyBounds();
+    if (!tabVisible) {
+      contentVisible = false;
     }
-    attach();
+  }
+
+  function setContentVisible(on) {
+    contentVisible = Boolean(on);
     applyBounds();
   }
 
@@ -109,6 +121,21 @@ function createYearInLolView(getHostWindow, options = {}) {
     applyBounds();
   }
 
+  function startLoadWait(wc, url, generation) {
+    if (cancelActiveLoad) {
+      cancelActiveLoad();
+      cancelActiveLoad = null;
+    }
+    const { promise, cancel } = beginMainFrameLoad(wc, url, {
+      isActive: () => generation === loadGeneration,
+      emitState: (state) => {
+        if (generation === loadGeneration) emitState(state);
+      },
+    });
+    cancelActiveLoad = cancel;
+    return promise;
+  }
+
   async function loadRecap(account, year) {
     const url = yearInLolRecapUrl({ ...account, year });
     if (!url) {
@@ -118,13 +145,13 @@ function createYearInLolView(getHostWindow, options = {}) {
     }
 
     const generation = ++loadGeneration;
+    contentVisible = false;
+    applyBounds();
     attach();
     const wc = ensureView().webContents;
     emitState({ phase: "loading", url });
 
-    const wait = waitForMainFrameLoad(wc, url, (state) => {
-      if (generation === loadGeneration) emitState(state);
-    });
+    const wait = startLoadWait(wc, url, generation);
 
     try {
       await wc.loadURL(url);
@@ -137,6 +164,10 @@ function createYearInLolView(getHostWindow, options = {}) {
     const result = await wait;
     if (generation !== loadGeneration) {
       return { ok: false, message: "Load cancelled.", url, cancelled: true };
+    }
+    if (result.ok) {
+      contentVisible = true;
+      applyBounds();
     }
     return result;
   }
@@ -152,10 +183,10 @@ function createYearInLolView(getHostWindow, options = {}) {
     }
 
     const generation = ++loadGeneration;
+    contentVisible = false;
+    applyBounds();
     emitState({ phase: "loading", url });
-    const wait = waitForMainFrameLoad(wc, url, (state) => {
-      if (generation === loadGeneration) emitState(state);
-    });
+    const wait = startLoadWait(wc, url, generation);
     try {
       wc.reload();
     } catch (error) {
@@ -166,6 +197,10 @@ function createYearInLolView(getHostWindow, options = {}) {
     const result = await wait;
     if (generation !== loadGeneration) {
       return { ok: false, message: "Load cancelled.", url, cancelled: true };
+    }
+    if (result.ok) {
+      contentVisible = true;
+      applyBounds();
     }
     return result;
   }
@@ -181,6 +216,10 @@ function createYearInLolView(getHostWindow, options = {}) {
 
   function destroy() {
     loadGeneration += 1;
+    if (cancelActiveLoad) {
+      cancelActiveLoad();
+      cancelActiveLoad = null;
+    }
     detach();
     if (view && !view.webContents.isDestroyed()) {
       view.webContents.close();
@@ -190,6 +229,7 @@ function createYearInLolView(getHostWindow, options = {}) {
 
   return {
     setVisible,
+    setContentVisible,
     setBounds,
     loadRecap,
     reload,

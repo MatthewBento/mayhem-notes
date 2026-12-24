@@ -35,6 +35,7 @@ import {
   shouldShowRecapsSetup,
   shouldSyncRecapsDraft,
   shouldTriggerRecapsLoad,
+  recapsNativeContentVisible,
 } from "../../shared/yearInRecapsUi.js";
 
 const {
@@ -1237,6 +1238,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
   const saved = (settings && settings.yearInLol) || {};
   const embedReady = recapsEmbedReady({ settings, sessionConfirmed, editing });
   const showSetup = shouldShowRecapsSetup({ settings, sessionConfirmed, editing });
+  const showNativeEmbed = recapsNativeContentVisible({ embedReady, showSetup, embedPhase });
   const displayAccount = savedYearInAccount(settings) || account;
 
   useEffect(() => {
@@ -1305,6 +1307,14 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
     const t = setTimeout(measure, 280);
     return () => clearTimeout(t);
   }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    if (!window.mayhem?.yearInSetContentVisible) return undefined;
+    window.mayhem.yearInSetContentVisible(showNativeEmbed);
+    return () => {
+      window.mayhem.yearInSetContentVisible(false);
+    };
+  }, [showNativeEmbed]);
 
   useEffect(() => {
     const signature = recapsLoadSignature(settings, yearSel);

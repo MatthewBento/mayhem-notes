@@ -81,8 +81,14 @@ const {
   shouldShowRecapsSetup,
   shouldSyncRecapsDraft,
   shouldTriggerRecapsLoad,
+  recapsNativeContentVisible,
 } = require("../src/shared/yearInRecapsUi");
-const { waitForMainFrameLoad, loadFailureMessage } = require("../src/shared/yearInLolLoad");
+const {
+  beginMainFrameLoad,
+  waitForMainFrameLoad,
+  loadFailureMessage,
+  ERR_ABORTED,
+} = require("../src/shared/yearInLolLoad");
 const fs = require("fs");
 const path = require("path");
 
@@ -216,6 +222,94 @@ test("App.jsx keeps recap draft state off parseRiotIdInput for embed readiness",
   const chooseYearBlock = recapsBlock.match(/async function chooseYear\(nextYear\) \{[\s\S]*?\n  \}/);
   assert.ok(chooseYearBlock);
   assert.doesNotMatch(chooseYearBlock[0], /yearInLoad/);
+});
+
+test("ignores ERR_ABORTED from a superseded recap load during rapid switches", async () => {
+  const wc = mockWebContents();
+  const urlA = "https://yearin.lol/profile/na/Old-NA1?yil=2024";
+  const urlB = "https://yearin.lol/profile/na/New-NA1?yil=2025";
+  let activeGeneration = 1;
+  const staleStates = [];
+  const freshStates = [];
+
+  const stale = beginMainFrameLoad(wc, urlA, {
+    isActive: () => activeGeneration === 1,
+    emitState: (state) => staleStates.push(state),
+  });
+  activeGeneration = 2;
+  stale.cancel();
+
+  const fresh = beginMainFrameLoad(wc, urlB, {
+    isActive: () => activeGeneration === 2,
+    emitState: (state) => freshStates.push(state),
+  });
+
+  wc.emit("did-fail-load", {}, ERR_ABORTED, "ERR_ABORTED", urlA, true);
+  wc.emit("did-get-response-details", {
+    isMainFrame: true,
+    httpResponseCode: 200,
+    url: urlB,
+  });
+  wc.emit("did-finish-load");
+
+  const staleResult = await stale.promise;
+  const freshResult = await fresh.promise;
+  assert.equal(staleResult.cancelled, true);
+  assert.equal(freshResult.ok, true);
+  assert.equal(staleStates.some((s) => s && s.phase === "error"), false);
+  assert.equal(freshStates.at(-1).phase, "ready");
+});
+
+test("main-frame HTTP 503 before did-finish-load settles as failure", async () => {
+  const wc = mockWebContents();
+  const url = "https://yearin.lol/profile/na/Demo-NA1";
+  const states = [];
+  const { promise } = beginMainFrameLoad(wc, url, {
+    emitState: (state) => states.push(state),
+  });
+  wc.emit("did-get-response-details", { isMainFrame: true, httpResponseCode: 503, url });
+  wc.emit("did-finish-load");
+  const result = await promise;
+  assert.equal(result.ok, false);
+  assert.equal(result.httpStatus, 503);
+  assert.equal(states.at(-1).phase, "error");
+  assert.match(result.message, /HTTP 503/);
+});
+
+test("native recap embed visibility hides behind loading and error overlays", () => {
+  assert.equal(
+    recapsNativeContentVisible({ embedReady: true, showSetup: false, embedPhase: "loading" }),
+    false,
+  );
+  assert.equal(
+    recapsNativeContentVisible({ embedReady: true, showSetup: false, embedPhase: "error" }),
+    false,
+  );
+  assert.equal(
+    recapsNativeContentVisible({ embedReady: true, showSetup: true, embedPhase: "ready" }),
+    false,
+  );
+  assert.equal(
+    recapsNativeContentVisible({ embedReady: true, showSetup: false, embedPhase: "ready" }),
+    true,
+  );
+});
+
+test("RecapsView toggles native content visibility from embed phase", () => {
+  const appPath = path.join(__dirname, "..", "src/renderer/desktop-app/App.jsx");
+  const source = fs.readFileSync(appPath, "utf8");
+  const recapsBlock = source.slice(source.indexOf("function RecapsView"), source.indexOf("function SettingsView"));
+  assert.match(recapsBlock, /yearInSetContentVisible/);
+  assert.match(recapsBlock, /recapsNativeContentVisible/);
+});
+
+test("yearInLolView separates tab visibility from recap content visibility", () => {
+  const viewPath = path.join(__dirname, "..", "src/main/yearInLolView.js");
+  const source = fs.readFileSync(viewPath, "utf8");
+  assert.match(source, /setContentVisible/);
+  assert.match(source, /contentVisible/);
+  assert.match(source, /beginMainFrameLoad/);
+  assert.match(source, /cancelActiveLoad/);
 });
 
 test("embedded recap view does not disable page scrolling via overflow hidden", () => {

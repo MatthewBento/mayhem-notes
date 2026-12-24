@@ -1778,6 +1778,9 @@ function registerIpc() {
   ipcMain.handle("yearin-set-visible", (_event, visible) => {
     ensureYearInLolView().setVisible(Boolean(visible));
   });
+  ipcMain.handle("yearin-set-content-visible", (_event, visible) => {
+    ensureYearInLolView().setContentVisible(Boolean(visible));
+  });
   ipcMain.handle("yearin-load", async (_event, payload) => {
     const account = desktopYearInAccount();
     const year = Number(payload && payload.year) || selectedYearInLolYear();

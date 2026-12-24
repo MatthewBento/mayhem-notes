@@ -67,6 +67,12 @@ function shouldTriggerRecapsLoad({ signature, editing, embedReady }) {
   return Boolean(signature);
 }
 
+/** When the native WebContentsView should paint over the recap stage (not DOM overlays). */
+function recapsNativeContentVisible({ embedReady, showSetup, embedPhase }) {
+  if (!embedReady || showSetup) return false;
+  return embedPhase === "ready";
+}
+
 function recapsCancelEditDraft({ account, settings } = {}) {
   return draftFromSources({ account, settings, roster: null });
 }
@@ -81,4 +87,5 @@ module.exports = {
   recapsLoadSignature,
   shouldTriggerRecapsLoad,
   recapsCancelEditDraft,
+  recapsNativeContentVisible,
 };
