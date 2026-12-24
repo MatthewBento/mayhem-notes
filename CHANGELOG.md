@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-- Save pending personal notes to the original champion and mode on swaps. Late loads and save confirmations no longer replace newer typing. Show a warning if saving fails in the active editor.
+## 0.6.6
+
+- Performance: recheck game focus every 200 ms with a persistent window helper so the overlay returns faster after clicking back into League ([#35](https://github.com/MatthewBento/mayhem-notes/pull/35)).
+- Performance: read region, gameflow, and champ select in parallel, and show the champion lobby before slow build and grade fetches finish ([#35](https://github.com/MatthewBento/mayhem-notes/pull/35)).
+- Add debug timing logs for focus recovery, client reads, lobby publish, builds, and grades ([#35](https://github.com/MatthewBento/mayhem-notes/pull/35)).
+- Add a Year in LoL sidebar tab that shows yearly recaps for the configured Riot ID, with 2021-2026 year switching ([#31](https://github.com/MatthewBento/mayhem-notes/pull/31)).
+- Polish the Year in LoL tab layout and fix setup, duplicate loads, error states, and scrolling ([#32](https://github.com/MatthewBento/mayhem-notes/pull/32), [#34](https://github.com/MatthewBento/mayhem-notes/pull/34)).
+- Fix the Live Game lobby mismatch when gameflow reads time out or champ select is active ([#30](https://github.com/MatthewBento/mayhem-notes/pull/30)).
+- Desktop UI cleanup: remove the Overlay tab, add a collapsible icon sidebar, reformat Lobby, make Match History full page, and simplify copy ([#30](https://github.com/MatthewBento/mayhem-notes/pull/30)).
+- Save pending personal notes to the original champion and mode on swaps. Late loads and save confirmations no longer replace newer typing. Show a warning if saving fails in the active editor. ([#33](https://github.com/MatthewBento/mayhem-notes/pull/33))
 
 ## 0.6.5
 
