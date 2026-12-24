@@ -29,7 +29,7 @@ import {
 const {
   MAX_NOTE_LENGTH,
   isKnownBuildMode,
-  createPersonalNoteSession,
+  createNoteEditor,
 } = personalNotesApi;
 
 const DDRAGON = "16.24.1";
@@ -469,81 +469,42 @@ function shouldShowPersonalNote(roster, mode, championNumericId) {
 }
 
 function PersonalChampionNote({ championNumericId, buildMode }) {
-  const sessionRef = useRef(createPersonalNoteSession());
-  const saveTimerRef = useRef(null);
+  const editorRef = useRef(null);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
+  const [saveError, setSaveError] = useState(false);
 
   useEffect(() => {
-    const session = sessionRef.current;
-    session.setContext(championNumericId, buildMode);
-    const loadContext = session.snapshot();
+    const context = { championId: championNumericId, buildMode };
+    let active = true;
+    let revision = 0;
+    const editor = createNoteEditor(context, async (payload) => {
+      const current = ++revision;
+      try {
+        await window.mayhem.savePersonalNote(payload);
+        if (active && current === revision) setSaveError(false);
+      } catch {
+        if (active && current === revision) setSaveError(true);
+      }
+    });
+    editorRef.current = editor;
     setLoading(true);
     setDraft("");
-    let cancelled = false;
-    window.mayhem
-      ?.loadPersonalNote({ championId: championNumericId, buildMode })
+    setSaveError(false);
+    window.mayhem?.loadPersonalNote(context)
       .then((result) => {
-        if (cancelled || !session.matchesSnapshot(loadContext)) return;
-        setDraft(typeof result?.text === "string" ? result.text : "");
-        setLoading(false);
+        if (active && editor.canLoad()) setDraft(result?.text ?? "");
       })
-      .catch(() => {
-        if (!cancelled && session.matchesSnapshot(loadContext)) {
-          setDraft("");
-          setLoading(false);
-        }
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
-      cancelled = true;
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
+      active = false;
+      editor.flush();
+      editorRef.current = null;
     };
   }, [championNumericId, buildMode]);
-
-  function queueSave(nextText) {
-    const session = sessionRef.current;
-    const saveContext = session.snapshot();
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => {
-      saveTimerRef.current = null;
-      window.mayhem
-        ?.savePersonalNote({
-          championId: saveContext.championId,
-          buildMode: saveContext.buildMode,
-          text: nextText,
-        })
-        .then((result) => {
-          if (!session.matchesSnapshot(saveContext)) return;
-          const saved = typeof result?.text === "string" ? result.text : "";
-          setDraft(saved);
-        })
-        .catch(() => {});
-    }, 350);
-  }
-
-  function flushSave(nextText) {
-    const session = sessionRef.current;
-    const saveContext = session.snapshot();
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    window.mayhem
-      ?.savePersonalNote({
-        championId: saveContext.championId,
-        buildMode: saveContext.buildMode,
-        text: nextText,
-      })
-      .then((result) => {
-        if (!session.matchesSnapshot(saveContext)) return;
-        const saved = typeof result?.text === "string" ? result.text : "";
-        setDraft(saved);
-      })
-      .catch(() => {});
-  }
 
   return (
     <article className="panel personal-note-panel">
@@ -560,10 +521,11 @@ function PersonalChampionNote({ championNumericId, buildMode }) {
         onChange={(event) => {
           const next = event.target.value;
           setDraft(next);
-          queueSave(next);
+          editorRef.current?.edit(next);
         }}
-        onBlur={(event) => flushSave(event.target.value)}
+        onBlur={() => editorRef.current?.flush()}
       />
+      {saveError && <p role="alert">Couldn’t save this note. Edit it to retry.</p>}
     </article>
   );
 }

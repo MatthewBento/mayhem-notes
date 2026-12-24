@@ -13,6 +13,7 @@ const {
   isKnownBuildMode,
   normalizeNoteText,
   createPersonalNoteSession,
+  createNoteEditor,
 } = require("../src/shared/personalNotes");
 const {
   loadPersonalNote,
@@ -107,4 +108,54 @@ test("serialize round-trip keeps only non-empty notes", () => {
   const loaded = loadNotesFromJson(serializeNotesStore(store));
   assert.equal(loaded["81:aram"], "hello");
   assert.equal(loaded["81:mayhem"], undefined);
+});
+function editorFixture(save) {
+  const timers = new Set();
+  const editor = createNoteEditor({ championId: 81, buildMode: "aram" }, save, {
+    setTimeout(fn, delay) {
+      assert.equal(delay, 350);
+      timers.add(fn);
+      return fn;
+    },
+    clearTimeout(fn) { timers.delete(fn); },
+  });
+  return { editor, fire: () => [...timers].map(fn => fn()) };
+}
+
+test("cleanup before debounce saves the latest draft to the original champion and mode once", () => {
+  const writes = [];
+  const { editor, fire } = editorFixture(payload => writes.push(payload));
+  editor.edit("p");
+  editor.edit("poke");
+  editor.flush();
+  editor.flush();
+  fire();
+  assert.deepEqual(writes, [{ championId: 81, buildMode: "aram", text: "poke" }]);
+});
+
+test("a late save cannot make the editor accept stale text over newer input", async () => {
+  let finish;
+  const writes = [];
+  const { editor, fire } = editorFixture(({ text }) => {
+    writes.push(text);
+    if (text === "A") return new Promise(resolve => { finish = resolve; });
+  });
+  assert.equal(editor.canLoad(), true);
+  editor.edit("A");
+  const [saving] = fire();
+  editor.edit("AB");
+  finish({ text: "A" });
+  await saving;
+  assert.equal(editor.canLoad(), false);
+  fire();
+  assert.deepEqual(writes, ["A", "AB"]);
+});
+
+test("an untouched editor never saves, but clearing a note persists an empty draft", () => {
+  const writes = [];
+  const { editor } = editorFixture(({ text }) => writes.push(text));
+  editor.flush();
+  editor.edit("");
+  editor.flush();
+  assert.deepEqual(writes, [""]);
 });
