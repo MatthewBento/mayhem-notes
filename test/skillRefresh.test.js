@@ -13,6 +13,16 @@ const { champSelectSnapshot } = require("../src/shared/gameMode");
 
 const root = path.join(__dirname, "..");
 
+async function waitForBuild(match, championId, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const build = match.currentBuild();
+    if (build && build.championId === championId) return build;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
+  return match.currentBuild();
+}
+
 function velkozPage() {
   const html = fs.readFileSync(path.join(root, "fixtures/arammayhem/velkoz-page.html"), "utf8");
   const parsed = parseBuildPage(html);
@@ -182,34 +192,38 @@ test("ARAM champ select swaps refresh champion, items, and skill order with empt
     loadChampSelectStats: async () => ({ bySlug: {}, byNumeric: {}, byName: {}, rows: [] }),
   });
 
-  const first = await match.poll();
-  assert.equal(first.championBuild.championId, "Velkoz");
-  assert.equal(first.championBuild.skillOrder, "Q > E > W");
-  assert.ok((first.championBuild.items.final || []).length);
-  const velkozItem = first.championBuild.items.final[0].name || first.championBuild.items.final[0].id;
+  await match.poll();
+  const first = await waitForBuild(match, "Velkoz");
+  assert.equal(first.championId, "Velkoz");
+  assert.equal(first.skillOrder, "Q > E > W");
+  assert.ok((first.items.final || []).length);
+  const velkozItem = first.items.final[0].name || first.items.final[0].id;
 
   championId = 17;
   page = teemoPage();
   const swapped = await match.poll();
   assert.equal(swapped.roster.blue[0].championName, "Teemo");
-  assert.equal(swapped.championBuild.championId, "Teemo");
-  assert.equal(swapped.championBuild.skillOrder, "E > Q > W");
-  assert.notEqual(swapped.championBuild.skillOrder, "Q > E > W");
-  assert.ok((swapped.championBuild.items.final || []).length);
-  assert.notEqual(swapped.championBuild.items.final[0].name || swapped.championBuild.items.final[0].id, velkozItem);
+  const swappedBuild = await waitForBuild(match, "Teemo");
+  assert.equal(swappedBuild.championId, "Teemo");
+  assert.equal(swappedBuild.skillOrder, "E > Q > W");
+  assert.notEqual(swappedBuild.skillOrder, "Q > E > W");
+  assert.ok((swappedBuild.items.final || []).length);
+  assert.notEqual(swappedBuild.items.final[0].name || swappedBuild.items.final[0].id, velkozItem);
 
   championId = 161;
   page = velkozPage();
   const back = await match.poll();
-  assert.equal(back.championBuild.championId, "Velkoz");
-  assert.equal(back.championBuild.skillOrder, "Q > E > W");
+  const backBuild = await waitForBuild(match, "Velkoz");
+  assert.equal(backBuild.championId, "Velkoz");
+  assert.equal(backBuild.skillOrder, "Q > E > W");
   assert.equal(back.roster.blue[0].championName, "Vel'Koz");
 
   championId = 17;
   page = { championId: "Velkoz", skills: velkozPage().skills, build: velkozPage().build, ways: [] };
   const stale = await match.poll();
-  assert.equal(stale.championBuild.championId, "Teemo");
-  assert.notEqual(stale.championBuild.skillOrder, "Q > E > W");
+  const staleBuild = await waitForBuild(match, "Teemo");
+  assert.equal(staleBuild.championId, "Teemo");
+  assert.notEqual(staleBuild.skillOrder, "Q > E > W");
   page = teemoPage();
   const rebuilt = await match.rebuildChampionBuild();
   assert.equal(rebuilt.championId, "Teemo");

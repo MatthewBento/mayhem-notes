@@ -18,7 +18,15 @@ const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
 const { createLiveMatch } = require("./liveMatch");
 const { withTimeout } = require("./lobbyHistory");
-const { watchCards, gameWindow, applyClickThrough } = require("./gameWindow");
+const {
+  watchCards,
+  gameWindow,
+  gameFocusSample,
+  startFocusWatch,
+  stopFocusWatch,
+  applyClickThrough,
+} = require("./gameWindow");
+const { createGameFocusLoop, FOCUS_MS } = require("./gameFocus");
 const { findSkillAnchor } = require("../shared/skillAnchor");
 const { measureHud } = require("../shared/hudMeasure");
 const { captureGame, readOfferFromScreen, readOfferFromPng, warmWorker, resetOfferCache } = require("./ocr");
@@ -73,6 +81,12 @@ const CREDIT_URL = "https://arammayhem.com/data/";
 const { itemSetFromChoice } = require("./shopSync");
 const { markSelectedBuild } = require("../shared/matchAdvice");
 const POLL_MS = 1000;
+let focusRegainedAt = 0;
+
+function timingLog(label, ms) {
+  if (!Number.isFinite(ms)) return;
+  log(`timing ${label}=${Math.round(ms)}ms`);
+}
 
 const simName = argValue("--sim");
 const simDesktop = argValue("--sim-desktop");
@@ -687,6 +701,10 @@ function syncOverlayVisibility(state) {
   if (shouldShow && !overlayShown) {
     overlay.showInactive();
     overlayShown = true;
+    if (focusRegainedAt) {
+      timingLog("focusRegainedToOverlayShownMs", Date.now() - focusRegainedAt);
+      focusRegainedAt = 0;
+    }
   } else if (!shouldShow && overlayShown) {
     overlay.hide();
     overlayShown = false;
@@ -814,6 +832,7 @@ function createTray() {
 
 async function ensureChampionPage(championId) {
   if (!championId || (championId === pageChampion && Date.now() < pageRefresh)) return;
+  const gradesStarted = Date.now();
   const request = ++pageRequest;
   if (championId !== pageChampion) {
     gradePage = null;
@@ -848,6 +867,7 @@ async function ensureChampionPage(championId) {
       if (request !== pageRequest) return;
       gradePage = { championId: resolvedId, grades };
       if (grades) extendCatalog(stats.catalog, Object.values(grades));
+      timingLog("gradesArrivedMs", Date.now() - gradesStarted);
       sendState();
     }),
   ]);
@@ -860,6 +880,53 @@ let measuredScale = null;
 let lastSample = 0;
 let sampledPoint = "";
 let retryAnchor = false;
+
+function focusLoopEnabled() {
+  return Boolean(live.inGame && !headless && !simName && !simLevelup && !screenshotPath);
+}
+
+const gameFocusLoop = createGameFocusLoop({
+  tickMs: FOCUS_MS,
+  isEnabled: focusLoopEnabled,
+  readSample: () => gameFocusSample(),
+  startWatch: (onLine, onExit) =>
+    startFocusWatch(
+      (sample) => onLine(sample),
+      () => onExit(),
+    ),
+  stopWatch: () => stopFocusWatch(),
+  logTiming: (label, ms) => timingLog(label, ms),
+  onActiveChange: (active, prev) => {
+    if (!gameView) {
+      gameView = {
+        active,
+        detected: false,
+        bounds: screen.getPrimaryDisplay().bounds,
+        scale: null,
+      };
+    } else {
+      gameView.active = active;
+    }
+    if (active && prev === false) focusRegainedAt = Date.now();
+    syncOverlayVisibility(viewState());
+  },
+});
+
+gameFocusLoop.emitter.on("bounds", (bounds) => {
+  if (!gameView || !bounds) return;
+  gameView.bounds = bounds;
+  if (overlay && !overlay.isDestroyed() && shouldApplyBounds(overlay.getBounds(), bounds)) {
+    overlay.setBounds(bounds);
+  }
+});
+
+function syncFocusLoop() {
+  if (focusLoopEnabled()) gameFocusLoop.start();
+  else {
+    gameFocusLoop.stop();
+    stopFocusWatch();
+  }
+}
 
 function hudState() {
   const configured = gameView?.scale;
@@ -875,15 +942,29 @@ function hudState() {
 
 async function updateWindow() {
   if (!live.inGame) {
+    gameFocusLoop.stop();
+    stopFocusWatch();
     gameView = null;
     sampledPoint = "";
     measuredScale = null;
     skillAnchor = null;
     return;
   }
+  syncFocusLoop();
   const previous = gameView;
+  const pollStarted = Date.now();
   try {
-    gameView = await gameWindow();
+    const polled = await gameWindow();
+    timingLog("focusPollWindowMs", Date.now() - pollStarted);
+    if (!gameView) gameView = polled;
+    else {
+      gameView.bounds = polled.bounds;
+      gameView.detected = polled.detected;
+      gameView.scale = polled.scale;
+      if (!gameFocusLoop.focusApplied() || gameFocusLoop.pollMayApplyActive(polled.active)) {
+        gameView.active = polled.active;
+      }
+    }
     if (!gameView.active) return;
     const bounds = gameView.bounds;
     if (previous?.scale !== gameView.scale || JSON.stringify(previous?.bounds) !== JSON.stringify(bounds)) {
@@ -988,6 +1069,7 @@ async function pollLive() {
         });
       }
       wasInGame = Boolean(liveNext.inGame);
+      syncFocusLoop();
       if (next.phase==="EndOfGame") choices.clear();
       if (!liveNext.isMayhem) resetOffer();
       const mayhemChamp = currentChampionId();
@@ -1999,6 +2081,7 @@ async function boot() {
     getChampionPage: () => championPage,
     getItemsByName: () => itemsByName,
     getSettings: () => settings,
+    logTiming: timingLog,
     onLobbyUpdate: (next) => {
       if (!next) return;
       if (next.live) live = next.live;
@@ -2078,6 +2161,8 @@ app.on("will-quit", () => {
   scoutWindow.close();
   require("./spellReminder").hide();
   rimWatch?.kill();
+  gameFocusLoop.stop();
+  stopFocusWatch();
   globalShortcut.unregisterAll();
   if (pollTimer) clearInterval(pollTimer);
   if (ocrTimer) clearTimeout(ocrTimer);
