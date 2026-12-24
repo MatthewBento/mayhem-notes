@@ -91,7 +91,34 @@ function createPersonalNoteSession() {
   return { setContext, snapshot, matchesSnapshot };
 }
 
+// Each editor instance owns one champion/mode pair. Only user input changes
+// the draft after the first edit, even when a load or save resolves late.
+function createNoteEditor(context, save, timers = globalThis) {
+  let pending = null;
+  let timer = null;
+  let edited = false;
+
+  function flush() {
+    if (timer !== null) timers.clearTimeout(timer);
+    timer = null;
+    if (pending === null) return;
+    const text = pending;
+    pending = null;
+    return save({ ...context, text });
+  }
+
+  function edit(text) {
+    edited = true;
+    pending = text;
+    if (timer !== null) timers.clearTimeout(timer);
+    timer = timers.setTimeout(flush, 350);
+  }
+
+  return { edit, flush, canLoad: () => !edited };
+}
+
 module.exports = {
+  createNoteEditor,
   MAX_NOTE_LENGTH,
   BUILD_MODES,
   isKnownBuildMode,

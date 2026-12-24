@@ -1,5 +1,9 @@
 # Mayhem Notes changelog
 
+## Unreleased
+
+- Save pending personal notes to the original champion and mode on swaps. Late loads and save confirmations no longer replace newer typing. Show a warning if saving fails in the active editor.
+
 ## 0.6.5
 
 - Fix Live Game lobby mismatch during champ select — ignore stale Riot Live Client Data (port 2999) during pre-game LCU phases and reset cached champ-select rosters/ranks/scout history on dodge or new lobby ([#28](https://github.com/MatthewBento/mayhem-notes/pull/28)).
