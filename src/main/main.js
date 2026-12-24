@@ -773,6 +773,9 @@ function createDesktop(show, tab) {
   desktop.loadFile(fs.existsSync(builtDesktop) ? builtDesktop : path.join(__dirname, "..", "renderer", "desktop.html"));
   desktop.once("ready-to-show", () => {
     if (show) desktop.show();
+    if (desktopTab === "recaps") {
+      ensureYearInLolView().setVisible(true);
+    }
   });
   desktop.on("closed", () => {
     if (yearInLolView) {
@@ -1342,6 +1345,8 @@ function applySimDesktop() {
     desktopTab = "live";
     liveView = "guide";
     loadDesktopLiveFixture();
+  } else if (mode === "recaps" || mode === "yearinlol" || mode === "year-in-lol") {
+    desktopTab = "recaps";
   } else if (mode === "history") {
     desktopTab = "history";
     loadDesktopLiveFixture();
@@ -1742,7 +1747,8 @@ function registerIpc() {
     },12000);
     sendState({ desktop: "boot" });
     if (screenshotPath && simDesktop) {
-      setTimeout(captureAndQuit, 4500);
+      const delay = String(desktopTab) === "recaps" ? 18000 : 4500;
+      setTimeout(captureAndQuit, delay);
     }
   });
   ipcMain.on("desktop-tab", (_event, tab) => {

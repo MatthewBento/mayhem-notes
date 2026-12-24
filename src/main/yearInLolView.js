@@ -45,6 +45,11 @@ function createYearInLolView(getHostWindow) {
         shell.openExternal(url).catch(() => {});
       }
     });
+    wc.on("did-finish-load", () => {
+      wc.insertCSS(
+        "html,body{overflow:hidden!important;height:100%!important;margin:0}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}",
+      ).catch(() => {});
+    });
     return view;
   }
 

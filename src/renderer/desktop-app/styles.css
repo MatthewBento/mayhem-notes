@@ -1259,12 +1259,26 @@ button, input { font: inherit; }
 }
 
 .recaps-years {
+  display: flex;
   flex-wrap: wrap;
+  width: 100%;
+  max-width: 420px;
   margin-bottom: 12px;
 }
 
+.recaps-years .seg-btn {
+  flex: 1 1 0;
+  min-width: 48px;
+  padding: 7px 6px;
+  text-align: center;
+}
+
 .recaps-setup {
-  margin-top: 4px;
+  margin-top: 2px;
+}
+
+.recaps-setup-hint {
+  margin: 0 0 4px;
 }
 
 .recaps-fields {
@@ -1297,16 +1311,39 @@ button, input { font: inherit; }
   flex: 0 0 auto;
 }
 
-.recaps-account-line {
-  margin: 0;
+.recaps-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
-.recaps-account-hint {
-  color: var(--color-faint);
+.recaps-account-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+
+.recaps-account-id {
+  font-weight: 600;
+  color: #eef2f6;
+}
+
+.recaps-account-region {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9aa3b2;
 }
 
 .recaps-edit {
-  margin-left: 8px;
+  flex-shrink: 0;
+  margin: 0;
 }
 
 .recaps-status {
@@ -1340,6 +1377,11 @@ button, input { font: inherit; }
   .lobby-teams { grid-template-columns: 1fr; }
   .history-card { grid-template-columns: 44px 1fr; }
   .history-items { grid-column: 1 / -1; padding-left: 56px; }
+  .recaps-years { max-width: none; }
+  .recaps-fields { flex-direction: column; align-items: stretch; }
+  .recaps-input,
+  .recaps-select,
+  .recaps-fields .btn-gold { width: 100%; flex: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
