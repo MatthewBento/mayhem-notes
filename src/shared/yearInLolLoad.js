@@ -22,130 +22,72 @@ function isSupersededLoadError(errorCode) {
  * @param {object} options
  * @param {() => boolean} options.isActive - false when a newer load supersedes this one
  * @param {(state: object) => void} [options.emitState]
- * @returns {{ promise: Promise<object>, cancel: () => void }}
+ * @returns {{ promise: Promise<object>, cancel: () => void, fail: (error: Error) => void }}
  */
 function beginMainFrameLoad(webContents, expectedUrl, options = {}) {
   const isActive = typeof options.isActive === "function" ? options.isActive : () => true;
   const emitState = options.emitState;
 
   let settled = false;
+  let status;
   let resolvePromise;
-  let mainFrameHttpStatus = null;
-  let sawFinishLoad = false;
+  const promise = new Promise((resolve) => { resolvePromise = resolve; });
 
-  const promise = new Promise((resolve) => {
-    resolvePromise = resolve;
-  });
-
-  if (!webContents || webContents.isDestroyed()) {
-    return {
-      promise: Promise.resolve({ ok: false, message: "Recap view isn't available." }),
-      cancel: () => {},
-    };
+  function finish(result) {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    for (const [event, handler] of listeners) webContents?.removeListener(event, handler);
+    if (result.cancelled || !isActive()) {
+      resolvePromise({ ok: false, cancelled: true, url: expectedUrl });
+      return;
+    }
+    resolvePromise({ url: expectedUrl, ...result });
+    emitState?.({ phase: result.ok ? "ready" : "error", url: expectedUrl, message: result.message });
   }
 
-  const cleanup = () => {
-    clearTimeout(timer);
-    webContents.removeListener("did-finish-load", onFinish);
-    webContents.removeListener("did-fail-load", onFail);
-    webContents.removeListener("did-get-response-details", onResponse);
-  };
+  function fail(error) {
+    finish({ ok: false, message: loadFailureMessage(error?.errno, error?.message) });
+  }
 
-  const finish = (result) => {
-    if (settled) return;
-    if (!isActive()) {
-      settled = true;
-      cleanup();
-      resolvePromise({ ok: false, message: "Load cancelled.", url: expectedUrl, cancelled: true });
-      return;
+  // Electron 33 supplies the committed main-frame status before did-finish-load.
+  function onNavigate(event, url, httpResponseCode) {
+    status = httpResponseCode;
+    if (status >= 400) {
+      finish({ ok: false, httpStatus: status, message: "Couldn't load recap (HTTP " + status + ")." });
     }
-    settled = true;
-    cleanup();
-    resolvePromise(result);
-  };
+  }
 
-  const trySettleAfterFinish = () => {
-    if (!sawFinishLoad || settled || !isActive()) return;
-    if (mainFrameHttpStatus !== null && mainFrameHttpStatus >= 400) {
-      const message = `Couldn't load recap (HTTP ${mainFrameHttpStatus}).`;
-      emitState?.({ phase: "error", message, url: expectedUrl });
-      finish({ ok: false, message, url: expectedUrl, httpStatus: mainFrameHttpStatus });
-      return;
+  function onFinish() {
+    if (Number.isInteger(status) && status >= 200 && status < 400) {
+      finish({ ok: true });
+    } else {
+      finish({ ok: false, message: "Couldn't verify the recap response. Try again." });
     }
-    if (mainFrameHttpStatus !== null) {
-      emitState?.({ phase: "ready", url: expectedUrl });
-      finish({ ok: true, url: expectedUrl });
-    }
-  };
+  }
 
-  const onFail = (event, errorCode, errorDescription, validatedURL, isMainFrame) => {
-    if (!isMainFrame || settled) return;
-    if (!isActive()) {
-      cleanup();
-      settled = true;
-      resolvePromise({ ok: false, message: "Load cancelled.", url: expectedUrl, cancelled: true });
-      return;
-    }
-    if (isSupersededLoadError(errorCode)) return;
-    const message = loadFailureMessage(errorCode, errorDescription);
-    emitState?.({ phase: "error", message, url: validatedURL || expectedUrl });
-    finish({ ok: false, message, url: validatedURL || expectedUrl, errorCode });
-  };
+  function onFail(event, errorCode, description, url, isMainFrame) {
+    if (!isMainFrame || isSupersededLoadError(errorCode)) return;
+    finish({ ok: false, errorCode, message: loadFailureMessage(errorCode, description) });
+  }
 
-  const onResponse = (details) => {
-    if (!details || !details.isMainFrame || settled) return;
-    if (!isActive()) return;
-    const code = Number(details.httpResponseCode) || 0;
-    mainFrameHttpStatus = code;
-    if (code >= 400) {
-      const message = `Couldn't load recap (HTTP ${code}).`;
-      emitState?.({ phase: "error", message, url: details.url || expectedUrl });
-      finish({ ok: false, message, url: details.url || expectedUrl, httpStatus: code });
-      return;
-    }
-    trySettleAfterFinish();
-  };
-
-  const onFinish = () => {
-    if (settled) return;
-    if (!isActive()) {
-      cleanup();
-      settled = true;
-      resolvePromise({ ok: false, message: "Load cancelled.", url: expectedUrl, cancelled: true });
-      return;
-    }
-    sawFinishLoad = true;
-    trySettleAfterFinish();
-    if (!settled) {
-      setImmediate(() => {
-        trySettleAfterFinish();
-        if (!settled && sawFinishLoad && mainFrameHttpStatus === null && isActive()) {
-          emitState?.({ phase: "ready", url: expectedUrl });
-          finish({ ok: true, url: expectedUrl });
-        }
-      });
-    }
-  };
-
+  const listeners = [
+    ["did-navigate", onNavigate],
+    ["did-finish-load", onFinish],
+    ["did-fail-load", onFail],
+    ["destroyed", () => fail(new Error("Recap view closed"))],
+    ["render-process-gone", () => fail(new Error("Recap renderer stopped"))],
+  ];
   const timer = setTimeout(() => {
-    if (!isActive()) return;
-    const message = "Recap took too long to load.";
-    emitState?.({ phase: "error", message, url: expectedUrl });
-    finish({ ok: false, message, url: expectedUrl, timedOut: true });
+    finish({ ok: false, timedOut: true, message: "Recap took too long to load." });
   }, LOAD_TIMEOUT_MS);
 
-  webContents.on("did-finish-load", onFinish);
-  webContents.on("did-fail-load", onFail);
-  webContents.on("did-get-response-details", onResponse);
-
-  const cancel = () => {
-    if (settled) return;
-    settled = true;
-    cleanup();
-    resolvePromise({ ok: false, message: "Load cancelled.", url: expectedUrl, cancelled: true });
-  };
-
-  return { promise, cancel };
+  if (!webContents || webContents.isDestroyed()) {
+    fail(new Error("Recap view unavailable"));
+  } else {
+    for (const [event, handler] of listeners) webContents.on(event, handler);
+  }
+  return { promise, cancel: () => finish({ cancelled: true }), fail };
 }
 
 /** @deprecated Use beginMainFrameLoad — kept for older tests that pass a bare emitState callback. */

@@ -2,7 +2,7 @@
 
 const { WebContentsView, shell } = require("electron");
 const { yearInLolRecapUrl, isYearInLolUrl } = require("../shared/yearInLol");
-const { beginMainFrameLoad, loadFailureMessage } = require("../shared/yearInLolLoad");
+const { beginMainFrameLoad } = require("../shared/yearInLolLoad");
 
 const PARTITION = "persist:yearinlol";
 const USER_AGENT =
@@ -45,17 +45,17 @@ function createYearInLolView(getHostWindow, options = {}) {
         wc.loadURL(url).catch(() => {});
         return { action: "deny" };
       }
-      shell.openExternal(url).catch(() => {});
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
       return { action: "deny" };
     });
     wc.on("will-navigate", (event, url) => {
       if (!isYearInLolUrl(url)) {
         event.preventDefault();
-        shell.openExternal(url).catch(() => {});
+        if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
       }
     });
     wc.on("did-finish-load", () => {
-      if (contentVisible) {
+      if (!wc.isDestroyed()) {
         wc.insertCSS("html,body{margin:0;min-height:100%}").catch(() => {});
       }
     });
@@ -121,19 +121,32 @@ function createYearInLolView(getHostWindow, options = {}) {
     applyBounds();
   }
 
-  function startLoadWait(wc, url, generation) {
-    if (cancelActiveLoad) {
-      cancelActiveLoad();
-      cancelActiveLoad = null;
-    }
-    const { promise, cancel } = beginMainFrameLoad(wc, url, {
+  async function navigate(url, start) {
+    // Electron navigation events have no request identifier. Retire a view
+    // with outstanding work before installing listeners for a new request.
+    if (cancelActiveLoad || view?.webContents.isLoadingMainFrame?.()) destroy();
+    const generation = ++loadGeneration;
+    contentVisible = false;
+    applyBounds();
+    attach();
+    const wc = ensureView().webContents;
+    emitState({ phase: "loading", url });
+    const wait = beginMainFrameLoad(wc, url, {
       isActive: () => generation === loadGeneration,
-      emitState: (state) => {
-        if (generation === loadGeneration) emitState(state);
-      },
+      emitState,
     });
-    cancelActiveLoad = cancel;
-    return promise;
+    cancelActiveLoad = wait.cancel;
+    // The event waiter owns the timeout even if loadURL never settles.
+    try {
+      Promise.resolve(start(wc)).catch(wait.fail);
+    } catch (error) {
+      wait.fail(error);
+    }
+    const result = await wait.promise;
+    if (generation !== loadGeneration) return { ok: false, cancelled: true, url };
+    cancelActiveLoad = null;
+    if (result.timedOut && !wc.isDestroyed()) wc.stop();
+    return result;
   }
 
   async function loadRecap(account, year) {
@@ -144,65 +157,13 @@ function createYearInLolView(getHostWindow, options = {}) {
       return { ok: false, message };
     }
 
-    const generation = ++loadGeneration;
-    contentVisible = false;
-    applyBounds();
-    attach();
-    const wc = ensureView().webContents;
-    emitState({ phase: "loading", url });
-
-    const wait = startLoadWait(wc, url, generation);
-
-    try {
-      await wc.loadURL(url);
-    } catch (error) {
-      const message = loadFailureMessage(0, error && error.message);
-      if (generation === loadGeneration) emitState({ phase: "error", message, url });
-      return { ok: false, message, url };
-    }
-
-    const result = await wait;
-    if (generation !== loadGeneration) {
-      return { ok: false, message: "Load cancelled.", url, cancelled: true };
-    }
-    if (result.ok) {
-      contentVisible = true;
-      applyBounds();
-    }
-    return result;
+    return navigate(url, (wc) => wc.loadURL(url));
   }
 
   async function reload() {
-    if (!view || view.webContents.isDestroyed()) {
-      return { ok: false, message: "Nothing to reload yet." };
-    }
-    const wc = view.webContents;
-    const url = wc.getURL() || "";
-    if (!url) {
-      return { ok: false, message: "Nothing to reload yet." };
-    }
-
-    const generation = ++loadGeneration;
-    contentVisible = false;
-    applyBounds();
-    emitState({ phase: "loading", url });
-    const wait = startLoadWait(wc, url, generation);
-    try {
-      wc.reload();
-    } catch (error) {
-      const message = loadFailureMessage(0, error && error.message);
-      if (generation === loadGeneration) emitState({ phase: "error", message, url });
-      return { ok: false, message, url };
-    }
-    const result = await wait;
-    if (generation !== loadGeneration) {
-      return { ok: false, message: "Load cancelled.", url, cancelled: true };
-    }
-    if (result.ok) {
-      contentVisible = true;
-      applyBounds();
-    }
-    return result;
+    const url = currentUrl();
+    if (!url) return { ok: false, message: "Nothing to reload yet." };
+    return navigate(url, (wc) => wc.loadURL(url));
   }
 
   function currentUrl() {

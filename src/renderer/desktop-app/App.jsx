@@ -35,6 +35,7 @@ import {
   shouldShowRecapsSetup,
   shouldSyncRecapsDraft,
   shouldTriggerRecapsLoad,
+  runRecapRequest,
   recapsNativeContentVisible,
 } from "../../shared/yearInRecapsUi.js";
 
@@ -1234,7 +1235,8 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
     Boolean(savedYearInAccount(settings)),
   );
   const draftDirtyRef = useRef(false);
-  const lastLoadSigRef = useRef("");
+  const requestRef = useRef(null);
+  const signature = recapsLoadSignature(settings, yearSel);
   const saved = (settings && settings.yearInLol) || {};
   const embedReady = recapsEmbedReady({ settings, sessionConfirmed, editing });
   const showSetup = shouldShowRecapsSetup({ settings, sessionConfirmed, editing });
@@ -1256,23 +1258,6 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
   useEffect(() => {
     if (year) setYearSel(year);
   }, [year]);
-
-  useEffect(() => {
-    if (!window.mayhem?.onYearInLoadState) return undefined;
-    return window.mayhem.onYearInLoadState((state) => {
-      if (!state || typeof state !== "object") return;
-      if (state.phase === "loading") {
-        setEmbedPhase("loading");
-        setEmbedMessage("");
-      } else if (state.phase === "error") {
-        setEmbedPhase("error");
-        setEmbedMessage(state.message || "Couldn't load recap.");
-      } else if (state.phase === "ready") {
-        setEmbedPhase("ready");
-        setEmbedMessage("");
-      }
-    });
-  }, []);
 
   const measure = () => {
     const el = surfaceRef.current;
@@ -1316,40 +1301,20 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
     };
   }, [showNativeEmbed]);
 
+  function requestRecap(reload = false) {
+    return runRecapRequest(requestRef, signature,
+      () => reload ? window.mayhem.yearInReload() : window.mayhem.yearInLoad({ year: yearSel }),
+      (phase, message) => {
+        setEmbedPhase(phase);
+        setEmbedMessage(message);
+      },
+    );
+  }
+
   useEffect(() => {
-    const signature = recapsLoadSignature(settings, yearSel);
-    if (!shouldTriggerRecapsLoad({ signature, editing, embedReady })) return undefined;
-    if (signature === lastLoadSigRef.current) return undefined;
-
-    let cancelled = false;
-    lastLoadSigRef.current = signature;
-    setEmbedPhase("loading");
-    setEmbedMessage("");
-
-    window.mayhem
-      ?.yearInLoad({ year: yearSel })
-      .then((result) => {
-        if (cancelled) return;
-        if (result && !result.ok) {
-          setEmbedPhase("error");
-          setEmbedMessage(result.message || "Couldn't load recap.");
-          lastLoadSigRef.current = "";
-        } else {
-          setEmbedPhase("ready");
-          setEmbedMessage("");
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setEmbedPhase("error");
-        setEmbedMessage("Couldn't load recap.");
-        lastLoadSigRef.current = "";
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [settings, yearSel, editing, embedReady]);
+    if (!shouldTriggerRecapsLoad({ signature, editing, embedReady })) return;
+    if (requestRef.current?.signature !== signature) requestRecap();
+  }, [signature, yearSel, editing, embedReady]);
 
   async function saveAccount() {
     const parsed = parseRiotIdInput(riotInput);
@@ -1368,14 +1333,12 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
     });
     setSessionConfirmed(true);
     setEditing(false);
-    lastLoadSigRef.current = "";
   }
 
   async function chooseYear(nextYear) {
     if (nextYear === yearSel) return;
     setYearSel(nextYear);
     setFormStatus("");
-    lastLoadSigRef.current = "";
     await persist({ yearInLolYear: nextYear });
   }
 
@@ -1386,33 +1349,6 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
     setRegion(draft.region);
     setFormStatus("");
     setEditing(false);
-  }
-
-  async function applyLoadResult(result) {
-    if (result && !result.ok) {
-      setEmbedPhase("error");
-      setEmbedMessage(result.message || "Couldn't load recap.");
-      lastLoadSigRef.current = "";
-      return;
-    }
-    setEmbedPhase("ready");
-    setEmbedMessage("");
-    lastLoadSigRef.current = recapsLoadSignature(settings, yearSel);
-  }
-
-  async function retryLoad() {
-    if (!embedReady || !window.mayhem) return;
-    lastLoadSigRef.current = "";
-    setEmbedPhase("loading");
-    setEmbedMessage("");
-    await applyLoadResult(await window.mayhem.yearInLoad({ year: yearSel }));
-  }
-
-  async function reloadRecap() {
-    if (!embedReady || !window.mayhem) return;
-    setEmbedPhase("loading");
-    setEmbedMessage("");
-    await applyLoadResult(await window.mayhem.yearInReload());
   }
 
   const setupHint =
@@ -1436,7 +1372,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
               title="Reload recap"
               aria-label="Reload recap"
               disabled={!embedReady || embedPhase === "loading"}
-              onClick={() => reloadRecap()}
+              onClick={() => requestRecap(embedPhase === "ready")}
             >
               <RotateCw size={16} />
             </button>
@@ -1554,7 +1490,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
           <div className="waiting recaps-overlay recaps-error" role="alert">
             <p>{embedMessage || "Couldn't load recap."}</p>
             <div className="recaps-error-actions">
-              <button type="button" className="btn-gold" onClick={retryLoad}>
+              <button type="button" className="btn-gold" onClick={() => requestRecap()}>
                 Retry
               </button>
               <button type="button" className="btn-ghost recaps-open-ext" onClick={() => window.mayhem?.yearInOpenExternal()}>

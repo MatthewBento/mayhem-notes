@@ -77,7 +77,24 @@ function recapsCancelEditDraft({ account, settings } = {}) {
   return draftFromSources({ account, settings, roster: null });
 }
 
+// Only the latest request can reveal native content or offer Retry.
+async function runRecapRequest(ref, signature, start, update) {
+  const request = { signature };
+  ref.current = request;
+  update("loading", "");
+  let result;
+  try {
+    result = await start();
+  } catch {
+    result = null;
+  }
+  if (ref.current !== request) return;
+  if (result?.ok) update("ready", "");
+  else update("error", result?.message || "Couldn't load recap.");
+}
+
 module.exports = {
+  runRecapRequest,
   savedYearInAccount,
   hasSavedYearInAccount,
   recapsEmbedReady,

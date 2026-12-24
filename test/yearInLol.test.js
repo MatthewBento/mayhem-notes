@@ -74,6 +74,7 @@ test("allows YearIn.LoL hosts for embedded navigation", () => {
 });
 
 const {
+  runRecapRequest,
   draftFromSources,
   recapsCancelEditDraft,
   recapsEmbedReady,
@@ -195,6 +196,7 @@ test("waits for successful main-frame load before reporting ready", async () => 
   const wait = waitForMainFrameLoad(wc, "https://yearin.lol/profile/na/Demo-NA1", (state) =>
     states.push(state),
   );
+  wc.emit("did-navigate", {}, "https://yearin.lol/profile/na/Demo-NA1", 200, "OK");
   wc.emit("did-finish-load");
   const result = await wait;
   assert.equal(result.ok, true);
@@ -245,11 +247,7 @@ test("ignores ERR_ABORTED from a superseded recap load during rapid switches", a
   });
 
   wc.emit("did-fail-load", {}, ERR_ABORTED, "ERR_ABORTED", urlA, true);
-  wc.emit("did-get-response-details", {
-    isMainFrame: true,
-    httpResponseCode: 200,
-    url: urlB,
-  });
+  wc.emit("did-navigate", {}, urlB, 200, "OK");
   wc.emit("did-finish-load");
 
   const staleResult = await stale.promise;
@@ -267,7 +265,7 @@ test("main-frame HTTP 503 before did-finish-load settles as failure", async () =
   const { promise } = beginMainFrameLoad(wc, url, {
     emitState: (state) => states.push(state),
   });
-  wc.emit("did-get-response-details", { isMainFrame: true, httpResponseCode: 503, url });
+  wc.emit("did-navigate", {}, url, 503, "Service Unavailable");
   wc.emit("did-finish-load");
   const result = await promise;
   assert.equal(result.ok, false);
@@ -317,4 +315,85 @@ test("embedded recap view does not disable page scrolling via overflow hidden", 
   const source = fs.readFileSync(viewPath, "utf8");
   assert.doesNotMatch(source, /overflow:\s*hidden/i);
   assert.doesNotMatch(source, /scrollbar.*none/i);
+});
+test("missing or invalid HTTP status never reveals the recap", async () => {
+  for (const code of [undefined, -1, 0, 404]) {
+    const wc = mockWebContents();
+    const wait = beginMainFrameLoad(wc, "recap");
+    if (code !== undefined) wc.emit("did-navigate", {}, "recap", code);
+    wc.emit("did-finish-load");
+    assert.equal((await wait.promise).ok, false);
+  }
+});
+
+test("failed navigation cleans up before a successful retry", async () => {
+  const wc = mockWebContents();
+  const states = [];
+  const options = { emitState: ({ phase }) => states.push(phase) };
+  const first = beginMainFrameLoad(wc, "recap", options);
+  first.fail(new Error("offline"));
+  assert.match((await first.promise).message, /offline/);
+  const retry = beginMainFrameLoad(wc, "recap", options);
+  wc.emit("did-navigate", {}, "recap", 200);
+  wc.emit("did-finish-load");
+  assert.equal((await retry.promise).ok, true);
+  assert.deepEqual(states, ["error", "ready"]);
+});
+
+test("timeout settles once even if navigation hangs", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const wc = mockWebContents();
+  const states = [];
+  const wait = beginMainFrameLoad(wc, "recap", { emitState: s => states.push(s.phase) });
+  t.mock.timers.tick(45000);
+  assert.equal((await wait.promise).timedOut, true);
+  wc.emit("did-finish-load");
+  assert.deepEqual(states, ["error"]);
+});
+
+test("Retry handles rejected IPC and ignores stale completions", async () => {
+  const ref = {};
+  const phases = [];
+  const update = phase => phases.push(phase);
+  let resolve;
+  const stale = runRecapRequest(ref, "old", () => new Promise(r => { resolve = r; }), update);
+  await runRecapRequest(ref, "new", () => Promise.reject(new Error("IPC")), update);
+  resolve({ ok: true });
+  await stale;
+  await runRecapRequest(ref, "new", async () => ({ ok: true }), update);
+  assert.deepEqual(phases, ["loading", "loading", "error", "loading", "ready"]);
+});
+
+test("a late HTTP response cannot finish a different account's recap", async () => {
+  const { EventEmitter } = require("node:events");
+  const path = require.resolve("electron");
+  const old = require.cache[path];
+  const views = [];
+  class FakeView {
+    constructor() {
+      this.webContents = Object.assign(new EventEmitter(), {
+        setUserAgent() {}, setWindowOpenHandler() {}, isDestroyed: () => false,
+        close() {}, loadURL: async () => {}, insertCSS: async () => {},
+      });
+      views.push(this.webContents);
+    }
+    setBounds() {}
+  }
+  require.cache[path] = { exports: { WebContentsView: FakeView } };
+  const file = require.resolve("../src/main/yearInLolView");
+  try {
+    const controller = require(file).createYearInLolView(() => null);
+    const a = controller.loadRecap({ gameName: "First", tagLine: "NA1" });
+    const b = controller.loadRecap({ gameName: "Second", tagLine: "NA1" });
+    assert.equal((await a).cancelled, true);
+    views[0].emit("did-navigate", {}, "first", 200);
+    views[0].emit("did-finish-load");
+    views[1].emit("did-navigate", {}, "second", 503);
+    assert.equal((await b).httpStatus, 503);
+    controller.destroy();
+  } finally {
+    delete require.cache[file];
+    if (old) require.cache[path] = old;
+    else delete require.cache[path];
+  }
 });
