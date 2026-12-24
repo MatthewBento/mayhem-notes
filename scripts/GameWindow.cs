@@ -116,6 +116,22 @@ class GameWindow {
                 Console.WriteLine("{0} {1} {2} {3}",origin.X,origin.Y,bounds.Width,bounds.Height);
             return;
         }
+        if (args.Length == 1 && args[0] == "focuswatch") {
+            for (;;) {
+                var emitted = false;
+                foreach (var game in Process.GetProcessesByName("League of Legends")) {
+                    var w = game.MainWindowHandle;
+                    var p = new Point();
+                    Rect r;
+                    if (w == IntPtr.Zero || !GetClientRect(w, out r) || !ClientToScreen(w, ref p)) continue;
+                    Console.WriteLine("{0} {1} {2} {3} {4}", p.X, p.Y, r.Width, r.Height,
+                        !IsIconic(w) && w == GetForegroundWindow() ? 1 : 0);
+                    emitted = true;
+                    break;
+                }
+                System.Threading.Thread.Sleep(200);
+            }
+        }
         foreach (var game in Process.GetProcessesByName("League of Legends")) {
             var w = game.MainWindowHandle;
             var p = new Point();

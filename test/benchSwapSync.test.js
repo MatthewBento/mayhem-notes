@@ -14,6 +14,16 @@ const { activeChampionNumericId } = require("../src/shared/gameMode");
 
 const root = path.join(__dirname, "..");
 
+async function waitForBuild(match, championId, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const build = match.currentBuild();
+    if (build && build.championId === championId) return build;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
+  return match.currentBuild();
+}
+
 function velkozPage() {
   const html = fs.readFileSync(path.join(root, "fixtures/arammayhem/velkoz-page.html"), "utf8");
   const { parseBuildPage } = require("../src/shared/buildPage");
@@ -104,20 +114,20 @@ test("champ select timeouts keep the confirmed bench swap and retry instead of r
     loadChampSelectStats: async () => ({ bySlug: {}, byNumeric: {}, byName: {}, rows: [] }),
   });
 
-  const first = await match.poll();
-  assert.equal(first.championBuild.championId, "Velkoz");
+  await match.poll();
+  assert.equal((await waitForBuild(match, "Velkoz")).championId, "Velkoz");
 
   championId = 161;
   pickIntent = 17;
   const swapped = await match.poll();
   assert.equal(swapped.roster.blue[0].championName, "Teemo");
-  assert.equal(swapped.championBuild.championId, "Teemo");
+  assert.equal((await waitForBuild(match, "Teemo")).championId, "Teemo");
 
   championId = 161;
   pickIntent = 161;
   timedOutReads = 2;
   const afterTimeout = await match.poll();
-  assert.equal(afterTimeout.championBuild.championId, "Teemo");
+  assert.equal((await waitForBuild(match, "Teemo")).championId, "Teemo");
   assert.equal(afterTimeout.champSelect.championNumericId, 17);
 });
 
@@ -202,7 +212,7 @@ test("loading-screen transition rechecks the confirmed champion for builds and s
 
   phase = "GameStart";
   const loading = await match.poll();
-  assert.equal(loading.championBuild && loading.championBuild.championId, "Teemo");
+  assert.equal((await waitForBuild(match, "Teemo")).championId, "Teemo");
   assert.equal(loading.live.championName, "Teemo");
 });
 

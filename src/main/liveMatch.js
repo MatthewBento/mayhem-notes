@@ -447,14 +447,20 @@ function createLiveMatch(options = {}) {
     }
   }
 
+  function logTiming(label, ms) {
+    if (typeof options.logTiming === "function" && Number.isFinite(ms)) options.logTiming(label, ms);
+  }
+
   function refreshBuildInBackground(live, snapshot, mode, auth, settings) {
     const key = matchKey;
     const snapshotChampionId = Number(snapshot && snapshot.championNumericId) || 0;
+    const buildStarted = Date.now();
     Promise.resolve()
       .then(async () => {
         if (options.userDataDir) await champLookups();
         if (key !== matchKey) return;
         await resolveChampionBuild(live, snapshot, mode);
+        logTiming("buildArrivedMs", Date.now() - buildStarted);
         if (key !== matchKey) return;
         const activeChampionId =
           confirmedLocalChampionId ||
@@ -799,14 +805,18 @@ function createLiveMatch(options = {}) {
     return lastBuildSnapshot;
   }
 
-  async function resolveChampionBuild(live, snapshot, mode) {
+  function buildMatchesActiveSnapshot(snapshot) {
     const snapshotChampionId = Number(snapshot && snapshot.championNumericId) || 0;
     const activeChampionId =
       confirmedLocalChampionId ||
       Number(champSelect && champSelect.championNumericId) ||
       lastChampSelectId ||
       0;
-    if (snapshotChampionId && activeChampionId && snapshotChampionId !== activeChampionId) {
+    return !(snapshotChampionId && activeChampionId && snapshotChampionId !== activeChampionId);
+  }
+
+  async function resolveChampionBuild(live, snapshot, mode) {
+    if (!buildMatchesActiveSnapshot(snapshot)) {
       return championBuild;
     }
     lastBuildLive = live;
@@ -839,6 +849,7 @@ function createLiveMatch(options = {}) {
       return null;
     }
     if (mode.buildMode === "mayhem") {
+      if (!buildMatchesActiveSnapshot(snapshot)) return championBuild;
       championBuild = mayhemBuildFor(championId, championName);
       if (championBuild) championBuild.numericId = numericId || require("../../bundled/shop.json").championIds[championId];
       return championBuild;
@@ -860,6 +871,7 @@ function createLiveMatch(options = {}) {
     const items = loaded && loaded.items
       ? { ...loaded.items, starter: uniqueStarterItems(loaded.items.starter || []) }
       : loaded && loaded.items;
+    if (!buildMatchesActiveSnapshot(snapshot)) return championBuild;
     championBuild = applySelection({
       ...loaded,
       items,
@@ -972,6 +984,7 @@ function createLiveMatch(options = {}) {
   }
 
   async function poll() {
+    const pollStarted = Date.now();
     let auth = null;
     let session = null;
     let selectSession = lastSelectSession;
@@ -983,21 +996,43 @@ function createLiveMatch(options = {}) {
     }
     clientConnected = Boolean(auth);
     if (auth) {
-      try {
-        const locale = await withTimeout(Promise.resolve().then(() => getRegion(auth)), 1800, "Region lookup timed out");
-        const nextRegion = regionFromLocale(locale);
+      const regionStarted = Date.now();
+      const gameflowStarted = Date.now();
+      const champStarted = Date.now();
+      const [regionSettled, gameflowSettled, champSettled] = await Promise.allSettled([
+        withTimeout(Promise.resolve().then(() => getRegion(auth)), 1800, "Region lookup timed out"),
+        withTimeout(Promise.resolve().then(() => getGameflow(auth)), 1800, "Gameflow timed out"),
+        readChampSelectSession(auth),
+      ]);
+      if (regionSettled.status === "fulfilled") {
+        logTiming("regionMs", Date.now() - regionStarted);
+        const nextRegion = regionFromLocale(regionSettled.value);
         if (nextRegion) region = nextRegion;
-      } catch (_error) {
+      } else {
+        logTiming("regionMs", Date.now() - regionStarted);
         /* keep the last known region */
       }
-      try {
-        session = await withTimeout(Promise.resolve().then(() => getGameflow(auth)), 1800, "Gameflow timed out");
+      if (gameflowSettled.status === "fulfilled") {
+        logTiming("gameflowMs", Date.now() - gameflowStarted);
+        session = gameflowSettled.value;
         gameflowFresh = true;
-      } catch (_error) {
+      } else {
+        logTiming("gameflowMs", Date.now() - gameflowStarted);
         session = null;
         gameflowFresh = false;
       }
-      selectSession = applyChampSelectResult(await readChampSelectSession(auth));
+      if (champSettled.status === "fulfilled") {
+        logTiming("champSelectMs", Date.now() - champStarted);
+        selectSession = applyChampSelectResult(champSettled.value);
+      } else {
+        logTiming("champSelectMs", Date.now() - champStarted);
+        selectSession = applyChampSelectResult({
+          session: null,
+          fetchId: champSelectFetchSeq,
+          timedOut: true,
+          stale: false,
+        });
+      }
     } else {
       session = null;
       selectSession = null;
@@ -1079,6 +1114,8 @@ function createLiveMatch(options = {}) {
       lastRoster = roster;
       startEnrich(auth, roster);
       refreshBuildInBackground(live, champSelect, modeInfo, auth, settings);
+      logTiming("pollMs", Date.now() - pollStarted);
+      logTiming("championPublishedMs", Date.now() - pollStarted);
       return currentSnapshot();
     }
 
@@ -1119,25 +1156,9 @@ function createLiveMatch(options = {}) {
         }),
       );
       startEnrich(auth, lastRoster);
-      const buildMismatch =
-        !championBuild ||
-        (mapped &&
-          mapped.championId &&
-          championBuild.championId &&
-          String(championBuild.championId).toLowerCase() !== String(mapped.championId).toLowerCase());
-      if (modeInfo.buildMode === "mayhem" && (championChanged || buildMismatch)) {
-        try {
-          await resolveChampionBuild(lastLive, champSelect, modeInfo);
-        } catch (_error) {
-          if (!championBuild) championBuild = { ok: false, message: "Couldn't load a build from OP.GG" };
-        }
-        Promise.resolve()
-          .then(() => maybeAutoApply(auth, champSelect, settings))
-          .then(() => notifyLobby())
-          .catch(() => {});
-      } else {
-        refreshBuildInBackground(live, champSelect, modeInfo, auth, settings);
-      }
+      refreshBuildInBackground(live, champSelect, modeInfo, auth, settings);
+      logTiming("pollMs", Date.now() - pollStarted);
+      logTiming("championPublishedMs", Date.now() - pollStarted);
       return currentSnapshot();
     }
 
@@ -1177,35 +1198,13 @@ function createLiveMatch(options = {}) {
         selectedSkillId = "";
         lastAutoKey = "";
       }
-      const buildMismatchLoading = Boolean(
-        loadingChampionId &&
-          mappedLoading &&
-          mappedLoading.championId &&
-          (!championBuild ||
-            !championBuild.championId ||
-            String(championBuild.championId).toLowerCase() !== String(mappedLoading.championId).toLowerCase()),
-      );
-      if (
-        modeInfo.buildMode === "mayhem" &&
-        loadingChampionId &&
-        (loadingChampionChanged || buildMismatchLoading)
-      ) {
-        const snapshot =
-          champSelect ||
-          (lastSelectSession && champSelectSnapshot(lastSelectSession)) ||
-          { championNumericId: loadingChampionId };
-        try {
-          await resolveChampionBuild(lastLive, snapshot, modeInfo);
-        } catch (_error) {
-          if (!championBuild) championBuild = { ok: false, message: "Couldn't load a build from OP.GG" };
-        }
-        Promise.resolve()
-          .then(() => maybeAutoApply(auth, snapshot, settings))
-          .then(() => notifyLobby())
-          .catch(() => {});
-      } else {
-        refreshBuildInBackground(live, champSelect, modeInfo, auth, settings);
-      }
+      const loadingSnapshot =
+        champSelect ||
+        (lastSelectSession && champSelectSnapshot(lastSelectSession)) ||
+        (loadingChampionId ? { championNumericId: loadingChampionId } : null);
+      refreshBuildInBackground(live, loadingSnapshot, modeInfo, auth, settings);
+      logTiming("pollMs", Date.now() - pollStarted);
+      logTiming("championPublishedMs", Date.now() - pollStarted);
       return currentSnapshot();
     }
 
@@ -1219,6 +1218,7 @@ function createLiveMatch(options = {}) {
     confirmedLocalChampionId = 0;
     lastLive = live;
     lastRoster = emptyRoster({ region, patch: options.patch || "26.24" });
+    logTiming("pollMs", Date.now() - pollStarted);
     return currentSnapshot();
   }
 
