@@ -34,8 +34,11 @@ test("swaps preserve third-party sets and changing a build triggers a fresh sync
   await save(222, "Jinx", 3094);
   assert.equal(c.writes, 3);
   assert.equal(c.sets[0].title, "Blitz: Hybrid Teemo");
-  assert.deepEqual(c.sets[2].associatedChampions, [222]);
-  assert.equal(c.sets[2].blocks[0].items[0].id, "3094");
+  const jinxSet = c.sets.find((set) => set && set.uid === "mayhem-notes-222-standard");
+  assert.ok(jinxSet);
+  assert.deepEqual(jinxSet.associatedChampions, [222]);
+  assert.equal(jinxSet.blocks[0].items[0].id, "3094");
+  assert.equal(c.sets.filter((set) => String(set?.uid || "").startsWith("mayhem-notes-")).length, 1);
 });
 
 test("a successful PUT with no stored changes is reported as unconfirmed", async () => {

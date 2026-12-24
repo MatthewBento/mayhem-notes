@@ -71,7 +71,9 @@ function createLiveMatch(options = {}) {
   let matchKey = "";
   let region = "";
   let catalog = options.catalog || { champions: [] };
-  const syncShop = require("./shopSync").createShopSync();
+  const syncShop = (options.createShopSync || require("./shopSync").createShopSync)({
+    log: typeof options.log === "function" ? options.log : () => {},
+  });
   let lastAutoKey = "";
   let championBuild = null;
   let selectedBuildSlug = "";
@@ -121,11 +123,27 @@ function createLiveMatch(options = {}) {
     return "";
   }
 
+  function champIdFromMatchKey(key) {
+    const text = String(key || "");
+    if (!text.startsWith("select-")) return 0;
+    const champId = Number(text.slice(text.lastIndexOf("-") + 1));
+    return Number.isFinite(champId) && champId > 0 ? champId : 0;
+  }
+
+  function sameChampionSelectToLive(previousKey, nextKey) {
+    if (!previousKey || !nextKey.startsWith("live-")) return false;
+    const selectChampId = champIdFromMatchKey(previousKey);
+    if (!selectChampId) return false;
+    const activeChampId = confirmedLocalChampionId || lastChampSelectId || selectChampId;
+    return activeChampId === selectChampId;
+  }
+
   function resetMatch(nextKey) {
     if (nextKey === matchKey) return;
     const previous = matchKey;
+    const preserveShopSync = sameChampionSelectToLive(previous, nextKey);
     matchKey = nextKey;
-    syncShop(null, null);
+    if (!preserveShopSync) syncShop(null, null);
     championBuild = null;
     lastAutoKey = "";
     selectedBuildSlug = "";

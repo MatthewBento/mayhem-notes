@@ -40,7 +40,9 @@ function itemSetFromChoice(choice, champId, map, mode) {
   return set;
 }
 
-function createShopSync() {
+function createShopSync(options = {}) {
+  const log =
+    typeof options.log === "function" ? options.log : () => {};
   let lastKey = "";
   let status = "";
   let retryAt = 0;
@@ -81,18 +83,27 @@ function createShopSync() {
       // A superseded PUT can still reach League. Invalidate the previous
       // success before writing so switching back restores that build.
       lastKey = "";
+      const championLabel = build.championName || build.championId || champId;
       try {
-        const result = await addItemSet(request, { userDataDir, itemSets });
+        const result = await addItemSet(request, { userDataDir, itemSets, replaceMayhem: true });
         if (generation !== syncSeq) return;
         if (!result.ok) throw new Error(result.message);
         lastKey = key;
         retryAt = Infinity;
-        status = "Saved for " + (build.championName || build.championId) + " · Shop → Item Sets → MN:";
+        status = "Saved for " + championLabel + " · Shop → Item Sets → MN:";
+        log(
+          `Shop sync wrote ${result.setCount ?? itemSets.length} item set(s) for ${championLabel} ` +
+            `(${result.payloadBytes ?? "?"} bytes payload)`,
+        );
       } catch (error) {
         if (generation !== syncSeq) return;
         lastKey = key;
         retryAt = Date.now() + 15000;
-        status = "Item sets unconfirmed · Retrying in 15s. " + error.message;
+        const message = (error && error.message) || String(error);
+        status = "Item sets unconfirmed · Retrying in 15s. " + message;
+        log(
+          `Shop sync failed for ${championLabel} (${itemSets.length} set(s)): ${message}`,
+        );
       }
     });
     return job.then(() => pendingSync).then(() => status);
