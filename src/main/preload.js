@@ -44,6 +44,11 @@ contextBridge.exposeInMainWorld("mayhem", {
   yearInLoad: (payload) => ipcRenderer.invoke("yearin-load", payload),
   yearInReload: () => ipcRenderer.invoke("yearin-reload"),
   yearInOpenExternal: () => ipcRenderer.invoke("yearin-open-external"),
+  onYearInLoadState: (callback) => {
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on("yearin-load-state", listener);
+    return () => ipcRenderer.removeListener("yearin-load-state", listener);
+  },
   onYearInMeasure: (callback) => {
     const listener = () => callback();
     ipcRenderer.on("yearin-measure", listener);

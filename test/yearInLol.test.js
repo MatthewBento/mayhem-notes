@@ -72,3 +72,155 @@ test("allows YearIn.LoL hosts for embedded navigation", () => {
   assert.equal(isYearInLolUrl("https://cdn.yearin.lol/yil-2026/y/abc"), true);
   assert.equal(isYearInLolUrl("https://evil.example/"), false);
 });
+
+const {
+  draftFromSources,
+  recapsCancelEditDraft,
+  recapsEmbedReady,
+  recapsLoadSignature,
+  shouldShowRecapsSetup,
+  shouldSyncRecapsDraft,
+  shouldTriggerRecapsLoad,
+} = require("../src/shared/yearInRecapsUi");
+const { waitForMainFrameLoad, loadFailureMessage } = require("../src/shared/yearInLolLoad");
+const fs = require("fs");
+const path = require("path");
+
+test("recaps setup stays until account is saved or session confirmed", () => {
+  const settingsEmpty = { yearInLol: { gameName: "", tagLine: "", region: "" } };
+  const settingsSaved = { yearInLol: { gameName: "Demo", tagLine: "NA1", region: "na" } };
+  const rosterAccount = { gameName: "Live", tagLine: "NA1", region: "na", riotId: "Live#NA1" };
+
+  assert.equal(
+    shouldShowRecapsSetup({ settings: settingsEmpty, sessionConfirmed: false, editing: false }),
+    true,
+  );
+  assert.equal(
+    recapsEmbedReady({ settings: settingsEmpty, sessionConfirmed: false, editing: false }),
+    false,
+  );
+  assert.equal(
+    shouldShowRecapsSetup({ settings: settingsEmpty, sessionConfirmed: true, editing: false }),
+    false,
+  );
+  assert.equal(
+    shouldShowRecapsSetup({ settings: settingsSaved, sessionConfirmed: false, editing: false }),
+    false,
+  );
+  assert.equal(
+    shouldShowRecapsSetup({ settings: settingsSaved, sessionConfirmed: false, editing: true }),
+    true,
+  );
+
+  const partialParseWouldHide = parseRiotIdInput("Demo#NA1");
+  assert.ok(partialParseWouldHide);
+  assert.equal(
+    shouldShowRecapsSetup({ settings: settingsEmpty, sessionConfirmed: false, editing: false }),
+    true,
+  );
+
+  assert.deepEqual(draftFromSources({ account: rosterAccount, settings: settingsEmpty, roster: { region: "na" } }), {
+    riotInput: "Live#NA1",
+    region: "na",
+  });
+});
+
+test("deduplicates recap loads by saved account signature and year", () => {
+  const settings = { yearInLol: { gameName: "A", tagLine: "B", region: "na" } };
+  const sig2025 = recapsLoadSignature(settings, 2025);
+  const sig2026 = recapsLoadSignature(settings, 2026);
+  assert.notEqual(sig2025, sig2026);
+  assert.equal(shouldTriggerRecapsLoad({ signature: sig2025, editing: false, embedReady: true }), true);
+  assert.equal(shouldTriggerRecapsLoad({ signature: sig2025, editing: true, embedReady: true }), false);
+  assert.equal(shouldTriggerRecapsLoad({ signature: "", editing: false, embedReady: true }), false);
+});
+
+test("preserves in-progress recap drafts when external state updates", () => {
+  assert.equal(shouldSyncRecapsDraft({ editing: true, draftDirty: false }), false);
+  assert.equal(shouldSyncRecapsDraft({ editing: false, draftDirty: true }), false);
+  assert.equal(shouldSyncRecapsDraft({ editing: false, draftDirty: false }), true);
+});
+
+test("cancel edit restores saved account draft without implying a reload", () => {
+  const settings = { yearInLol: { gameName: "Saved", tagLine: "NA1", region: "euw" } };
+  const draft = recapsCancelEditDraft({ account: null, settings });
+  assert.equal(draft.riotInput, "Saved#NA1");
+  assert.equal(draft.region, "euw");
+});
+
+function mockWebContents() {
+  const listeners = new Map();
+  return {
+    isDestroyed: () => false,
+    on(event, handler) {
+      const list = listeners.get(event) || [];
+      list.push(handler);
+      listeners.set(event, list);
+    },
+    removeListener(event, handler) {
+      const list = listeners.get(event) || [];
+      listeners.set(
+        event,
+        list.filter((fn) => fn !== handler),
+      );
+    },
+    emit(event, ...args) {
+      for (const handler of listeners.get(event) || []) handler(...args);
+    },
+  };
+}
+
+test("surfaces main-frame navigation failures instead of immediate success", async () => {
+  const wc = mockWebContents();
+  const states = [];
+  const wait = waitForMainFrameLoad(wc, "https://yearin.lol/profile/na/Demo-NA1", (state) =>
+    states.push(state),
+  );
+  wc.emit("did-fail-load", {}, -106, "ERR_INTERNET_DISCONNECTED", "https://yearin.lol/profile/na/Demo-NA1", true);
+  const result = await wait;
+  assert.equal(result.ok, false);
+  assert.match(result.message, /Couldn't load recap/);
+  assert.equal(states.at(-1).phase, "error");
+});
+
+test("waits for successful main-frame load before reporting ready", async () => {
+  const wc = mockWebContents();
+  const states = [];
+  const wait = waitForMainFrameLoad(wc, "https://yearin.lol/profile/na/Demo-NA1", (state) =>
+    states.push(state),
+  );
+  wc.emit("did-finish-load");
+  const result = await wait;
+  assert.equal(result.ok, true);
+  assert.equal(states.at(-1).phase, "ready");
+});
+
+test("load failure messages include a useful description", () => {
+  assert.match(loadFailureMessage(-106, "ERR_FAILED"), /ERR_FAILED/);
+  assert.match(loadFailureMessage(0, ""), /Couldn't load recap/);
+});
+
+test("App.jsx keeps recap draft state off parseRiotIdInput for embed readiness", () => {
+  const appPath = path.join(__dirname, "..", "src/renderer/desktop-app/App.jsx");
+  const source = fs.readFileSync(appPath, "utf8");
+  const recapsBlock = source.slice(source.indexOf("function RecapsView"), source.indexOf("function SettingsView"));
+  assert.match(recapsBlock, /recapsEmbedReady/);
+  assert.match(recapsBlock, /shouldShowRecapsSetup/);
+  assert.match(recapsBlock, /const embedReady = recapsEmbedReady\(/);
+  assert.match(recapsBlock, /const showSetup = shouldShowRecapsSetup\(/);
+
+  const saveAccountBlock = recapsBlock.match(/async function saveAccount\(\) \{[\s\S]*?\n  \}/);
+  assert.ok(saveAccountBlock);
+  assert.doesNotMatch(saveAccountBlock[0], /yearInLoad/);
+
+  const chooseYearBlock = recapsBlock.match(/async function chooseYear\(nextYear\) \{[\s\S]*?\n  \}/);
+  assert.ok(chooseYearBlock);
+  assert.doesNotMatch(chooseYearBlock[0], /yearInLoad/);
+});
+
+test("embedded recap view does not disable page scrolling via overflow hidden", () => {
+  const viewPath = path.join(__dirname, "..", "src/main/yearInLolView.js");
+  const source = fs.readFileSync(viewPath, "utf8");
+  assert.doesNotMatch(source, /overflow:\s*hidden/i);
+  assert.doesNotMatch(source, /scrollbar.*none/i);
+});

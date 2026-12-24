@@ -2,16 +2,23 @@
 
 const { WebContentsView, shell } = require("electron");
 const { yearInLolRecapUrl, isYearInLolUrl } = require("../shared/yearInLol");
+const { waitForMainFrameLoad, loadFailureMessage } = require("../shared/yearInLolLoad");
 
 const PARTITION = "persist:yearinlol";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-function createYearInLolView(getHostWindow) {
+function createYearInLolView(getHostWindow, options = {}) {
+  const emitState =
+    typeof options.onLoadState === "function"
+      ? options.onLoadState
+      : () => {};
+
   let view = null;
   let attached = false;
   let visible = false;
   let lastBounds = { x: 0, y: 0, width: 0, height: 0 };
+  let loadGeneration = 0;
 
   function host() {
     const win = typeof getHostWindow === "function" ? getHostWindow() : null;
@@ -46,9 +53,7 @@ function createYearInLolView(getHostWindow) {
       }
     });
     wc.on("did-finish-load", () => {
-      wc.insertCSS(
-        "html,body{overflow:hidden!important;height:100%!important;margin:0}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}",
-      ).catch(() => {});
+      wc.insertCSS("html,body{margin:0;min-height:100%}").catch(() => {});
     });
     return view;
   }
@@ -104,16 +109,65 @@ function createYearInLolView(getHostWindow) {
     applyBounds();
   }
 
-  function loadRecap(account, year) {
+  async function loadRecap(account, year) {
     const url = yearInLolRecapUrl({ ...account, year });
-    if (!url) return { ok: false, message: "Add your Riot ID to load a recap." };
+    if (!url) {
+      const message = "Add your Riot ID to load a recap.";
+      emitState({ phase: "error", message });
+      return { ok: false, message };
+    }
+
+    const generation = ++loadGeneration;
     attach();
-    ensureView().webContents.loadURL(url).catch(() => {});
-    return { ok: true, url };
+    const wc = ensureView().webContents;
+    emitState({ phase: "loading", url });
+
+    const wait = waitForMainFrameLoad(wc, url, (state) => {
+      if (generation === loadGeneration) emitState(state);
+    });
+
+    try {
+      await wc.loadURL(url);
+    } catch (error) {
+      const message = loadFailureMessage(0, error && error.message);
+      if (generation === loadGeneration) emitState({ phase: "error", message, url });
+      return { ok: false, message, url };
+    }
+
+    const result = await wait;
+    if (generation !== loadGeneration) {
+      return { ok: false, message: "Load cancelled.", url, cancelled: true };
+    }
+    return result;
   }
 
-  function reload() {
-    if (view && !view.webContents.isDestroyed()) view.webContents.reload();
+  async function reload() {
+    if (!view || view.webContents.isDestroyed()) {
+      return { ok: false, message: "Nothing to reload yet." };
+    }
+    const wc = view.webContents;
+    const url = wc.getURL() || "";
+    if (!url) {
+      return { ok: false, message: "Nothing to reload yet." };
+    }
+
+    const generation = ++loadGeneration;
+    emitState({ phase: "loading", url });
+    const wait = waitForMainFrameLoad(wc, url, (state) => {
+      if (generation === loadGeneration) emitState(state);
+    });
+    try {
+      wc.reload();
+    } catch (error) {
+      const message = loadFailureMessage(0, error && error.message);
+      if (generation === loadGeneration) emitState({ phase: "error", message, url });
+      return { ok: false, message, url };
+    }
+    const result = await wait;
+    if (generation !== loadGeneration) {
+      return { ok: false, message: "Load cancelled.", url, cancelled: true };
+    }
+    return result;
   }
 
   function currentUrl() {
@@ -126,6 +180,7 @@ function createYearInLolView(getHostWindow) {
   }
 
   function destroy() {
+    loadGeneration += 1;
     detach();
     if (view && !view.webContents.isDestroyed()) {
       view.webContents.close();
