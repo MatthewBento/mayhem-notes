@@ -523,13 +523,13 @@ function PersonalChampionNote({ championNumericId, buildMode }) {
     <article className="panel personal-note-panel">
       <div className="kicker">Your note</div>
       <p className="champ-meta" style={{ marginTop: 6 }}>
-        One short reminder for this champion in this mode. Saved on this PC only.
+        This note is saved only on this PC for this champion and game mode.
       </p>
       <textarea
         className="personal-note-input"
         value={draft}
         maxLength={MAX_NOTE_LENGTH}
-        placeholder={loading ? "Loading…" : "Add a short note for this champion and mode…"}
+        placeholder={loading ? "Loading…" : "What do you want to remember?"}
         aria-label="Personal champion note"
         onChange={(event) => {
           const next = event.target.value;
@@ -564,11 +564,11 @@ function GuideView({
 
   if (!build || !build.ok) {
     if (!showPersonalNote) {
-      return <div className="waiting">{build?.message || "No verified build is listed for this champion yet."}</div>;
+      return <div className="waiting">{build?.message || "No verified build available for this champion."}</div>;
     }
     return (
       <div className="guide-layout">
-        <div className="waiting">{build?.message || "No verified build is listed for this champion yet."}</div>
+        <div className="waiting">{build?.message || "No verified build available for this champion."}</div>
         <aside className="guide-aside">{personalNote}</aside>
       </div>
     );
@@ -677,7 +677,7 @@ function GuideView({
                 </button>
               ))
             ) : (
-              <p className="champ-meta">No other researched Fun Builds for this champion.</p>
+              <p className="champ-meta">No other Fun Builds available for this champion.</p>
             )}
           </div>
           </article>
@@ -693,7 +693,7 @@ function SynergyPanel({ synergy, takenAugments }) {
   return (
     <article className="panel" style={{ marginTop: 16 }}>
       <div className="kicker">Augments this game</div>
-      <p className="champ-meta">Tap augments you take to see published pairings.</p>
+      <p className="champ-meta">Type an augment name and press Enter. Click an augment to remove it.</p>
       <div className="augment-row" style={{ marginTop: 10 }}>
         {taken.length ? taken.map((augment) => (
           <button
@@ -705,14 +705,14 @@ function SynergyPanel({ synergy, takenAugments }) {
             {augment.name}
           </button>
         )) : (
-          <span className="champ-meta">None marked yet.</span>
+          <span className="champ-meta">No augments added yet.</span>
         )}
       </div>
       <div className="taken-add">
         <input
           className="search"
-          placeholder="Add an augment you took"
-          aria-label="Add an augment you took"
+          placeholder="Add an augment you picked"
+          aria-label="Add an augment you picked"
           onKeyDown={(event) => {
             if (event.key === "Enter" && event.currentTarget.value.trim()) {
               window.mayhem.toggleTaken(event.currentTarget.value.trim());
@@ -730,7 +730,7 @@ function SynergyPanel({ synergy, takenAugments }) {
           ))}
         </div>
       ) : (
-        <p className="champ-meta" style={{ marginTop: 10 }}>{synergy?.emptyText || "Mark taken augments to see pairings."}</p>
+        <p className="champ-meta" style={{ marginTop: 10 }}>{synergy?.emptyText || "Add your picks to see augment pairings."}</p>
       )}
     </article>
   );
@@ -802,7 +802,7 @@ function HistoryView({ matches, coach }) {
             </article>
           ))
         ) : (
-          <div className="waiting history-empty">Finish a game and it will show up here.</div>
+          <div className="waiting history-empty">Your first completed game will appear here.</div>
         )}
       </div>
     </div>
@@ -969,7 +969,7 @@ function BenchStrip({ roster, mode, options }) {
     <div className="bench-strip" id="champ-select-bench">
       <header className="bench-strip-head">
         <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
-        <p className="champ-meta bench-strip-sub">Your pick and bench — win rates and tier grades</p>
+        <p className="champ-meta bench-strip-sub">Compare win rates and tiers for your pick and the bench.</p>
       </header>
       <div className="bench-row">
         {options.map((option) => {
@@ -1038,7 +1038,7 @@ function PlayersView({ roster }) {
         })}
       </div>
       <p className="champ-meta lobby-foot">
-        Ranks from the League client. Hidden names stay blank in Streamer Mode.
+        Ranks come from the League client. Streamer Mode hides player names.
       </p>
     </div>
   );
@@ -1235,7 +1235,7 @@ function BuildsView({
       <header className="fun-builds-head">
         <div>
           <h1>Fun Builds</h1>
-          <p className="champ-meta">Augment and item builds players share · Patch {patch}</p>
+          <p className="champ-meta">Community builds for augments and items · Patch {patch}</p>
         </div>
         <div className="fun-builds-toolbar">
           <div className="fun-builds-search">
@@ -1302,7 +1302,7 @@ function BuildsView({
           {detailBuilds.length ? detailBuilds.map((build) => (
             <BuildCard key={build.id} build={build} />
           )) : (
-            <p className="champ-meta fun-builds-empty">No researched Fun Builds for this selection.</p>
+            <p className="champ-meta fun-builds-empty">No Fun Builds match this selection.</p>
           )}
         </div>
       </div>
@@ -1657,7 +1657,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
       <section className="panel" style={{ marginTop: 16 }}>
         <div className="kicker">Year in LoL</div>
         <div className="champ-meta" style={{ marginBottom: 12 }}>
-          Riot ID used on the Year in LoL tab. Leave blank to pick it up from League when you are in a game.
+          Enter a Riot ID for your recap or leave it blank to use the ID from your current game.
         </div>
         <div className="recaps-fields settings-recaps">
           <input
@@ -1711,7 +1711,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
           <div>
             <div>Mayhem Notes {appVersion || update?.currentVersion || ""}</div>
             <div className="champ-meta">
-              {update?.message || "Checked when you open the app or tap below."}
+              {update?.message || "Mayhem Notes checks for updates when it starts. You can also check manually."}
             </div>
           </div>
           <button
@@ -1732,7 +1732,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
               <div className="champ-meta">
                 {update.kind === "portable"
                   ? "Download the new portable file and open it."
-                  : "Download and install the Setup update."}
+                  : "Download and run the installer."}
               </div>
             </div>
             <button
@@ -1751,7 +1751,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
       </section>
       <section className="panel" style={{ marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div className="kicker">League Client Writes</div>
+          <div className="kicker">Automatic imports</div>
           <span className="champ-meta" id="client-pill">
             {connected ? "League client connected" : "Waiting for League client"}
           </span>
@@ -1773,7 +1773,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         <div className="setting-row">
           <div>
             <div>Auto-import runes</div>
-            <div className="champ-meta">Write the published rune page in champ select.</div>
+            <div className="champ-meta">Apply the recommended rune page in champ select.</div>
           </div>
           <Switch
             on={next.autoImportRunes === true}
@@ -1784,7 +1784,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         <div className="setting-row">
           <div>
             <div>Auto-import summoner spells</div>
-            <div className="champ-meta">Set Flash and the second spell before lock-in.</div>
+            <div className="champ-meta">Set Flash and the recommended second spell before lock-in.</div>
           </div>
           <Switch
             on={next.autoImportSpells === true}
@@ -1795,7 +1795,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         <div className="setting-row">
           <div>
             <div>Auto-add item sets</div>
-            <div className="champ-meta">Add MN shop pages for the current build.</div>
+            <div className="champ-meta">Add the current build to the in-game shop.</div>
           </div>
           <Switch
             on={next.autoAddItemSets === true}
@@ -1807,13 +1807,13 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
       <section className="panel" style={{ marginTop: 12 }}>
         <div className="kicker">In-game overlay</div>
         <div className="setting-row">
-          <div>Lobby scouting<div className="champ-meta">Floating rank panel in champ select and loading. Ctrl+Shift+L toggles it.</div></div>
+          <div>Lobby scouting<div className="champ-meta">Show player ranks during champ select and loading. Press Ctrl+Shift+L to show or hide the panel.</div></div>
           <Switch label="Lobby scouting" on={next.showScoutPanel !== false} onToggle={()=>persist({showScoutPanel:next.showScoutPanel===false})}/>
         </div>
         <div className="setting-row">
           <div>
             <div>Skill level-up highlight</div>
-            <div className="champ-meta">Show the gold LEVEL UP badge on Q, W, E, or R.</div>
+            <div className="champ-meta">Highlight which ability to level up next.</div>
           </div>
           <Switch
             on={next.showSkillLevelUp !== false}
@@ -1823,11 +1823,11 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         </div>
       </section>
       <section className="panel" style={{ marginTop: 12 }}>
-        <div className="kicker">Data Management</div>
+        <div className="kicker">Item set cleanup</div>
         <div className="setting-row">
           <div>
             <div>Remove Mayhem Notes item sets</div>
-            <div className="champ-meta">Your own rune pages and item sets are never deleted.</div>
+            <div className="champ-meta">This keeps your personal item sets and rune pages.</div>
           </div>
           <button
             type="button"
@@ -1842,7 +1842,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
           </button>
         </div>
         <div className="setting-row">
-          <div>Blitz item sets<div className="champ-meta">Back up and remove Blitz sets. Keeps Blitzcrank builds.</div></div>
+          <div>Blitz item sets<div className="champ-meta">Back up and remove sets with “Blitz” as a separate word in the title.</div></div>
           <button className="btn-gold" onClick={async()=>setItemSetStatus((await window.mayhem.removeBlitzSets()).message)}>Remove Blitz sets</button>
         </div>
         {itemSetStatus ? <p className="champ-meta">{itemSetStatus}</p> : null}

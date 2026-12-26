@@ -145,7 +145,7 @@ test("addItemSet PUTs when stale Mayhem sets remain but incoming matches uid", a
   assert.equal(mayhem[0].uid, "mayhem-notes-17-standard");
 });
 
-test("ChampSelect to InGame for the same champion does not cancel in-flight shop sync", async () => {
+test("ChampSelect to InGame for the same champion does not cancel in-flight shop sync", { timeout: 5000 }, async () => {
   let phase = "ChampSelect";
   let shopCancels = 0;
   let releasePut;
@@ -160,7 +160,7 @@ test("ChampSelect to InGame for the same champion does not cancel in-flight shop
   const shopWrites = [];
   const injectedSync = createShopSync();
   const original = injectedSync;
-  const trackingSync = (request, build, champId, map, userDataDir) => {
+  const trackingSync = (_clientRequest, build, champId, map, userDataDir) => {
     if (!build) {
       shopCancels += 1;
       return original(null, null);
@@ -235,13 +235,12 @@ test("ChampSelect to InGame for the same champion does not cancel in-flight shop
       "rabadon's deathcap": { gameItemId: 3089 },
     }),
     getChampionPage: () => null,
-    userDataDir: "/tmp/mayhem-item-sets-test",
+
   });
 
   await match.poll();
-  await new Promise((resolve) => setTimeout(resolve, 80));
+  await putStartedPromise;
   const cancelsAfterSelect = shopCancels;
-  const inFlight = putStartedPromise;
   phase = "GameStart";
   await match.poll();
   assert.equal(
@@ -250,7 +249,6 @@ test("ChampSelect to InGame for the same champion does not cancel in-flight shop
     "resetMatch must not clear shop sync for same champion",
   );
   releasePut();
-  await inFlight;
   await new Promise((resolve) => setTimeout(resolve, 120));
   assert.ok(shopWrites.length >= 1, "shop PUT should complete after phase transition");
 });

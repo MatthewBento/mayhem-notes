@@ -43,13 +43,13 @@
         </div>
       </header>
       <div id="live-waiting" class="waiting" hidden>
-        Waiting for a League game — start a match or custom game and players will appear here
+        Start a match or custom game to see the players here.
       </div>
       <div id="shop-feedback" role="status" hidden></div>
       <div id="live-guide" class="live-guide" hidden></div>
       <div id="live-players" hidden>
         <div id="live-tables" class="teams"></div>
-        <p class="footnote" id="live-note">Ranks and recent match history come from your League client. Remakes under 5 minutes are left out of streaks and win rates. Streamer Mode and anonymous champ-select names stay unavailable, so those rows never show guessed stats. LoG is League of Graphs.</p>
+        <p class="footnote" id="live-note">Ranks and recent match history come from your League client. Remakes under 5 minutes are left out of streaks and win rates. Stats are unavailable for players hidden by Streamer Mode or anonymous champ select. LoG stands for League of Graphs.</p>
       </div>
     </section>
 
@@ -57,7 +57,7 @@
       <header class="topbar">
         <div>
           <h1>Fun Builds</h1>
-          <div class="top-meta">Augment and item builds players share · <span id="builds-patch" class="mono">Patch 26.24</span></div>
+          <div class="top-meta">Community builds for augments and items · <span id="builds-patch" class="mono">Patch 26.24</span></div>
         </div>
       </header>
       <div class="builds-toolbar">
@@ -165,33 +165,33 @@
       <header class="topbar">
         <div>
           <h1>Settings</h1>
-          <div class="top-meta">League client writes stay off until you turn them on</div>
+          <div class="top-meta">Automatic imports are off by default.</div>
         </div>
       </header>
       <div class="settings-stack">
         <section class="panel">
           <div class="panel-head">
-            <h2>League Client Writes</h2>
+            <h2>Automatic imports</h2>
             <div class="status-pill" id="client-pill"><span class="status-dot"></span>Waiting for League client</div>
           </div>
           <div class="setting-row">
             <div>
               <div class="setting-label">Auto-import runes</div>
-              <div class="setting-desc">Write the published rune page in champ select.</div>
+              <div class="setting-desc">Apply the recommended rune page in champ select.</div>
             </div>
             <button type="button" class="switch" id="auto-runes" role="switch" aria-checked="false"><span class="switch-knob"></span></button>
           </div>
           <div class="setting-row">
             <div>
               <div class="setting-label">Auto-import summoner spells</div>
-              <div class="setting-desc">Set Flash and the second spell before lock-in.</div>
+              <div class="setting-desc">Set Flash and the recommended second spell before lock-in.</div>
             </div>
             <button type="button" class="switch" id="auto-spells" role="switch" aria-checked="false"><span class="switch-knob"></span></button>
           </div>
           <div class="setting-row">
             <div>
               <div class="setting-label">Auto-add item sets</div>
-              <div class="setting-desc">Add Mayhem Notes shop pages for the current build.</div>
+              <div class="setting-desc">Add the current build to the in-game shop.</div>
             </div>
             <button type="button" class="switch" id="auto-items" role="switch" aria-checked="false"><span class="switch-knob"></span></button>
           </div>
@@ -203,26 +203,26 @@
           <div class="setting-row">
             <div>
               <div class="setting-label">Skill level-up highlight</div>
-              <div class="setting-desc">Show the gold LEVEL UP badge on Q, W, E, or R.</div>
+              <div class="setting-desc">Highlight which ability to level up next.</div>
             </div>
             <button type="button" class="switch on" id="skill-levelup" role="switch" aria-checked="true"><span class="switch-knob"></span></button>
           </div>
         </section>
         <section class="panel">
           <div class="panel-head">
-            <h2>Data Management</h2>
+            <h2>Item set cleanup</h2>
           </div>
           <div class="setting-row">
             <div>
               <div class="setting-label">Remove Mayhem Notes item sets</div>
-              <div class="setting-desc">Your own rune pages and item sets are never deleted.</div>
+              <div class="setting-desc">This keeps your personal item sets and rune pages.</div>
             </div>
             <button type="button" class="btn-danger" id="remove-item-sets">Remove item sets</button>
           </div>
           <div class="setting-row">
             <div>
               <div class="setting-label">Blitz item sets</div>
-              <div class="setting-desc">Back up and remove sets with the word Blitz in their title. Blitzcrank builds stay.</div>
+              <div class="setting-desc">Back up and remove sets with “Blitz” as a separate word in the title.</div>
             </div>
             <button type="button" class="btn-danger" id="remove-blitz-sets">Remove Blitz sets</button>
           </div>

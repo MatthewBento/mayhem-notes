@@ -155,10 +155,20 @@ test("desktop UI bundles Inter or Plus Jakarta Sans and uses custom switches", (
       fs.existsSync(path.join(root, "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2")),
   );
   assert.match(html, /role="switch"/);
-  assert.match(html, /League Client Writes/);
-  assert.match(html, /Data Management/);
   assert.match(html, /arammayhem\.com/);
   assert.doesNotMatch(html, /1 · /);
   assert.doesNotMatch(html, /2 · Skill Order/);
   assert.doesNotMatch(css, /Source: arammayhem/);
+});
+
+test("both desktop settings views explain automatic imports and cleanup scope", () => {
+  for (const file of ["desktop-app/App.jsx", "desktop.html"]) {
+    const view = fs.readFileSync(path.join(root, "src/renderer", file), "utf8");
+    assert.match(view, /Automatic imports/);
+    assert.match(view, /recommended rune page in champ select/);
+    assert.match(view, /before lock-in/);
+    assert.match(view, /Item set cleanup/);
+    assert.match(view, /personal item sets and rune pages/);
+    assert.match(view, /“Blitz” as a separate word/);
+  }
 });

@@ -38,7 +38,7 @@ function synergyCallouts(input = {}) {
     return {
       taken: [],
       callouts: [],
-      emptyText: "Mark the augments you already took to see published pairings.",
+      emptyText: "Add your picks to see augment pairings.",
     };
   }
   const catalogById = input.catalogById || {};
@@ -76,8 +76,8 @@ function synergyCallouts(input = {}) {
         offered,
         source: "arammayhem.com combo",
         text: offered
-          ? `${partnerName} is on this offer and is listed with ${withName}.`
-          : `${partnerName} is listed with ${withName} for ${championName || "this champion"}.`,
+          ? `${partnerName} is available now and pairs with ${withName}.`
+          : `${partnerName} pairs with ${withName} for ${championName || "this champion"}.`,
       });
     }
   }
@@ -105,8 +105,8 @@ function synergyCallouts(input = {}) {
         buildTitle: build.title || build.name || "",
         source: "Fun Build",
         text: offered
-          ? `${partner.name} is on this offer and shows up with ${withName} in ${build.title || "a Fun Build"}.`
-          : `${partner.name} shows up with ${withName} in ${build.title || "a Fun Build"}.`,
+          ? `${partner.name} is available now. ${build.title || "A Fun Build"} pairs it with ${withName}.`
+          : `${partner.name} pairs with ${withName} in ${build.title || "a Fun Build"}.`,
       });
     }
   }
@@ -126,7 +126,7 @@ function synergyCallouts(input = {}) {
       name: row.name || catalogName(catalogById, row.augmentId || row, row),
     })),
     callouts: unique.slice(0, 8),
-    emptyText: callouts.length ? "" : "No published pairing lists another augment with what you already took.",
+    emptyText: callouts.length ? "" : "No pairings found for your picks.",
   };
 }
 
