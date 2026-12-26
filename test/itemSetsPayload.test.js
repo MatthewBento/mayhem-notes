@@ -139,6 +139,25 @@ test("manual imports respect the UTF-8 limit without dropping personal or reques
   assert.equal(full.puts.length, 0);
 });
 
+test("automatic sync waits for the selected build even when another choice has items", async () => {
+  const client = summonerClient([fatMayhemSet(17, "chosen")]);
+  const sync = createShopSync();
+  const save = (final) => sync(client.request, {
+    selectedBuildSlug: "chosen",
+    builds: [
+      { slug: "other", items: { final: [3031] } },
+      { slug: "chosen", items: { final } },
+    ],
+  }, 17, "HA");
+
+  assert.match(await save([]), /Waiting for item data/);
+  assert.equal(client.puts.length, 0);
+  assert.match(await save([3115]), /Saved/);
+  assert.equal(client.puts.length, 1);
+  const chosen = client.puts[0].itemSets.find(set => set.uid === "mayhem-notes-17-chosen");
+  assert.equal(chosen.blocks[0].items[0].id, "3115");
+});
+
 test("automatic sync saves only the selected build when the full list cannot fit", async () => {
   const personal = userSet("mine", "x".repeat(60 * 1024));
   const client = summonerClient([personal, fatMayhemSet(22, "stale")]);
