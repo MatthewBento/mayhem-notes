@@ -71,13 +71,14 @@ function createShopSync(options = {}) {
         return;
       }
       const choices = build.builds?.length ? build.builds : [build];
-      const itemSets = choices.map((choice) => itemSetFromChoice(choice, champId, map, build.mode))
-        .filter((set) => set.blocks.length);
+      const sets = choices.map((choice) => itemSetFromChoice(choice, champId, map, build.mode));
+      const selected = sets[choices.findIndex((choice) => choice.slug === build.selectedBuildSlug)] || sets[0];
+      const itemSets = sets.filter((set) => set.blocks.length);
       if (!itemSets.length) {
         status = "Waiting for item data.";
         return;
       }
-      const key = JSON.stringify(itemSets);
+      const key = JSON.stringify([selected.uid, itemSets]);
       if (key === lastKey && Date.now() < retryAt) return;
       if (generation !== syncSeq) return;
       // A superseded PUT can still reach League. Invalidate the previous
@@ -85,12 +86,27 @@ function createShopSync(options = {}) {
       lastKey = "";
       const championLabel = build.championName || build.championId || champId;
       try {
-        const result = await addItemSet(request, { userDataDir, itemSets, replaceMayhem: true });
+        const save = (itemSets) => addItemSet(request, { userDataDir, itemSets, replaceMayhem: true });
+        let result = await save(itemSets);
         if (generation !== syncSeq) return;
+        const selectedOnly = result.tooLarge && itemSets.length > 1 && selected.blocks.length > 0;
+        if (selectedOnly) {
+          result = await save([selected]);
+          if (generation !== syncSeq) return;
+        }
+        if (result.tooLarge) {
+          // A different build or a sync reset can try again. Time alone won't free space.
+          lastKey = key;
+          retryAt = Infinity;
+          status = result.message;
+          log(`Shop sync paused for ${championLabel}: ${status}`);
+          return;
+        }
         if (!result.ok) throw new Error(result.message);
         lastKey = key;
         retryAt = Infinity;
         status = "Saved for " + championLabel + " · Shop → Item Sets → MN:";
+        if (selectedOnly) status += " · Only the selected build fit in League.";
         log(
           `Shop sync wrote ${result.setCount ?? itemSets.length} item set(s) for ${championLabel} ` +
             `(${result.payloadBytes ?? "?"} bytes payload)`,

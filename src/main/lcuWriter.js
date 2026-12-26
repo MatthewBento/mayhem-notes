@@ -6,6 +6,8 @@ const path = require("path");
 const MAYHEM_PAGE_PREFIX = "Mayhem Notes";
 const MAYHEM_SET_PREFIX = "mayhem-notes-";
 const ITEM_SETS_PUT_BYTE_BUDGET = 48 * 1024;
+const ITEM_SETS_PUT_BYTE_LIMIT = 64 * 1024;
+const ITEM_SETS_TOO_LARGE = "Item sets are too large for League. Remove unused sets in League and try again.";
 const VALID_STYLES = new Set([8000, 8100, 8200, 8300, 8400]);
 
 function isIntId(value) {
@@ -240,11 +242,15 @@ async function putItemSets(request, current, itemSets) {
   if (itemSets.some(set => !set || typeof set !== "object" || Array.isArray(set))) {
     throw new Error("League returned incomplete item sets. Existing sets were left unchanged.");
   }
-  await request("PUT", `/lol-item-sets/v1/item-sets/${current.summonerId}/sets`, {
-    accountId: current.accountId,
-    timestamp: Date.now(),
-    itemSets,
-  });
+  // Personal and incoming sets can exceed the pruning target. Check the
+  // exact UTF-8 body before replacing League's entire collection.
+  const payload = itemSetsPutPayload(current, itemSets);
+  if (Buffer.byteLength(JSON.stringify(payload), "utf8") > ITEM_SETS_PUT_BYTE_LIMIT) {
+    const error = new Error(ITEM_SETS_TOO_LARGE);
+    error.code = "ITEM_SETS_TOO_LARGE";
+    throw error;
+  }
+  await request("PUT", `/lol-item-sets/v1/item-sets/${current.summonerId}/sets`, payload);
 }
 
 // League replaces the full list on PUT. Serialize manual and automatic edits.
@@ -287,7 +293,12 @@ async function addItemSet(request, options = {}) {
   const needsWrite =
     (replaceMayhem && staleMayhemItemSets(current.itemSets, usable)) || !contains(current.itemSets);
   if (needsWrite) {
-    await putItemSets(request, current, merged);
+    try {
+      await putItemSets(request, current, merged);
+    } catch (error) {
+      if (error?.code !== "ITEM_SETS_TOO_LARGE" && error?.statusCode !== 413) throw error;
+      return { ok: false, tooLarge: true, message: ITEM_SETS_TOO_LARGE };
+    }
     const saved = await request("GET", path);
     if (!contains(saved?.itemSets) || (replaceMayhem && staleMayhemItemSets(saved?.itemSets, usable))) {
       return { ok: false, message: "League did not confirm the new item set." };

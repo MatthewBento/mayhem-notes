@@ -121,6 +121,84 @@ test("manual addItemSet prunes oldest Mayhem sets to fit byte budget", async () 
   assert.ok(mayhemCount >= 1 && mayhemCount < stale.filter(isMayhemItemSet).length);
 });
 
+test("manual imports respect the UTF-8 limit without dropping personal or requested sets", async () => {
+  const incoming = [fatMayhemSet(17, "a"), fatMayhemSet(17, "b")];
+  const personal = userSet("mine", "界".repeat(19000));
+  const remaining = 64 * 1024 - itemSetsPutByteLength({ accountId: 88 }, [personal, ...incoming]);
+  personal.title += "x".repeat(remaining);
+  const client = summonerClient([personal, fatMayhemSet(22, "stale")]);
+  assert.equal((await addItemSet(client.request, { itemSets: incoming })).ok, true);
+  assert.equal(client.puts[0].bytes, 64 * 1024);
+  assert.deepEqual(client.puts[0].itemSets, [personal, ...incoming]);
+
+  personal.title += "x";
+  const full = summonerClient([personal, fatMayhemSet(22, "stale")]);
+  const result = await addItemSet(full.request, { itemSets: incoming });
+  assert.equal(result.ok, false);
+  assert.equal(result.tooLarge, true);
+  assert.equal(full.puts.length, 0);
+});
+
+test("automatic sync saves only the selected build when the full list cannot fit", async () => {
+  const personal = userSet("mine", "x".repeat(60 * 1024));
+  const client = summonerClient([personal, fatMayhemSet(22, "stale")]);
+  const sync = createShopSync();
+  const builds = ["a", "b", "c"].map((slug) => ({
+    slug, name: slug, items: { final: [3031], situational: Array.from({ length: 80 }, (_, i) => 1000 + i) },
+  }));
+  const save = (selectedBuildSlug) => sync(client.request, { builds, selectedBuildSlug }, 17, "HA");
+  assert.match(await save("b"), /Only the selected build/);
+  await save("b");
+  await save("a");
+  assert.equal(client.puts.length, 2);
+  for (const [i, slug] of ["b", "a"].entries()) {
+    const put = client.puts[i];
+    assert.ok(put.bytes <= 64 * 1024);
+    assert.deepEqual(put.itemSets[0], personal);
+    assert.deepEqual(put.itemSets.slice(1).map((set) => set.uid), ["mayhem-notes-17-" + slug]);
+  }
+});
+
+test("oversized sync pauses beyond the retry interval and recovers after reset", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const full = summonerClient([userSet("mine", "x".repeat(64 * 1024))]);
+  const sync = createShopSync();
+  const build = { items: { final: [3031] } };
+  const status = await sync(full.request, build, 17, "HA");
+  assert.match(status, /Remove unused sets/);
+  assert.doesNotMatch(status, /Retrying/);
+  t.mock.timers.tick(60000);
+  assert.equal(await sync(full.request, build, 17, "HA"), status);
+  assert.equal(full.gets, 1);
+  assert.equal(full.puts.length, 0);
+  await sync(null, null);
+  const smaller = summonerClient();
+  assert.match(await sync(smaller.request, build, 17, "HA"), /Saved/);
+  assert.equal(smaller.puts.length, 1);
+});
+
+test("League HTTP 413 pauses sync while transient errors still retry", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const client = summonerClient();
+  const sync = createShopSync();
+  let attempts = 0;
+  const request = async (method, url, body) => {
+    if (method === "PUT" && ++attempts <= 2) {
+      throw Object.assign(new Error("LCU error"), { statusCode: attempts === 1 ? 413 : 503 });
+    }
+    return client.request(method, url, body);
+  };
+  const save = (id) => sync(request, { items: { final: [id] } }, 17, "HA");
+  assert.match(await save(3031), /too large/);
+  t.mock.timers.tick(16000);
+  await save(3031);
+  assert.equal(attempts, 1);
+  assert.match(await save(3115), /Retrying/);
+  t.mock.timers.tick(16000);
+  assert.match(await save(3115), /Saved/);
+  assert.equal(attempts, 3);
+});
+
 test("addItemSet skips PUT when unchanged and replaceMayhem false", async () => {
   const set = fatMayhemSet(17, "standard");
   const client = summonerClient([set, userSet("mine")]);
