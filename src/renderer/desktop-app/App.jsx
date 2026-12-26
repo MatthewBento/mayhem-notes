@@ -1795,7 +1795,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         <div className="setting-row">
           <div>
             <div>Auto-add item sets</div>
-            <div className="champ-meta">Add the current build to the in-game shop.</div>
+            <div className="champ-meta">Add builds for your champion to the in-game shop. If they don’t all fit, Mayhem Notes retries with just the selected build.</div>
           </div>
           <Switch
             on={next.autoAddItemSets === true}

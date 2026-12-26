@@ -212,3 +212,12 @@ test("auto-import loadout stays off by default", () => {
   assert.equal(on.autoImportRunes, true);
   assert.equal(on.autoImportSpells, true);
 });
+
+test("turning off either import clears the combined switch and preserves the other import", () => {
+  const both = normalizeSettings({ autoImportLoadout: true });
+  for (const key of ["autoImportRunes", "autoImportSpells"]) {
+    const saved = normalizeSettings({ ...both, [key]: false });
+    assert.deepEqual(normalizeSettings(saved), { ...both, [key]: false, autoImportLoadout: false });
+    assert.equal(normalizeSettings({ ...saved, [key]: true }).autoImportLoadout, true);
+  }
+});

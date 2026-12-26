@@ -168,6 +168,8 @@ test("oversized sync pauses beyond the retry interval and recovers after reset",
   assert.match(status, /Remove unused sets/);
   assert.doesNotMatch(status, /Retrying/);
   t.mock.timers.tick(60000);
+  assert.match(await sync(full.request, build, 0, "HA"), /Waiting for League/);
+  assert.match(await sync(full.request, {}, 17, "HA"), /Waiting for item data/);
   assert.equal(await sync(full.request, build, 17, "HA"), status);
   assert.equal(full.gets, 1);
   assert.equal(full.puts.length, 0);
