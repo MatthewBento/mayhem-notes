@@ -3,6 +3,7 @@
 const HISTORY_LIMIT = 40;
 
 function asNumber(value) {
+  if (value == null || value === "") return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -29,10 +30,13 @@ function normalizeLocalMatch(raw) {
     : [];
   const augments = Array.isArray(raw.augments)
     ? raw.augments
-        .map((augment) => ({
-          augmentId: String((augment && (augment.augmentId || augment.id)) || augment || ""),
-          name: String((augment && augment.name) || augment || ""),
-        }))
+        .map((augment) => {
+          const scalar = typeof augment === "string" || typeof augment === "number" ? augment : "";
+          return {
+            augmentId: String(augment?.augmentId || augment?.id || scalar),
+            name: String(augment?.name || scalar),
+          };
+        })
         .filter((augment) => augment.augmentId || augment.name)
     : [];
   return {

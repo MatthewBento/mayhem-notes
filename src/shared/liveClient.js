@@ -4,16 +4,48 @@ const MAYHEM_MODE = "KIWI";
 
 function samePlayer(active, player) {
   if (!active || !player) return false;
-  if (active.riotId && player.riotId) {
-    return active.riotId.toLowerCase() === player.riotId.toLowerCase();
+  const activeId = fullRiotId(active);
+  const playerId = fullRiotId(player);
+  if (activeId && playerId) return activeId === playerId;
+  const playerNames = namesFor(player);
+  return namesFor(active).some((name) => playerNames.includes(name));
+}
+
+function namesFor(player) {
+  return [player.summonerName, player.summonerInternalName, player.riotId, player.riotIdGameName,
+    player.gameName, fullRiotId(player).split("#")[0]]
+    .filter(Boolean)
+    .map((value) => String(value).trim().toLowerCase()).filter(Boolean);
+}
+
+function fullRiotId(player) {
+  if (typeof player.riotId === "string" && player.riotId.includes("#")) return player.riotId.toLowerCase();
+  const name = player.riotIdGameName || player.gameName;
+  const tag = player.riotIdTagLine || player.tagLine;
+  if (name && tag) return `${name}#${tag}`.toLowerCase();
+  return "";
+}
+
+function findActivePlayer(active, players) {
+  if (!active) return null;
+  if (active.puuid) {
+    const exact = players.find(player => player?.puuid === active.puuid);
+    if (exact) return exact;
+    players = players.filter(player => !player?.puuid);
   }
-  const activeNames = [active.summonerName, active.riotId, active.riotIdGameName]
-    .filter(Boolean)
-    .map((value) => String(value).toLowerCase());
-  const playerNames = [player.summonerName, player.riotId, player.riotIdGameName]
-    .filter(Boolean)
-    .map((value) => String(value).toLowerCase());
-  return activeNames.some((name) => playerNames.includes(name));
+  const activeId = fullRiotId(active);
+  if (activeId) {
+    const exact = players.find((player) => player && fullRiotId(player) === activeId);
+    if (exact) return exact;
+  }
+  const matches = players.filter((player) => samePlayer(active, player));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function score(value) {
+  if (value == null || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }
 
 function abilityRanks(abilities) {
@@ -36,7 +68,7 @@ function interpretLiveData(payload) {
   if (!gameData.gameMode && !players.some(player => player?.championName)) {
     return { inGame: false, isMayhem: false, items: [], abilities: {} };
   }
-  const self = players.find((player) => samePlayer(active, player)) || null;
+  const self = findActivePlayer(active, players);
   const mode = String(gameData.gameMode || "");
   const items = Array.isArray(self && self.items)
     ? self.items
@@ -70,9 +102,9 @@ function interpretLiveData(payload) {
     inventoryKnown: Array.isArray(self?.items),
     abilities: abilityRanks(active.abilities),
     summonerName: active.summonerName || active.riotIdGameName || "",
-    kills: Number.isFinite(Number(scores.kills)) ? Number(scores.kills) : null,
-    deaths: Number.isFinite(Number(scores.deaths)) ? Number(scores.deaths) : null,
-    assists: Number.isFinite(Number(scores.assists)) ? Number(scores.assists) : null,
+    kills: score(scores.kills),
+    deaths: score(scores.deaths),
+    assists: score(scores.assists),
     augments,
   };
 }
@@ -133,6 +165,7 @@ module.exports = {
   MAYHEM_MODE,
   interpretLiveData,
   samePlayer,
+  findActivePlayer,
   STALE_LIVE_CLIENT_PHASES,
   ACTIVE_LIVE_CLIENT_PHASES,
   trustLiveClientForPhase,
