@@ -77,11 +77,12 @@ function createShopSync(options = {}) {
       const choices = build.builds?.length ? build.builds : [build];
       const sets = choices.map((choice) => itemSetFromChoice(choice, champId, map, build.mode));
       const selected = sets[choices.findIndex((choice) => choice.slug === build.selectedBuildSlug)] || sets[0];
-      const itemSets = sets.filter((set) => set.blocks.length);
-      if (!itemSets.length) {
+      // Replacing all Mayhem sets with only the alternatives would erase the selected build.
+      if (!selected.blocks.length) {
         waitingStatus = "Waiting for item data.";
         return;
       }
+      const itemSets = sets.filter((set) => set.blocks.length);
       const key = JSON.stringify([selected.uid, itemSets]);
       if (key === lastKey && Date.now() < retryAt) return;
       if (generation !== syncSeq) return;
@@ -93,7 +94,7 @@ function createShopSync(options = {}) {
         const save = (itemSets) => addItemSet(request, { userDataDir, itemSets, replaceMayhem: true });
         let result = await save(itemSets);
         if (generation !== syncSeq) return;
-        const selectedOnly = result.tooLarge && itemSets.length > 1 && selected.blocks.length > 0;
+        const selectedOnly = result.tooLarge && itemSets.length > 1;
         if (selectedOnly) {
           result = await save([selected]);
           if (generation !== syncSeq) return;
