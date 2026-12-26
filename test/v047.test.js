@@ -103,6 +103,20 @@ test("synergy callouts only use published combos and Fun Builds", () => {
   assert.equal(result.callouts.some((row) => /win rate|%/i.test(row.text)), false);
   const empty = synergyCallouts({ taken: [], championName: "Singed" });
   assert.equal(empty.callouts.length, 0);
+  assert.match(empty.emptyText, /Add your picks/);
+});
+
+test("augment tips distinguish current choices from other pairings and missing matches", () => {
+  const input = {
+    championName: "Singed",
+    taken: ["A"],
+    combos: [{ championName: "Singed", augmentIds: ["A", "B", "C"] }],
+    offer: ["C"],
+  };
+  const { callouts } = synergyCallouts(input);
+  assert.match(callouts[0].text, /C is available now and pairs with A/);
+  assert.match(callouts[1].text, /B pairs with A for Singed/);
+  assert.match(synergyCallouts({ ...input, taken: ["D"] }).emptyText, /No pairings found/);
 });
 
 test("local match history stores finished games and winning augments", () => {

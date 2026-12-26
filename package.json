@@ -3,7 +3,7 @@
   "productName": "Mayhem Notes",
   "version": "0.6.7",
   "private": true,
-  "description": "Personal ARAM Mayhem overlay. Notes above the three augment cards, from published data.",
+  "description": "A League of Legends companion with champion builds, ARAM Mayhem augment tips and personal notes.",
   "main": "src/main/main.js",
   "scripts": {
     "build:desktop": "vite build",

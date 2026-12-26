@@ -3,7 +3,7 @@
 const WAITING_ROSTER = {
   waiting: true,
   inGame: false,
-  message: "Waiting for a League game — start a match or custom game and players will appear here",
+  message: "Start a match or custom game to see the players here.",
 };
 
 function waitingRoster() {

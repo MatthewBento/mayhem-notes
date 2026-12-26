@@ -720,7 +720,7 @@ function renderLive(roster, build, funPayload, live) {
   liveTables.replaceChildren();
   if (!data.inGame || data.waiting) {
     liveWaiting.hidden = false;
-    liveWaiting.textContent = data.message || "Waiting for a League game — start a match or custom game and players will appear here";
+    liveWaiting.textContent = data.message || "Start a match or custom game to see the players here.";
     liveMeta.textContent = data.patch ? `Patch ${data.patch}` : "";
     regionBadge.hidden = !data.regionBadge;
     regionBadge.textContent = data.regionBadge || "";
