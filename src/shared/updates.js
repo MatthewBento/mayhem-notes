@@ -79,6 +79,13 @@ function interpretRelease(release, currentVersion, kind) {
 function updateBannerCopy(update) {
   if (!update || !update.available) return null;
   const version = update.latestVersion || "";
+  if (update.status === "downloading") {
+    return {
+      title: `Downloading Mayhem Notes ${version}`,
+      detail: update.progress ? `${Math.round(update.progress)}%` : update.message || "This stays in the background.",
+      action: "",
+    };
+  }
   if (update.kind === "portable") {
     return {
       title: `Mayhem Notes ${version} is ready`,
@@ -91,13 +98,6 @@ function updateBannerCopy(update) {
       title: `Mayhem Notes ${version} is ready`,
       detail: "Restart to finish installing.",
       action: "Restart and install",
-    };
-  }
-  if (update.status === "downloading") {
-    return {
-      title: `Downloading Mayhem Notes ${version}`,
-      detail: update.progress ? `${Math.round(update.progress)}%` : "This stays in the background.",
-      action: "",
     };
   }
   return {

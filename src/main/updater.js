@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const https = require("https");
+const { pipeline } = require("node:stream/promises");
 const { app, shell } = require("electron");
 const {
   RELEASES_URL,
@@ -10,73 +11,34 @@ const {
   interpretRelease,
 } = require("../shared/updates");
 
-function fetchJson(url) {
-  return new Promise((resolve, reject) => {
-    const request = https.get(
-      url,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "mayhem-notes",
-        },
-      },
-      (response) => {
-        if (response.statusCode && response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-          fetchJson(response.headers.location).then(resolve, reject);
-          return;
-        }
-        const chunks = [];
-        response.on("data", (chunk) => chunks.push(chunk));
-        response.on("end", () => {
-          const body = Buffer.concat(chunks).toString("utf8");
-          if (response.statusCode !== 200) {
-            reject(new Error(`GitHub returned ${response.statusCode}`));
-            return;
-          }
-          try {
-            resolve(JSON.parse(body));
-          } catch (error) {
-            reject(error);
-          }
-        });
-      },
-    );
+async function releaseResponse(url, headers, timeout, redirects = 5) {
+  const response = await new Promise((resolve, reject) => {
+    const request = https.get(url, { headers: { "User-Agent": "mayhem-notes", ...headers } }, resolve);
     request.on("error", reject);
-    request.setTimeout(8000, () => {
-      request.destroy();
-      reject(new Error("Update check timed out"));
-    });
+    request.setTimeout(timeout, () => request.destroy(new Error("Update request timed out")));
   });
+  if (response.statusCode === 200) return response;
+  response.destroy();
+  const location = response.headers.location;
+  if (response.statusCode >= 300 && response.statusCode < 400 && location) {
+    if (!redirects) throw new Error("Too many update redirects");
+    return releaseResponse(new URL(location, url), headers, timeout, redirects - 1);
+  }
+  throw new Error(`GitHub returned ${response.statusCode}`);
 }
 
-function downloadFile(url, dest) {
-  return new Promise((resolve, reject) => {
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    const file = fs.createWriteStream(dest);
-    const request = https.get(
-      url,
-      { headers: { "User-Agent": "mayhem-notes" } },
-      (response) => {
-        if (response.statusCode && response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-          file.close();
-          fs.unlink(dest, () => {});
-          downloadFile(response.headers.location, dest).then(resolve, reject);
-          return;
-        }
-        if (response.statusCode !== 200) {
-          file.close();
-          reject(new Error(`Download failed (${response.statusCode})`));
-          return;
-        }
-        response.pipe(file);
-        file.on("finish", () => file.close(() => resolve(dest)));
-      },
-    );
-    request.on("error", (error) => {
-      file.close();
-      reject(error);
-    });
-  });
+async function fetchJson(url) {
+  const response = await releaseResponse(url, { Accept: "application/vnd.github+json" }, 8000);
+  const chunks = [];
+  for await (const chunk of response) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+async function downloadFile(url, dest) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  // Only open the destination after the final redirect, so no earlier request can unlink it.
+  const response = await releaseResponse(url, {}, 30000);
+  await pipeline(response, fs.createWriteStream(dest));
 }
 
 function createUpdater(options = {}) {
@@ -134,22 +96,28 @@ function createUpdater(options = {}) {
   }
 
   async function check() {
+    if (state.checking || state.status === "downloading") return snapshot();
     setState({ checking: true, message: "Checking GitHub Releases…" });
     try {
       const release = await fetchJson(RELEASES_URL);
       const interpreted = interpretRelease(release, currentVersion, kind);
+      const sameAsset = interpreted.latestVersion === state.latestVersion &&
+        interpreted.downloadUrl === state.downloadUrl && interpreted.assetName === state.assetName;
+      const ready = sameAsset && state.status === "downloaded";
       setState({
+        localFile: sameAsset ? state.localFile : "",
+        progress: sameAsset ? state.progress : 0,
         checking: false,
         available: Boolean(interpreted.available),
         latestVersion: interpreted.latestVersion || "",
         downloadUrl: interpreted.downloadUrl || "",
         pageUrl: interpreted.pageUrl || "",
         assetName: interpreted.assetName || "",
-        status: interpreted.available ? "available" : "idle",
+        status: !interpreted.available ? "idle" : ready ? "downloaded" : "available",
         message: interpreted.message,
       });
       const updater = loadAutoUpdater();
-      if (updater && interpreted.available) {
+      if (updater && interpreted.available && !ready) {
         updater.checkForUpdates().catch(() => {});
       }
       return snapshot();
@@ -182,7 +150,7 @@ function createUpdater(options = {}) {
     }
   }
   async function downloadAndInstall() {
-    if (!state.available) return snapshot();
+    if (!state.available || state.checking || state.status === "downloading") return snapshot();
     if (kind === "portable" || kind === "dev" || !app.isPackaged) {
       if (state.localFile && fs.existsSync(state.localFile)) {
         return switchPortable(state.localFile);
@@ -194,13 +162,13 @@ function createUpdater(options = {}) {
       const dest = path.join(options.userDataDir || app.getPath("userData"), "updates", path.basename(state.assetName || "MayhemNotes-update.exe"));
       if(process.env.PORTABLE_EXECUTABLE_FILE&&path.resolve(dest)===path.resolve(process.env.PORTABLE_EXECUTABLE_FILE))
         return setState({status:"error",message:"Update path is already in use."});
-      setState({ status: "downloading", message: "Downloading the portable update…" });
+      setState({ status: "downloading", localFile: "", message: "Downloading the portable update…" });
       try {
         await downloadFile(state.downloadUrl, dest);
-        setState({ status: "downloaded", localFile: dest, message: "Download finished. Open the new portable file to switch over." });
+        setState({ localFile: dest });
         return switchPortable(dest);
       } catch (error) {
-        if (state.pageUrl) await shell.openExternal(state.pageUrl);
+        if (state.pageUrl) await shell.openExternal(state.pageUrl).catch(() => {});
         return setState({ status: "error", message: error.message || "Couldn't download the portable update." });
       }
     }

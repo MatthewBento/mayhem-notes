@@ -57,12 +57,12 @@ function participantForPlayer(game, puuid) {
   if (wanted && identities.length) {
     const identity = identities.find((row) => row && row.player && String(row.player.puuid || "") === wanted);
     if (!identity) return null;
-    const participantId = identity.participantId;
-    return (
-      participants.find((row) => row && row.participantId === participantId) ||
-      participants.find((row) => row && row.participantId === identity.participantId) ||
-      null
-    );
+    const participantId = String(identity.participantId ?? "").trim();
+    if (!participantId) return null;
+    return participants.find((row) => String(row?.participantId ?? "").trim() === participantId) || null;
+  }
+  if (wanted && participants.some((row) => row?.puuid)) {
+    return participants.find((row) => row?.puuid === wanted) || null;
   }
   if (!identities.length && participants.length === 1) return participants[0];
   return null;

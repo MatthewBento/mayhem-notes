@@ -1,6 +1,6 @@
 "use strict";
 
-const { samePlayer } = require("./liveClient");
+const { findActivePlayer } = require("./liveClient");
 const { isHiddenPlayer, isAnonymousChampSelectPlayer, displayRiotId, splitRiotId, profileUrls } = require("./profiles");
 const { shortRegion, regionBadge } = require("./region");
 const { rankScoreFromLabel } = require("./ranks");
@@ -146,13 +146,13 @@ function championKeys(player, catalog) {
 function matchLcuPlayer(livePlayer, lcuRows, options = {}) {
   const rows = Array.isArray(lcuRows) ? lcuRows.filter(Boolean) : [];
   if (!livePlayer || !rows.length) return null;
-  const liveKeys = identityKeys(livePlayer);
-  const byIdentity = rows.find((row) => identityKeys(row).some((key) => liveKeys.includes(key)));
+  const byIdentity = findActivePlayer(livePlayer, rows);
   if (byIdentity) return byIdentity;
 
   const liveChamps = championKeys(livePlayer, options.catalog);
   if (!liveChamps.length) return null;
   const champMatches = rows.filter((row) => {
+    if (livePlayer.puuid && row.puuid && livePlayer.puuid !== row.puuid) return false;
     const rowChamps = championKeys(
       {
         championId: row.championName || row.championId,
@@ -188,7 +188,7 @@ function buildPlayerRow(livePlayer, options) {
   const ranks = (!hidden && !anonymous && puuid && options.ranksByPuuid && options.ranksByPuuid[puuid]) || null;
   const region = shortRegion(options.region);
   const links = hidden || anonymous ? { opgg: "", ugg: "", log: "" } : profileUrls(region, ids.name, ids.tag);
-  const you = Boolean(options.active && samePlayer(options.active, livePlayer));
+  const you = options.active === livePlayer;
   const solo = hidden || anonymous ? (anonymous ? "Anonymous" : "Hidden") : ranks ? ranks.solo : "—";
   const flex = hidden || anonymous ? (anonymous ? "Anonymous" : "Hidden") : ranks ? ranks.flex : "—";
   return {
@@ -228,11 +228,12 @@ function interpretRoster(payload, options = {}) {
     ? payload.allPlayers.filter(player => player && typeof player === "object" && !Array.isArray(player)) : [];
   if (!players.length && !gameData.gameMode) return emptyRoster(options);
   const lcuRows = lcuPlayers(options.session);
+  const active = findActivePlayer(payload.activePlayer, players);
   const rows = players.map((player) =>
     buildPlayerRow(player, {
       ...options,
       lcuMatch: matchLcuPlayer(player, lcuRows, options),
-      active: payload.activePlayer,
+      active,
     }),
   );
   const region = shortRegion(options.region);
@@ -410,13 +411,13 @@ function interpretGameflowRoster(session, options = {}) {
   const teams = gameflowTeamRows(session);
   if (!teams.teamOne.length && !teams.teamTwo.length) return null;
   const localPuuid = String(options.localPuuid || (session && session.gameData && session.gameData.localPuuid) || "").trim();
-  const localKeys = identityKeys({
+  const localIdentity = {
     puuid: localPuuid,
     riotId: options.localRiotId,
     gameName: options.localGameName,
     tagLine: options.localTagLine,
     summonerName: options.localSummonerName,
-  });
+  };
   const asLive = (player, team) => {
     const champ = resolveGameflowChampion(player, options);
     return {
@@ -433,21 +434,13 @@ function interpretGameflowRoster(session, options = {}) {
   const two = teams.teamTwo.map((player) => asLive(player, "CHAOS"));
   const all = [...one, ...two];
   const local =
-    all.find((player) => localPuuid && player.puuid === localPuuid) ||
-    all.find((player) => identityKeys(player).some((key) => localKeys.includes(key))) ||
-    null;
+    findActivePlayer(localIdentity, all) ||
+    findActivePlayer(options.activePlayer, all);
   const rows = all.map((player) =>
     buildPlayerRow(player, {
       ...options,
       lcuMatch: player,
-      active: local
-        ? {
-            riotId: local.riotId,
-            riotIdGameName: local.riotIdGameName || local.gameName,
-            riotIdTagLine: local.riotIdTagLine || local.tagLine,
-            summonerName: local.summonerName,
-          }
-        : options.activePlayer,
+      active: local,
     }),
   );
   const region = shortRegion(options.region);
