@@ -24,6 +24,9 @@ function normalizeSettings(saved) {
   const nudge = source.nudge && typeof source.nudge === "object" ? source.nudge : {};
   const hudNudge = source.hudNudge && typeof source.hudNudge === "object" ? source.hudNudge : {};
   const scale = Number(source.hudScale);
+  // Older settings may only have the combined switch. Explicit choices take precedence.
+  const autoImportRunes = asBool(source.autoImportRunes ?? source.autoImportLoadout);
+  const autoImportSpells = asBool(source.autoImportSpells ?? source.autoImportLoadout);
   return {
     nudge: {
       x: Math.round(Number(nudge.x) || 0),
@@ -43,10 +46,10 @@ function normalizeSettings(saved) {
     hudScale: Number.isFinite(scale) ? Math.min(150, Math.max(40, Math.round(scale))) : 100,
     showScoutPanel: source.showScoutPanel !== false,
     showSkillLevelUp: source.showSkillLevelUp !== false,
-    autoImportRunes: asBool(source.autoImportRunes) || asBool(source.autoImportLoadout),
-    autoImportSpells: asBool(source.autoImportSpells) || asBool(source.autoImportLoadout),
+    autoImportRunes,
+    autoImportSpells,
     autoAddItemSets: asBool(source.autoAddItemSets),
-    autoImportLoadout: asBool(source.autoImportLoadout) || (asBool(source.autoImportRunes) && asBool(source.autoImportSpells)),
+    autoImportLoadout: autoImportRunes && autoImportSpells,
     yearInLol: normalizeYearInLolSettings(source.yearInLol),
     yearInLolYear: normalizeYearInLolYear(source.yearInLolYear),
   };

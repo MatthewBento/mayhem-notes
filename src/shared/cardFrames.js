@@ -2,10 +2,11 @@
 
 // Find three bright, equally spaced upper rims, independent of HUD resolution.
 // OCR still has to confirm two distinct names before any overlay is shown.
-function cardFrames(bitmap, width, height) {
+function cardFrames(bitmap, width, height, previous = null) {
   const minWidth = Math.round(height * 0.11);
   const bright = i => Math.max(bitmap[i], bitmap[i+1], bitmap[i+2]) > 208 &&
     bitmap[i] + bitmap[i+1] + bitmap[i+2] > 490;
+  let retained = null;
   for (let y = Math.floor(height * 0.04); y < height * 0.55; y += 2) {
     const spans = [];
     let start = -1;
@@ -18,6 +19,17 @@ function cardFrames(bitmap, width, height) {
         if (last - start >= minWidth) spans.push({ start, end: last });
         start = -1;
       }
+    }
+    // A reroll can hide one rim. Require two at the confirmed positions,
+    // and still prefer a complete layout if one appears farther down.
+    if (previous && spans.length >= 2 && Math.abs(y - previous.top * height) < height * 0.015) {
+      const pitch = previous.pitch * width;
+      const matches = spans.filter(({start,end}) => {
+        const offset = ((start + end) / 2 - previous.center * width) / pitch;
+        return end - start >= pitch * 0.55 && end - start <= pitch * 0.94 &&
+          Math.abs(offset) <= 1.08 && Math.abs(offset - Math.round(offset)) <= 0.08;
+      });
+      if (matches.length >= 2) retained = previous;
     }
     for (let i = 2; i < spans.length; i++) {
       const [a,b,c] = spans.slice(i - 2, i + 1);
@@ -44,7 +56,7 @@ function cardFrames(bitmap, width, height) {
       };
     }
   }
-  return null;
+  return retained;
 }
 
 module.exports = { cardFrames };

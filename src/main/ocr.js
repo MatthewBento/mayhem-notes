@@ -106,11 +106,9 @@ async function captureGame(bounds, options = {}) {
   return source.thumbnail.crop(crop);
 }
 
-async function scanRegions(worker, image, regions, pixelCoords = false) {
-  const size = image.getSize();
+async function scanRegions(worker, image, regions) {
   const slots = [];
-  for (const rect of regions) {
-    const region = pixelCoords ? rect : scaleRegion(rect, size.width, size.height);
+  for (const region of regions) {
     const cropped = image.crop(region);
     const input = cropped.resize({ height: 65, quality: "best" });
     const recognized = await worker.recognize(input.toPNG());
@@ -129,9 +127,9 @@ function resetOfferCache() {
 async function readOfferFromImage(image, catalog, nudge, options = {}) {
   const size = image.getSize();
   const bitmap = image.toBitmap();
-  const detectedFrame = cardFrames(bitmap, size.width, size.height);
   const dimensions = size.width + "x" + size.height;
   const previous = !options.force && lastResult?.dimensions === dimensions ? lastResult : null;
+  const detectedFrame = cardFrames(bitmap, size.width, size.height, previous?.frame);
   const frame = stableFrame(previous?.frame, detectedFrame);
   if (!frame) {
     // Hover may temporarily break the three-rim detector. The native watcher
@@ -144,29 +142,34 @@ async function readOfferFromImage(image, catalog, nudge, options = {}) {
     return emptyOffer(null);
   }
   missedFrame = false;
-  const hashes = titleHashes(bitmap, size.width, frame.regions);
-  const fingerprint = hashes.join(":");
   const reuse = previous && frame === previous.frame ? previous : null;
+  // Hash and reread the same crops that produced the cached names.
+  let regions = reuse?.regions || frame.regions;
+  let hashes = titleHashes(bitmap, size.width, regions);
   const changed = changedSlots(hashes, reuse?.hashes, reuse?.slots, options.mask);
-  if (!changed.length && fingerprintsMatch(lastFingerprint, fingerprint)) {
+  if (!changed.length && fingerprintsMatch(lastFingerprint, hashes.join(":"))) {
     return { ...reuse, unchanged: true };
   }
   const worker = await getWorker();
   const readings = reuse ? reuse.readings.slice() : [];
-  const fresh = await scanRegions(worker, image, changed.map(i=>frame.regions[i]), true);
+  const fresh = await scanRegions(worker, image, changed.map(i=>regions[i]));
   changed.forEach((index,i)=>{ readings[index] = fresh[i]; });
   let detected = resolveScan(readings, catalog);
   if (!detected.confident && !reuse) {
-    const compactRegions = titleRegions(nudge).map(r => ({ ...r, y: r.y - 87, height: 36 }));
+    const compactRegions = titleRegions(nudge).map(r =>
+      scaleRegion({ ...r, y: r.y - 87, height: 36 }, size.width, size.height));
     const fallback = await scanRegions(worker, image, compactRegions);
     const compact = resolveScan(fallback, catalog);
     if (compact.confident) {
+      regions = compactRegions;
+      hashes = titleHashes(bitmap, size.width, regions);
       detected = compact;
       readings.splice(0, readings.length, ...fallback);
     }
   }
+  const fingerprint = hashes.join(":");
   const result = {
-    dimensions, hashes, readings,
+    dimensions, regions, hashes, readings,
     ...detected,
     frame,
     fingerprint,

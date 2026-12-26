@@ -167,6 +167,7 @@ test("both desktop settings views explain automatic imports and cleanup scope", 
     assert.match(view, /Automatic imports/);
     assert.match(view, /recommended rune page in champ select/);
     assert.match(view, /before lock-in/);
+    assert.match(view, /Mayhem Notes retries with just the selected build/);
     assert.match(view, /Item set cleanup/);
     assert.match(view, /personal item sets and rune pages/);
     assert.match(view, /“Blitz” as a separate word/);

@@ -45,6 +45,7 @@ function createShopSync(options = {}) {
     typeof options.log === "function" ? options.log : () => {};
   let lastKey = "";
   let status = "";
+  let waitingStatus = "";
   let retryAt = 0;
   let syncSeq = 0;
   let pendingSync = Promise.resolve();
@@ -59,6 +60,7 @@ function createShopSync(options = {}) {
       return enqueue(() => {
         lastKey = "";
         status = "";
+        waitingStatus = "";
         retryAt = 0;
         return "";
       });
@@ -66,8 +68,10 @@ function createShopSync(options = {}) {
     const generation = ++syncSeq;
     const job = enqueue(async () => {
       if (generation !== syncSeq) return;
+      // Missing input is temporary. Keep the cached result for the next valid poll.
+      waitingStatus = "";
       if (!champId) {
-        status = "Waiting for League’s champion ID.";
+        waitingStatus = "Waiting for League’s champion ID.";
         return;
       }
       const choices = build.builds?.length ? build.builds : [build];
@@ -75,7 +79,7 @@ function createShopSync(options = {}) {
       const selected = sets[choices.findIndex((choice) => choice.slug === build.selectedBuildSlug)] || sets[0];
       const itemSets = sets.filter((set) => set.blocks.length);
       if (!itemSets.length) {
-        status = "Waiting for item data.";
+        waitingStatus = "Waiting for item data.";
         return;
       }
       const key = JSON.stringify([selected.uid, itemSets]);
@@ -122,7 +126,7 @@ function createShopSync(options = {}) {
         );
       }
     });
-    return job.then(() => pendingSync).then(() => status);
+    return job.then(() => pendingSync).then(() => waitingStatus || status);
   };
 }
 
