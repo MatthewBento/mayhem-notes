@@ -1,0 +1,71 @@
+const { before, test } = require("node:test");
+const assert = require("node:assert/strict");
+const { createElement } = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const { rolldown } = require("rolldown");
+
+let HistoryView, BuildCard, Companion;
+
+// Compile the actual desktop JSX in memory without starting Electron or a dev server.
+before(async () => {
+  const bundle = await rolldown({
+    input: "src/renderer/desktop-app/App.jsx",
+    platform: "node",
+    external: [/^react($|\/)/, "lucide-react"],
+    plugins: [{
+      name: "expose-desktop-views",
+      transform(code, id) {
+        if (id.endsWith("App.jsx")) return code + "\nexport { Companion, HistoryView, BuildCard };";
+      },
+    }],
+  });
+  try {
+    const { output } = await bundle.generate({ format: "cjs", exports: "named" });
+    const mod = { exports: {} };
+    new Function("module", "exports", "require", output[0].code)(mod, mod.exports, require);
+    ({ HistoryView, BuildCard, Companion } = mod.exports);
+  } finally {
+    await bundle.close();
+  }
+});
+
+function render(view, props) {
+  return renderToStaticMarkup(createElement(view, props));
+}
+
+test("live advice groups populated categories and hides inactive offer details", () => {
+  const state = {
+    coach: { metrics: { patch: "16.24" }, team: ["Need frontline"], shop: ["Buy boots"], reroll: true },
+    notes: [{ name: "Example", base: "B", grade: "A", context: "Pairs well" }],
+  };
+  const hidden = render(Companion, { state, mode: "live" });
+  assert.match(hidden, /<dt>Team<\/dt>.*Need frontline.*<dt>Shop<\/dt>.*Buy boots/);
+  assert.doesNotMatch(hidden, /Quests|Augments|Example|reroll/);
+  state.visible = true;
+  assert.match(render(Companion, { state, mode: "live" }), /Augments.*Example.*B → A.*Pairs well.*reroll/);
+  assert.equal(render(Companion, { state, mode: "history" }), "");
+});
+
+test("history separates performance, picks and review while keeping zero damage", () => {
+  const match = {
+    id: "one", championName: "Jinx", win: false, damage: 0, kills: 2, deaths: 3, assists: 4,
+    augments: [{ name: "Example" }], items: [{ name: "Boots" }],
+    review: [{ grade: "B", name: "Example", alternative: "Other", reason: "Timing" }],
+  };
+  const coach = { rates: [{ label: "Jinx", wins: 2, games: 3 }] };
+  const html = render(HistoryView, { matches: [match], coach });
+  assert.match(html, /<strong>67%<\/strong>.*2W · 1L/);
+  assert.match(html, /Loss.*KDA <strong>2\/3\/4.*Damage <strong>0/);
+  assert.match(html, /<li>Example<\/li>.*>B<.*Passed on Other.*Timing/);
+  assert.match(html, /aria-label="Boots"/);
+  const sparse = render(HistoryView, { matches: [{ id: "two", championName: "Lux" }] });
+  assert.match(sparse, /Finished.*KDA <strong>—/);
+  assert.doesNotMatch(sparse, /Damage|history-augments|history-items|history-reviews|personal-rates/);
+});
+
+test("component order preserves purchase sequence and omits an empty disclosure", () => {
+  const build = { title: "Example", items: [{ name: "Boots" }], plan: {} };
+  assert.doesNotMatch(render(BuildCard, { build }), /View component order/);
+  build.plan.steps = ["Sword ×2", "Boots → Upgrade"];
+  assert.match(render(BuildCard, { build }), /<ol>.*>Start<.*Sword ×2.*>1<.*Boots → Upgrade.*<\/ol>/);
+});

@@ -751,7 +751,9 @@ function HistoryView({ matches, coach }) {
           <ul className="personal-rates">
             {rates.map((row) => (
               <li key={row.label}>
-                {row.label} · {Math.round((row.wins / row.games) * 100)}% · {row.wins}/{row.games}W
+                <span>{row.label}</span>
+                <strong>{Math.round((row.wins / row.games) * 100)}%</strong>
+                <span>{row.wins}W · {row.games - row.wins}L</span>
               </li>
             ))}
           </ul>
@@ -768,37 +770,46 @@ function HistoryView({ matches, coach }) {
               />
               <div className="history-copy">
                 <div className="history-title">
-                  <span>
-                    {match.championName} · {match.gameMode}
-                  </span>
+                  <span>{match.championName}</span>
+                  <span className="history-mode">{match.gameMode}</span>
                   <span className={`history-result${match.win === true ? " win" : match.win === false ? " loss" : ""}`}>
                     {resultLabel(match)}
                   </span>
                 </div>
-                <p className="champ-meta history-meta">
-                  {kdaLabel(match)}
-                  {match.damage != null ? ` · ${match.damage} dmg` : ""}
-                  {match.funBuildName ? ` · ${match.funBuildName}` : ""}
-                  {(match.augments || []).length
-                    ? ` · ${(match.augments || []).map((row) => row.name).join(", ")}`
-                    : ""}
-                </p>
+                <div className="history-meta">
+                  <span>KDA <strong>{kdaLabel(match)}</strong></span>
+                  {match.damage != null && <span>Damage <strong>{match.damage.toLocaleString()}</strong></span>}
+                  {match.funBuildName && <span>{match.funBuildName}</span>}
+                </div>
+                {match.augments?.length ? (
+                  <ul className="history-augments" aria-label="Augments">
+                    {match.augments.map((row, i) => <li key={i}>{row.name || row.augmentId}</li>)}
+                  </ul>
+                ) : null}
                 {match.review?.length ? (
                   <div className="history-reviews">
-                    {match.review.map((r) => (
-                      <div key={r.name} className="champ-meta">
-                        {r.grade} · {r.name}
-                        {r.alternative ? ` · Passed on ${r.alternative}` : ""} {r.reason}
+                    {match.review.map((r, i) => (
+                      <div key={i} className="advice-row">
+                        <strong className="note-grade">{r.grade}</strong>
+                        <div>
+                          <strong>{r.name}</strong>
+                          {r.alternative && <span className="history-alternative">Passed on {r.alternative}</span>}
+                          <p>{r.reason}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
                 ) : null}
               </div>
-              <div className="history-items">
-                {(match.items || []).slice(0, 6).map((item) => (
-                  <Icon key={`${match.id}-${item.id || item.name}`} src={itemUrl(item.id)} name={item.name} />
-                ))}
-              </div>
+              {match.items?.length ? (
+                <ul className="history-items" aria-label="Items">
+                  {match.items.slice(0, 6).map((item, i) => (
+                    <li key={i} title={item.name} aria-label={item.name || String(item.id)}>
+                      <Icon src={itemUrl(item.id)} name={item.name} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </article>
           ))
         ) : (
@@ -1353,7 +1364,19 @@ function BuildCard({ build }) {
       {items.length ? (
         <section className="fun-build-section">
           <div className="section-label">{build.plan ? "Suggested final build" : "Core Items"}</div>
-          {build.plan && <details className="champ-meta"><summary>View component order</summary>{build.plan.steps.map((step,i)=><div key={i}>{i || "Start"} · {step}</div>)}</details>}
+          {build.plan?.steps?.length ? (
+            <details className="component-order">
+              <summary>View component order</summary>
+              <ol>
+                {build.plan.steps.map((step, i) => (
+                  <li className="advice-row" key={i}>
+                    <strong>{i || "Start"}</strong>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ) : null}
           <div className="item-row">
             {items.map((item) => (
               <ItemTile key={item.gameItemId || item.name} item={item} />
