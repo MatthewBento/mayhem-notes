@@ -4,19 +4,23 @@ export default function Companion({ state, mode }) {
   const coach = state?.coach;
   if (!coach || mode !== "live") return null;
   const m = coach.metrics;
-  const lines = [
-    ...coach.team,
-    ...coach.quests,
-    ...coach.counters,
-    ...coach.shop,
-    ...(state.visible
-      ? (state.notes || [])
-          .filter((n) => n.context)
-          .map((n) => `${n.name} · ${n.base} → ${n.grade} · ${n.context}`)
-      : []),
-  ];
-  if (coach.reroll && state.visible) lines.push("Three low grades — reroll if you still have one.");
-  if (!lines.length) return null;
+  const augments = state.visible
+    ? (state.notes || []).filter((note) => note.context).map((note) => (
+        <>
+          <strong>{note.name}</strong> <span className="note-grade">{note.base} → {note.grade}</span>
+          <div>{note.context}</div>
+        </>
+      ))
+    : [];
+  if (coach.reroll && state.visible) augments.push("Three low grades — reroll if you still have one.");
+  const groups = [
+    ["Team", coach.team],
+    ["Quests", coach.quests],
+    ["Counters", coach.counters],
+    ["Shop", coach.shop],
+    ["Augments", augments],
+  ].filter(([, lines]) => lines?.length);
+  if (!groups.length) return null;
   return (
     <details className="companion-panel" open>
       <summary>
@@ -24,7 +28,14 @@ export default function Companion({ state, mode }) {
         {m.stale ? " · older patch" : ""}
         {m.offline ? " · offline" : ""}
       </summary>
-      <div className="companion-lines">{lines.map((s, i) => <div key={i}>{s}</div>)}</div>
+      <dl className="companion-lines">
+        {groups.map(([label, lines]) => (
+          <div className="advice-row" key={label}>
+            <dt>{label}</dt>
+            <dd>{lines.map((line, i) => <div key={i}>{line}</div>)}</dd>
+          </div>
+        ))}
+      </dl>
     </details>
   );
 }
