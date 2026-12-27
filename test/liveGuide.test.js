@@ -136,10 +136,11 @@ function desktopSource() {
     .join("\n");
 }
 
-test("desktop players lobby uses dense scout rows and visual form strips", () => {
+test("desktop players lobby uses dense scout rows and recent form summaries", () => {
   const source = desktopSource();
   assert.match(source, /scout-row/);
-  assert.match(source, /form-micro/);
+  assert.match(source, /form-summary/);
+  assert.doesNotMatch(source, /form-micro/);
   assert.match(source, /rank-badge/);
   assert.match(source, /link-pill-group/);
   assert.doesNotMatch(source, /lobby-status/);

@@ -234,7 +234,7 @@ function scoutPlayer(player, history, options = {}) {
   const streak = currentStreak(counted);
 
   if (streak.side === "L" && streak.count >= MIN_STREAK) {
-    tags.push(tag("loss-streak", "threat", `${streak.count}L streak`, `${streak.count}L streak`));
+    tags.push(tag("loss-streak", "threat", `${streak.count}-game loss streak`, `${streak.count}L streak`));
   }
   if (form.games >= MIN_FORM_GAMES && pct(form.wins, form.games) <= COLD_WR) {
     tags.push(
@@ -311,7 +311,7 @@ function scoutPlayer(player, history, options = {}) {
   }
 
   if (streak.side === "W" && streak.count >= MIN_STREAK) {
-    tags.push(tag("win-streak", "good", `${streak.count}W heater`, `${streak.count}W streak`));
+    tags.push(tag("win-streak", "good", `${streak.count}-game win streak`, `${streak.count}W streak`));
   }
   if (form.games >= MIN_FORM_GAMES && pct(form.wins, form.games) >= HOT_WR) {
     tags.push(
@@ -436,20 +436,40 @@ function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
       gameModeRaw: roster.gameModeRaw,
     });
   }
-  for(const p of players){
-    if(p.hidden||p.anonymous||!p.puuid||p.scout.status!=="ok")continue;
-    const matches=id=>{const h=historiesByPuuid[id];return Array.isArray(h)?h:h?.matches||[]};
-    const ids=new Map(matches(p.puuid).filter(m=>m.gameId&&m.teamId&&!m.remake).map(m=>[String(m.gameId),m.teamId]));
-    p.scout.shared=[];
-    for(const q of players){
-      if(q===p||q.hidden||q.anonymous||!q.puuid||(!q.you&&q.team!==p.team))continue;
-      const common=matches(q.puuid).filter(m=>m.teamId&&!m.remake&&ids.has(String(m.gameId)));
-      const together=common.filter(m=>ids.get(String(m.gameId))===m.teamId);
-      if(q.you&&common.length)p.scout.shared.push("Met "+common.length+"× · you won "+common.filter(m=>m.win===true).length);
-      else if(together.length>=3)p.scout.shared.push(together.length+" shared games with "+q.championName+" · possible duo");
+  roster.scout = lobbySummary(players, roster);
+  const visible = players.filter(p => !p.hidden && !p.anonymous && p.puuid && p.scout.status === "ok");
+  const games = visible.map(player => {
+    player.scout.shared = [];
+    const history = historiesByPuuid[player.puuid];
+    const matches = Array.isArray(history) ? history : history?.matches || [];
+    return new Map(matches.filter(m => m.gameId && m.teamId && !m.remake).map(m => [String(m.gameId), m]));
+  });
+  const duos = [];
+  for (const [i, player] of visible.entries()) {
+    for (let j = i + 1; j < visible.length; j++) {
+      const other = visible[j];
+      const teammates = player.team && player.team === other.team;
+      if (!teammates && !player.you && !other.you) continue;
+      const common = [...games[j].values()].filter(m => games[i].has(String(m.gameId)));
+      if ((player.you || other.you) && common.length) {
+        const peer = player.you ? other : player;
+        const mine = player.you ? games[i] : games[j];
+        const wins = common.filter(m => mine.get(String(m.gameId)).win === true).length;
+        peer.scout.shared.push(`Met ${common.length}× · you won ${wins}`);
+      }
+      if (!teammates) continue;
+      const together = common.filter(m => games[i].get(String(m.gameId)).teamId === m.teamId).length;
+      if (together >= 3) {
+        duos.push({
+          side: player.team,
+          first: player.championName || player.riotId || "Picking",
+          second: other.championName || other.riotId || "Picking",
+          games: together,
+        });
+      }
     }
   }
-  roster.scout = lobbySummary(players, roster);
+  roster.scout.duos = duos.sort((a, b) => b.games - a.games);
   roster.scoutAverage = average;
   return roster;
 }

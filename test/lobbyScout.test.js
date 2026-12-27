@@ -117,7 +117,7 @@ test("flags a 4-loss streak and a cold recent stretch with exact proof", () => {
     ]),
   );
   const labels = scout.tags.map((row) => row.label);
-  assert.ok(labels.includes("4L streak"));
+  assert.ok(labels.includes("4-game loss streak"));
   assert.ok(scout.tags.some((row) => row.proof.includes("2W–8L last 10")));
   assert.ok(scout.tags.some((row) => row.id === "heavy-deaths"));
 });

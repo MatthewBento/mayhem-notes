@@ -503,6 +503,10 @@ function createLiveMatch(options = {}) {
 
   function decorateRoster(roster) {
     if (!roster || roster.waiting) return roster;
+    if (roster.champSelect && lastSession?.phase !== "ChampSelect") {
+      // During loading we may only have the previous picks, without a live roster yet.
+      roster = { ...roster, champSelect: false, loading: true, status: "Loading" };
+    }
     rememberRosterIdentities(roster);
     return attachLobbyScout(roster, lobbyHistory.snapshot(), scoutOptions());
   }
@@ -554,10 +558,7 @@ function createLiveMatch(options = {}) {
 
   function rebuildRosterFromCache() {
     rememberSessionIdentities(lastSession);
-    if (
-      champSelectSessionActive(lastSelectSession) &&
-      !(lastLive && lastLive.inGame && trustLiveClientForPhase(lastSession, lastLive))
-    ) {
+    if (lastSession?.phase === "ChampSelect" && champSelectSessionActive(lastSelectSession)) {
       const champByNumeric = { ...(lastLookups.champsByNumeric || {}) };
       for (const player of [...(lastSelectSession.myTeam || []), ...(lastSelectSession.theirTeam || [])]) {
         const numericId =
