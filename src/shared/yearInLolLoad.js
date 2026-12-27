@@ -22,6 +22,7 @@ function isSupersededLoadError(errorCode) {
  * @param {object} options
  * @param {() => boolean} options.isActive - false when a newer load supersedes this one
  * @param {(state: object) => void} [options.emitState]
+ * @param {() => Promise<boolean>} [options.verifyYear]
  * @returns {{ promise: Promise<object>, cancel: () => void, fail: (error: Error) => void }}
  */
 function beginMainFrameLoad(webContents, expectedUrl, options = {}) {
@@ -30,6 +31,7 @@ function beginMainFrameLoad(webContents, expectedUrl, options = {}) {
 
   let settled = false;
   let status;
+  let navigation = 0;
   let resolvePromise;
   const promise = new Promise((resolve) => { resolvePromise = resolve; });
 
@@ -52,14 +54,32 @@ function beginMainFrameLoad(webContents, expectedUrl, options = {}) {
 
   // Electron 33 supplies the committed main-frame status before did-finish-load.
   function onNavigate(event, url, httpResponseCode) {
+    navigation++;
     status = httpResponseCode;
     if (status >= 400) {
-      finish({ ok: false, httpStatus: status, message: "Couldn't load recap (HTTP " + status + ")." });
+      const message = status === 403
+        ? "YearIn.LoL denied the embedded request (HTTP 403). Try opening the recap in your browser."
+        : "Couldn't load recap (HTTP " + status + ").";
+      finish({ ok: false, httpStatus: status, message });
     }
   }
 
-  function onFinish() {
+  async function onFinish() {
     if (Number.isInteger(status) && status >= 200 && status < 400) {
+      if (options.verifyYear) {
+        const id = navigation;
+        let verified = false;
+        try {
+          verified = await options.verifyYear();
+        } catch {
+          // A site year control may replace the entire document.
+        }
+        if (settled || id !== navigation || webContents.isLoadingMainFrame?.()) return;
+        if (!verified) {
+          finish({ ok: false, message: "Couldn't confirm the selected recap year. Open YearIn.LoL in your browser and select the year there." });
+          return;
+        }
+      }
       finish({ ok: true });
     } else {
       finish({ ok: false, message: "Couldn't verify the recap response. Try again." });

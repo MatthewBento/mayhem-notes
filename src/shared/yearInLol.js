@@ -82,7 +82,7 @@ function normalizeRecapYear(year) {
 /**
  * Build a YearIn.LoL profile recap URL.
  * Profiles: /profile/{region?}/{gameName}-{tag} (OP.GG-style slug, not #).
- * Prior seasons use the same path with a ?yil= query (matches CDN yil-{year} buckets).
+ * Treat ?yil= as a hint only. The embed checks the rendered season separately.
  */
 function yearInLolRecapUrl({ gameName, tagLine, region, year } = {}) {
   const slug = yearInLolProfileSlug(gameName, tagLine);
