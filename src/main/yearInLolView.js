@@ -1,12 +1,11 @@
 "use strict";
 
 const { WebContentsView, shell } = require("electron");
-const { yearInLolRecapUrl, isYearInLolUrl } = require("../shared/yearInLol");
+const { selectRecapYear } = require("./selectRecapYear");
+const { yearInLolRecapUrl, isYearInLolUrl, normalizeRecapYear, YEARIN_CURRENT_YEAR } = require("../shared/yearInLol");
 const { beginMainFrameLoad } = require("../shared/yearInLolLoad");
 
 const PARTITION = "persist:yearinlol";
-const USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 function createYearInLolView(getHostWindow, options = {}) {
   const emitState =
@@ -39,7 +38,6 @@ function createYearInLolView(getHostWindow, options = {}) {
       },
     });
     const wc = view.webContents;
-    wc.setUserAgent(USER_AGENT);
     wc.setWindowOpenHandler(({ url }) => {
       if (isYearInLolUrl(url)) {
         wc.loadURL(url).catch(() => {});
@@ -121,7 +119,9 @@ function createYearInLolView(getHostWindow, options = {}) {
     applyBounds();
   }
 
-  async function navigate(url, start) {
+  let requested;
+  async function navigate(url, year) {
+    requested = { url, year };
     // Electron navigation events have no request identifier. Retire a view
     // with outstanding work before installing listeners for a new request.
     if (cancelActiveLoad || view?.webContents.isLoadingMainFrame?.()) destroy();
@@ -131,14 +131,22 @@ function createYearInLolView(getHostWindow, options = {}) {
     attach();
     const wc = ensureView().webContents;
     emitState({ phase: "loading", url });
+    let firstDocument = true;
     const wait = beginMainFrameLoad(wc, url, {
+      verifyYear() {
+        const args = [year, YEARIN_CURRENT_YEAR, firstDocument];
+        firstDocument = false;
+        return wc.executeJavaScriptInIsolatedWorld(1, [{
+          code: `(${selectRecapYear})(...${JSON.stringify(args)})`,
+        }]);
+      },
       isActive: () => generation === loadGeneration,
       emitState,
     });
     cancelActiveLoad = wait.cancel;
     // The event waiter owns the timeout even if loadURL never settles.
     try {
-      Promise.resolve(start(wc)).catch(wait.fail);
+      wc.loadURL(url, { extraHeaders: "Cache-Control: no-cache\n" }).catch(wait.fail);
     } catch (error) {
       wait.fail(error);
     }
@@ -157,13 +165,12 @@ function createYearInLolView(getHostWindow, options = {}) {
       return { ok: false, message };
     }
 
-    return navigate(url, (wc) => wc.loadURL(url));
+    return navigate(url, normalizeRecapYear(year));
   }
 
   async function reload() {
-    const url = currentUrl();
-    if (!url) return { ok: false, message: "Nothing to reload yet." };
-    return navigate(url, (wc) => wc.loadURL(url));
+    if (requested) return navigate(requested.url, requested.year);
+    return { ok: false, message: "Nothing to reload yet." };
   }
 
   function currentUrl() {

@@ -397,3 +397,105 @@ test("a late HTTP response cannot finish a different account's recap", async () 
     else delete require.cache[path];
   }
 });
+
+test("403 stays an error with a browser fallback and does not run year selection", async () => {
+  const wc = mockWebContents();
+  let checked = false;
+  const wait = beginMainFrameLoad(wc, "recap", { verifyYear: () => { checked = true; } });
+  wc.emit("did-navigate", {}, "recap", 403);
+  wc.emit("did-finish-load");
+  const result = await wait.promise;
+  assert.equal(result.ok, false);
+  assert.equal(result.httpStatus, 403);
+  assert.match(result.message, /403.*browser/);
+  assert.equal(checked, false);
+});
+
+test("a 200 response cannot reveal an unconfirmed year", async () => {
+  const wc = mockWebContents();
+  const wait = beginMainFrameLoad(wc, "recap", { verifyYear: async () => false });
+  wc.emit("did-navigate", {}, "recap", 200);
+  wc.emit("did-finish-load");
+  assert.match((await wait.promise).message, /confirm.*year/);
+});
+
+test("a year link replacing the page must pass checks for the new document", async () => {
+  const wc = mockWebContents();
+  let resolveFirst;
+  let calls = 0;
+  const wait = beginMainFrameLoad(wc, "recap", {
+    verifyYear: () => ++calls === 1 ? new Promise(resolve => { resolveFirst = resolve; }) : false,
+  });
+  wc.emit("did-navigate", {}, "recap", 200);
+  wc.emit("did-finish-load");
+  wc.emit("did-navigate", {}, "other", 200);
+  resolveFirst(true);
+  wc.emit("did-finish-load");
+  assert.equal((await wait.promise).ok, false);
+});
+
+test("reload revalidates the requested profile and picks each year even if the site defaults to 2026", async () => {
+  const vm = require("node:vm");
+  const electron = require.resolve("electron");
+  const old = require.cache[electron];
+  const file = require.resolve("../src/main/yearInLolView");
+  const requests = [];
+  let selected;
+  let ignoreClick = false;
+  let headings = [];
+  class FakeView {
+    constructor() {
+      const wc = mockWebContents();
+      this.webContents = Object.assign(wc, {
+        setWindowOpenHandler() {}, close() {}, insertCSS: async () => {},
+        getURL: () => "https://yearin.lol/",
+        async loadURL(url, options) {
+          requests.push({ url, options });
+          selected = 2026;
+          wc.emit("did-navigate", {}, wc.getURL(), 200);
+          wc.emit("did-finish-load");
+        },
+        executeJavaScriptInIsolatedWorld(world, [{ code }]) {
+          const controls = YEARIN_RECAP_YEARS.map(year => ({
+            textContent: String(year),
+            getClientRects: () => [{}],
+            matches: () => year === selected,
+            click() { if (!ignoreClick) selected = year; },
+          }));
+          return vm.runInNewContext(code, {
+            location: { origin: "https://yearin.lol" },
+            document: { querySelectorAll(selector) {
+              if (selector.includes("button")) return controls;
+              return selector.includes("h1") ? headings : [];
+            } },
+            setTimeout: callback => callback(),
+          });
+        },
+      });
+    }
+    setBounds() {}
+  }
+  require.cache[electron] = { exports: { WebContentsView: FakeView } };
+  try {
+    const controller = require(file).createYearInLolView(() => null);
+    const account = { gameName: "Test", tagLine: "NA1", region: "na" };
+    for (const year of YEARIN_RECAP_YEARS) {
+      assert.equal((await controller.loadRecap(account, year)).ok, true);
+      assert.equal(selected, year);
+    }
+    assert.equal((await controller.reload()).ok, true);
+    assert.equal(selected, 2021);
+    assert.equal(requests.at(-1).url, yearInLolRecapUrl({ ...account, year: 2021 }));
+    assert.match(requests.at(-1).options.extraHeaders, /no-cache/);
+    ignoreClick = true;
+    assert.equal((await controller.loadRecap(account, 2024)).ok, false);
+    ignoreClick = false;
+    headings = [{ textContent: "2026 recap", getClientRects: () => [{}] }];
+    assert.equal((await controller.loadRecap(account, 2024)).ok, false);
+    controller.destroy();
+  } finally {
+    delete require.cache[file];
+    if (old) require.cache[electron] = old;
+    else delete require.cache[electron];
+  }
+});
