@@ -106,6 +106,30 @@ test("stale live client during champ select does not override the current lobby"
   assert.ok(snapshot.roster.scout && !snapshot.roster.scout.status.includes("Waiting for team assignments"));
 });
 
+test("stale picks cannot reopen champ select while loading or after the game", async () => {
+  let phase = "ChampSelect";
+  const match = createLiveMatch({
+    findClientAuth: async () => ({}),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({ phase, gameData: { queue: { id: 2400 } } }),
+    readChampSelect: async () => newChampSelect,
+    fetchLivePayload: async () => null,
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => historyPayload,
+    readSummonerByRiotId: async () => null,
+  });
+  assert.equal((await match.poll()).roster.champSelect, true);
+  for (phase of ["GameStart", "InProgress", "Reconnect", "PreEndOfGame", "EndOfGame"]) {
+    const snapshot = await match.poll();
+    assert.equal(snapshot.phase, phase);
+    assert.ok(!snapshot.roster.champSelect);
+    assert.equal(snapshot.champSelect, null);
+    assert.deepEqual(snapshot.benchOptions, []);
+    if (phase.endsWith("EndOfGame")) assert.ok(snapshot.roster.waiting);
+    else assert.ok(snapshot.roster.loading);
+  }
+});
+
 test("hung gameflow falls back to champ select instead of a stale in-game roster", async () => {
   const staleInProgress = {
     phase: "InProgress",

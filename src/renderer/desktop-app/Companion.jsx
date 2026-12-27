@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function Companion({ state, mode }) {
+export default function Companion({ state, mode, expanded = false }) {
   const coach = state?.coach;
   if (!coach || mode !== "live") return null;
   const m = coach.metrics;
@@ -22,7 +22,7 @@ export default function Companion({ state, mode }) {
   ].filter(([, lines]) => lines?.length);
   if (!groups.length) return null;
   return (
-    <details className="companion-panel" open>
+    <details className="companion-panel" open={expanded}>
       <summary>
         Match notes · {m.patch}
         {m.stale ? " · older patch" : ""}

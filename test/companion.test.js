@@ -41,12 +41,18 @@ test("shared history requires same team and respects hidden players",()=>{
  const blue=["a","b","c","d"].map(puuid=>({puuid,team:"blue",you:puuid==="a",hidden:puuid==="d",championName:"Lux"}));
  const games=Array.from({length:6},(_,i)=>({gameId:i+1,teamId:100,championName:"Lux",win:true}));
  const histories={a:games,b:games,c:games.map(g=>({...g,teamId:200})),d:games};
- attachLobbyScout({blue},histories);
+ const roster={blue};
+ attachLobbyScout(roster,histories);
  assert.equal(blue[1].scout.shared.length,1);
  assert.match(blue[1].scout.shared[0],/Met 6/);
- histories.c=games;attachLobbyScout({blue},histories);
- assert.equal(blue[1].scout.shared.length,2);
- assert.match(blue[1].scout.shared[1],/possible duo/);
+ assert.equal(roster.scout.duos.length,1);
+ histories.c=[games[0],games[0],games[1],{...games[2],remake:true}];
+ attachLobbyScout(roster,histories);
+ assert.equal(roster.scout.duos.length,1);
+ histories.c.push(games[3]);
+ attachLobbyScout(roster,histories);
+ assert.deepEqual(roster.scout.duos.map(pair=>pair.games),[6,3,3]);
+ assert.equal(blue[1].scout.shared.length,1);
 });
 test("bench and purchase signals follow the local team",()=>{
  const blue=["Lux","Brand","Ahri","Orianna","Ziggs"].map((championName,i)=>({championName,you:!i,team:"blue"}));

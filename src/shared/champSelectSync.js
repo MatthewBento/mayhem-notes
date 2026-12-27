@@ -81,6 +81,9 @@ function gameflowInGamePhase(session) {
 /** Champ-select session wins over a timed-out or lagging gameflow read unless live client is in-game. */
 function reconcileGameflowSession({ gameflow, gameflowFresh, champSelect, liveTrusted, previous }) {
   const champActive = champSelectSessionActive(champSelect);
+  if (gameflowFresh && ["PreEndOfGame", "EndOfGame", "WaitingForStats", "TerminatedInError"].includes(gameflow?.phase)) {
+    return gameflow;
+  }
   const inGameFlow = gameflowFresh && gameflowInGamePhase(gameflow);
   if (champActive && !liveTrusted && !inGameFlow) {
     const base = gameflowFresh && gameflow ? gameflow : previous || {};

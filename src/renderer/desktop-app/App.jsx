@@ -362,11 +362,11 @@ export default function App() {
 
             {shopStatus ? <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{shopStatus}</p> : null}
             {importStatus ? <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{importStatus}</p> : null}
-            {roster.champSelect && ui.importPlan && !ui.importPlan.canImport && ui.importPlan.message ? (
+            {panels.showGuide && roster.champSelect && ui.importPlan && !ui.importPlan.canImport && ui.importPlan.message ? (
               <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{ui.importPlan.message}</p>
             ) : null}
 
-            <Companion state={overlay} mode="live"/>
+            {!roster.waiting && <Companion state={overlay} mode="live" expanded={panels.showGuide} />}
             <BenchStrip
               roster={roster}
               mode={ui.mode}
@@ -959,12 +959,9 @@ function scoutTagToneClass(tone) {
 }
 
 function lobbyPhaseLabel(roster) {
-  if (roster && roster.champSelect) return "Champ select";
-  const status = String((roster && roster.scout && roster.scout.status) || (roster && roster.status) || "").toLowerCase();
-  if (status.includes("loading") || status.includes("game start")) return "Loading";
-  if (status.includes("in progress") || (roster && roster.phase === "InProgress")) return "In game";
-  const raw = String((roster && roster.scout && roster.scout.status) || (roster && roster.status) || "").trim();
-  return raw || "Scouting";
+  if (roster.loading) return "Loading";
+  if (roster.champSelect) return "Champ select";
+  return roster.inGame ? "In game" : roster.status || "Scouting";
 }
 
 function playerAccent(player, blockSide, yourSide) {
@@ -1012,8 +1009,6 @@ function PlayersView({ roster }) {
   const blocks = teamBlocks(roster);
   const you = youPlayer(roster);
   const yourSide = you && you.team === "red" ? "red" : "blue";
-  const allyFlags = (roster.scout?.flags || []).filter((flag) => flag.side === "ally");
-  const enemyFlags = (roster.scout?.flags || []).filter((flag) => flag.side !== "ally");
   const phase = lobbyPhaseLabel(roster);
   return (
     <div className="lobby-page">
@@ -1022,7 +1017,7 @@ function PlayersView({ roster }) {
       </div>
       <div className={`lobby-teams${blocks.length === 1 ? " single" : ""}`}>
         {blocks.map((block) => {
-          const teamFlags = block.side === yourSide ? allyFlags : enemyFlags;
+          const duos = (roster.scout?.duos || []).filter(duo => duo.side === block.side);
           return (
             <section className="lobby-team panel" key={block.side}>
               <header className="lobby-team-head">
@@ -1030,18 +1025,7 @@ function PlayersView({ roster }) {
                   <span className="lobby-team-label">{block.title}</span>
                   <span className="lobby-team-count">{block.players.length}</span>
                 </h2>
-                {teamFlags.length ? (
-                  <div className="lobby-team-flags" aria-label="Team scouting callouts">
-                    {teamFlags.map((flag) => (
-                      <span
-                        key={flag.side + flag.text}
-                        className={`lobby-flag ${scoutTagToneClass(flag.tone)}`}
-                      >
-                        {flag.label}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
+                {duos.length > 0 && <PossibleDuos duos={duos} />}
               </header>
               <FlatPlayerList players={block.players} blockSide={block.side} yourSide={yourSide} />
             </section>
@@ -1051,6 +1035,29 @@ function PlayersView({ roster }) {
       <p className="champ-meta lobby-foot">
         Ranks come from the League client. Streamer Mode hides player names.
       </p>
+    </div>
+  );
+}
+
+function PossibleDuos({ duos }) {
+  const rows = duos.map(({ first, second, games }, index) => (
+    <div className="duo-pair" key={index}>
+      <strong>{first} + {second}</strong>
+      <span>{games} games as teammates</span>
+    </div>
+  ));
+  return (
+    <div className="lobby-duos">
+      <span className="duo-label">{duos.length === 1 ? "Possible duo" : "Possible duos"}</span>
+      <div>
+        {rows.slice(0, 2)}
+        {rows.length > 2 && (
+          <details>
+            <summary>{rows.length - 2} more</summary>
+            {rows.slice(2)}
+          </details>
+        )}
+      </div>
     </div>
   );
 }
@@ -1077,24 +1084,21 @@ function RankBadge({ queue, text, tier }) {
   );
 }
 
-function FormStrip({ scout }) {
+function FormSummary({ scout }) {
   if (!scout || !scout.form || !scout.form.games) {
     return <span className="form-empty">{scout?.reason || "—"}</span>;
   }
   const pct = Math.round((scout.form.wins / scout.form.games) * 100);
   return (
-    <div className="form-strip" title={scout.form.text}>
+    <div className="form-summary">
+      <span className="form-sample">Last {scout.form.games}</span>
       <div className="form-record">
         <span className="form-wl mono">{scout.form.shortText}</span>
         <span className="form-pct mono">{pct}%</span>
       </div>
-      <div className="form-micros" aria-hidden="true">
-        {(scout.form.results || []).map((result, index) => (
-          <span key={index} className={`form-micro ${result === "W" ? "win" : "loss"}`}>
-            {result}
-          </span>
-        ))}
-      </div>
+      {scout.tags?.filter(tag => tag.id.endsWith("-streak")).map(tag => (
+        <span key={tag.id} className={`form-streak ${tag.id}`}>{tag.label}</span>
+      ))}
     </div>
   );
 }
@@ -1106,19 +1110,14 @@ function PlayerRow({ player, accent }) {
     : player.anonymous
       ? "Anonymous"
       : player.riotId || "Unknown";
+  const recordBadge = scout.tags?.some(tag => ["weak-champ", "specialist"].includes(tag.id));
   const champRecord =
-    scout.champion && scout.champion.games > 0
+    !recordBadge && scout.champion && scout.champion.games > 0
       ? `${scout.champion.wins}W–${scout.champion.losses}L on ${player.championName || "champ"}`
       : "";
-  const gamesNote =
-    scout.champion && scout.champion.games > 0
-      ? `${scout.champion.games} game${scout.champion.games === 1 ? "" : "s"} · ${scout.confidence || "Sample"}`
-      : "";
-  const frequent =
-    scout.champion &&
-    scout.champion.games >= 6 &&
-    scout.champion.games >= (scout.historyGames || 0) * 0.6;
-
+  const badges = (scout.tags || []).filter(tag =>
+    !tag.id.endsWith("-streak") && !["hot-form", "cold-form"].includes(tag.id)
+  );
   return (
     <article className={`scout-row ${accent}${player.you ? " is-you" : ""}`}>
       <div className="scout-col scout-identity">
@@ -1133,8 +1132,8 @@ function PlayerRow({ player, accent }) {
             {player.you ? <span className="you-chip">You</span> : null}
           </div>
           <div className="scout-riot champ-meta">{identity}</div>
-          <div className="scout-inline-tags">
-            {(scout.tags || []).map((tag) => (
+          {badges.length > 0 && <div className="scout-inline-tags">
+            {badges.map((tag) => (
               <span
                 key={tag.id}
                 className={`scout-inline-tag ${scoutTagToneClass(tag.tone)}`}
@@ -1143,10 +1142,7 @@ function PlayerRow({ player, accent }) {
                 {tag.label}
               </span>
             ))}
-            {scout.form?.shortText && scout.form.games ? (
-              <span className="scout-inline-tag tone-muted mono">{scout.form.shortText} last {scout.form.games}</span>
-            ) : null}
-          </div>
+          </div>}
         </div>
       </div>
       <div className="scout-col scout-ranks">
@@ -1163,12 +1159,6 @@ function PlayerRow({ player, accent }) {
           <span className="stat-line stat-muted">Mode KDA —</span>
         )}
         {champRecord ? <span className="stat-line stat-champ">{champRecord}</span> : null}
-        {gamesNote ? (
-          <span className="stat-line stat-meta champ-meta">
-            {gamesNote}
-            {frequent ? " · Frequent" : ""}
-          </span>
-        ) : null}
         {(scout.shared || []).map((line) => (
           <span key={line} className="stat-line stat-meta champ-meta">
             {line}
@@ -1176,7 +1166,7 @@ function PlayerRow({ player, accent }) {
         ))}
       </div>
       <div className="scout-col scout-form">
-        <FormStrip scout={scout} />
+        <FormSummary scout={scout} />
       </div>
       <div className="scout-col scout-links">
         <div className="link-pill-group" role="group" aria-label="Profile links">
