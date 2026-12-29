@@ -57,7 +57,11 @@ function pruneSupersededPortableExes(userDataDir, keepExe) {
     if (!/^MayhemNotes-Portable-.*\.exe$/i.test(name)) continue;
     const full = path.join(dir, name);
     if (path.resolve(full) === path.resolve(keepExe)) continue;
-    fs.rmSync(full, { force: true });
+    try {
+      fs.rmSync(full, { force: true });
+    } catch (_error) {
+      /* exe may still be locked by the outer portable watch process */
+    }
   }
 }
 

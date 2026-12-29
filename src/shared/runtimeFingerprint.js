@@ -63,6 +63,9 @@ function runtimeFingerprintInputs(root) {
     "src/shared/channelState.js",
     "src/shared/runtimeFingerprint.js",
     "src/shared/channelManifest.js",
+    "src/shared/channelRollback.js",
+    "src/shared/portableHandoff.js",
+    "src/shared/relaunchArgs.js",
   ];
   for (const rel of relativeFiles) {
     const file = path.join(root, rel);

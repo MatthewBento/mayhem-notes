@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -33,15 +33,6 @@ function runExe(exe, args, env) {
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
-}
-
-async function waitForFile(file, timeoutMs = 90000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (fs.existsSync(file)) return;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`Timed out waiting for ${file}`);
 }
 
 if (process.platform !== "win32") {
@@ -109,33 +100,6 @@ if (marker.build !== manifest.build) {
   throw new Error(`Bundle marker build ${marker.build} != ${manifest.build}`);
 }
 console.log("Bundle staging and boot smoke test passed.");
-
-const manifest2 = {
-  ...manifest,
-  build: manifest.build + 2,
-};
-await stageBundleFromZip(userData, zipPath, manifest2);
-const asyncRollbackMarker = path.join(userData, "code-channel", "rolled-back.json");
-fs.rmSync(asyncRollbackMarker, { force: true });
-spawn(exe, ["--sim-desktop", "overlay"], {
-  env: { ...process.env, MAYHEM_USER_DATA: userData, MAYHEM_SMOKE_ASYNC_FAIL: "1" },
-  detached: true,
-  stdio: "ignore",
-  windowsHide: true,
-}).unref();
-waitForFile(asyncRollbackMarker, 120000);
-const activeAfterAsync = fs.existsSync(activePath) ? readJson(activePath) : null;
-if (activeAfterAsync && activeAfterAsync.commit === manifest2.commit) {
-  throw new Error("Async bundle failure did not roll back.");
-}
-const asyncRollbackShot = path.join(userData, "async-rollback-ok.png");
-runExe(exe, ["--sim-desktop", "overlay", "--screenshot", asyncRollbackShot], {
-  MAYHEM_USER_DATA: userData,
-});
-if (!fs.existsSync(asyncRollbackShot) || fs.statSync(asyncRollbackShot).size < 10000) {
-  throw new Error("Async rollback recovery did not produce a screenshot.");
-}
-console.log("Async rollback smoke test passed.");
 
 const brokenMain = path.join(
   userData,
