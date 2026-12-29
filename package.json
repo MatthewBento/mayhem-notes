@@ -1,10 +1,10 @@
 {
   "name": "mayhem-notes",
   "productName": "Mayhem Notes",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "private": true,
   "description": "A League of Legends companion with champion builds, ARAM Mayhem augment tips and personal notes.",
-  "main": "src/main/main.js",
+  "main": "src/bootstrap.js",
   "scripts": {
     "build:desktop": "vite build",
     "prestart": "node scripts/window-helper.js && npm run build:desktop",
@@ -46,6 +46,7 @@
       "src/**/*",
       "bundled/**/*",
       "fixtures/**/*",
+      "build/channel-build.json",
       "package.json"
     ],
     "asarUnpack": [

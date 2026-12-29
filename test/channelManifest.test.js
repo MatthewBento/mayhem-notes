@@ -1,0 +1,51 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  parseManifest,
+  isNewerChannelBuild,
+  interpretChannelManifest,
+  buildLabel,
+} = require("../src/shared/channelManifest");
+
+const sampleManifest = {
+  schema: 1,
+  version: "0.6.8",
+  build: 12,
+  commit: "a".repeat(40),
+  builtAt: "2026-12-29T00:00:00.000Z",
+  runtimeFingerprint: "a".repeat(64),
+  portable: {
+    name: "MayhemNotes-Portable-0.6.8.exe",
+    url: "https://example.test/portable.exe",
+    size: 1000,
+    sha256: "b".repeat(64),
+  },
+  bundle: {
+    name: "MayhemNotes-bundle-abc1234.zip",
+    url: "https://example.test/bundle.zip",
+    size: 200,
+    sha256: "c".repeat(64),
+  },
+};
+
+test("channel manifest parsing and ordering never downgrade", () => {
+  const parsed = parseManifest(sampleManifest);
+  assert.ok(parsed);
+  assert.equal(parsed.shortCommit, "aaaaaaa");
+  assert.equal(isNewerChannelBuild(parsed, { version: "0.6.8", build: 11 }), true);
+  assert.equal(isNewerChannelBuild(parsed, { version: "0.6.8", build: 12 }), false);
+  assert.equal(isNewerChannelBuild(parsed, { version: "0.6.9", build: 1 }), false);
+  assert.equal(isNewerChannelBuild({ version: "0.6.7", build: 99 }, { version: "0.6.8", build: 1 }), false);
+  const interpreted = interpretChannelManifest(sampleManifest, { version: "0.6.8", build: 10 }, "portable", "a".repeat(64));
+  assert.equal(interpreted.available, true);
+  assert.equal(interpreted.updateMode, undefined);
+  assert.equal(interpreted.canBundle, true);
+  assert.equal(interpretChannelManifest(sampleManifest, { version: "0.6.8", build: 12 }, "portable", "a".repeat(64)).available, false);
+  assert.equal(
+    interpretChannelManifest(sampleManifest, { version: "0.6.8", build: 10 }, "portable", "d".repeat(64)).canBundle,
+    false,
+  );
+  assert.equal(buildLabel({ version: "0.6.8", build: 12, commit: "abc1234" }), "0.6.8 · #12 · abc1234");
+});

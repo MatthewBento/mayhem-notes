@@ -1,0 +1,63 @@
+name: Continuous Windows build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: continuous-win-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build-windows:
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Stamp channel build metadata
+        shell: bash
+        run: node scripts/write-channel-build.mjs "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
+      - run: node scripts/window-helper.js
+      - run: npm run build:desktop
+      - run: node scripts/runtime-fingerprint.mjs
+      - run: node scripts/pack-channel-bundle.mjs
+      - run: npm run tessdata
+      - run: npm run dist:win
+      - name: Write manifest
+        run: node scripts/write-channel-manifest.mjs
+      - name: Publish continuous release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          TAG=continuous
+          COMMIT7=${GITHUB_SHA::7}
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "Continuous builds" --notes "Rolling Windows builds from main. Not a numbered release."
+          gh release upload "$TAG" dist/MayhemNotes-Portable-${VERSION}.exe --clobber
+          if [ -f "dist/MayhemNotes-Setup-${VERSION}.exe" ]; then
+            gh release upload "$TAG" dist/MayhemNotes-Setup-${VERSION}.exe --clobber
+          fi
+          cp dist-channel/MayhemNotes-bundle.zip "dist-channel/MayhemNotes-bundle-${COMMIT7}.zip"
+          gh release upload "$TAG" "dist-channel/MayhemNotes-bundle-${COMMIT7}.zip" --clobber
+          gh release upload "$TAG" dist-channel/manifest.json --clobber

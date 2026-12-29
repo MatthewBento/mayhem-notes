@@ -79,30 +79,38 @@ function interpretRelease(release, currentVersion, kind) {
 function updateBannerCopy(update) {
   if (!update || !update.available) return null;
   const version = update.latestVersion || "";
+  const tag = update.shortCommit ? `${version} (${update.shortCommit})` : version;
   if (update.status === "downloading") {
     return {
-      title: `Downloading Mayhem Notes ${version}`,
+      title: `Downloading Mayhem Notes ${tag}`,
       detail: update.progress ? `${Math.round(update.progress)}%` : update.message || "This stays in the background.",
       action: "",
     };
   }
+  if (update.updateMode === "bundle") {
+    return {
+      title: `Mayhem Notes ${tag} is ready`,
+      detail: update.status === "downloaded" ? "Restart when you're free." : "A small app update is available.",
+      action: update.status === "downloaded" ? "Restart now" : "Download update",
+    };
+  }
   if (update.kind === "portable") {
     return {
-      title: `Mayhem Notes ${version} is ready`,
-      detail: "Download the new portable file and open it.",
-      action: update.status === "downloaded" ? "Open download" : "Download update",
+      title: `Mayhem Notes ${tag} is ready`,
+      detail: "Download the new portable build and switch over.",
+      action: update.status === "downloaded" ? "Switch now" : "Download update",
     };
   }
   if (update.status === "downloaded") {
     return {
-      title: `Mayhem Notes ${version} is ready`,
-      detail: "Restart to finish installing.",
-      action: "Restart and install",
+      title: `Mayhem Notes ${tag} is ready`,
+      detail: "Run the installer when you're free.",
+      action: "Open installer",
     };
   }
   return {
-    title: `Mayhem Notes ${version} is ready`,
-    detail: "Install the Setup update when you're free.",
+    title: `Mayhem Notes ${tag} is ready`,
+    detail: "Download the installer when you're free.",
     action: "Download and install",
   };
 }

@@ -66,6 +66,7 @@ const { splitRiotId } = require("../shared/profiles");
 const { importPlan, combineImportResults, importFailureMessage } = require("../shared/runeImport");
 const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
 const { createUpdater } = require("./updater");
+const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
 const { enemyCounterTips } = require("../shared/enemyCounters");
@@ -1831,6 +1832,7 @@ function registerIpc() {
   });
   ipcMain.on("desktop-ready", () => {
     desktopReady = true;
+    codeChannel.confirmBoot(app.getPath("userData"));
     const token=argValue("--confirm-start");
     if(token&&!simDesktop&&/^[a-f0-9]{32}$/.test(token))setTimeout(()=>{
       if(desktop&&!desktop.isDestroyed()&&!desktop.webContents.isCrashed())
@@ -2074,6 +2076,11 @@ async function boot() {
     },
   });
   updateState = updater.snapshot();
+  codeChannel.startBootWatch(app.getPath("userData"), () => {
+    log("Code update rolled back after a failed startup.");
+    updateState = updater.snapshot();
+    sendState();
+  });
   liveMatch = createLiveMatch({
     onSpellCheck: headless || simDesktop ? null : require("./spellReminder").check,
     patch: (stats && stats.statsPatch) || "26.24",
