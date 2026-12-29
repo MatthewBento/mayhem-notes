@@ -66,6 +66,7 @@ const { splitRiotId } = require("../shared/profiles");
 const { importPlan, combineImportResults, importFailureMessage } = require("../shared/runeImport");
 const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
 const { createUpdater } = require("./updater");
+const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
 const { enemyCounterTips } = require("../shared/enemyCounters");
@@ -1831,6 +1832,10 @@ function registerIpc() {
   });
   ipcMain.on("desktop-ready", () => {
     desktopReady = true;
+    const userDataDir = app.getPath("userData");
+    codeChannel.confirmBoot(userDataDir);
+    const { recordConfirmedPortableUpdate } = require("../shared/portableHandoff");
+    if (app.isPackaged) recordConfirmedPortableUpdate(userDataDir);
     const token=argValue("--confirm-start");
     if(token&&!simDesktop&&/^[a-f0-9]{32}$/.test(token))setTimeout(()=>{
       if(desktop&&!desktop.isDestroyed()&&!desktop.webContents.isCrashed())
@@ -2074,6 +2079,11 @@ async function boot() {
     },
   });
   updateState = updater.snapshot();
+  codeChannel.startBootWatch(app.getPath("userData"), () => {
+    log("Code update rolled back after a failed startup.");
+    updateState = updater.snapshot();
+    sendState();
+  });
   liveMatch = createLiveMatch({
     onSpellCheck: headless || simDesktop ? null : require("./spellReminder").check,
     patch: (stats && stats.statsPatch) || "26.24",
@@ -2151,6 +2161,16 @@ if(argValue("--watch-start")&&process.env.PORTABLE_EXECUTABLE_FILE){
   app.quit();
 } else {
   app.whenReady().then(boot).catch((error) => {
+    const userDataDir = app.getPath("userData");
+    const { appRoot, packagedRoot } = require("../shared/appPaths");
+    const { readJson } = require("../shared/channelState");
+    const channelRollback = require("../shared/channelRollback");
+    const active = readJson(path.join(require("../shared/appPaths").channelDir(userDataDir), "active.json"));
+    if (channelRollback.bundleBootIsUnconfirmed(userDataDir)) {
+      channelRollback.handleBundleBootFailure(userDataDir, active, error);
+      codeChannel.relaunchApp();
+      return;
+    }
     log(`Startup failed: ${error.stack || error.message}`);
     app.quit();
   });

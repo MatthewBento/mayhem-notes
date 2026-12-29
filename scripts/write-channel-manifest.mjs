@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { createReadStream } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+function sha256(file) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha256");
+    createReadStream(file)
+      .on("data", (chunk) => hash.update(chunk))
+      .on("error", reject)
+      .on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+async function main() {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const buildMeta = JSON.parse(fs.readFileSync(path.join(root, "build", "channel-build.json"), "utf8"));
+  const version = pkg.version;
+  const tag = "continuous";
+  const base = `https://github.com/MatthewBento/mayhem-notes/releases/download/${tag}`;
+  const commit7 = buildMeta.commit.slice(0, 7);
+  const portableName = `MayhemNotes-Portable-${version}-${commit7}.exe`;
+  const bundleName = `MayhemNotes-bundle-${commit7}.zip`;
+  const portablePath = path.join(root, "dist-channel", portableName);
+  const bundlePath = path.join(root, "dist-channel", "MayhemNotes-bundle.zip");
+  if (!fs.existsSync(portablePath) || !fs.existsSync(bundlePath)) {
+    console.error("Missing commit-specific portable exe or bundle zip.");
+    process.exit(1);
+  }
+  const [portableHash, bundleHash] = await Promise.all([sha256(portablePath), sha256(bundlePath)]);
+  const manifest = {
+    schema: 1,
+    version,
+    build: buildMeta.build,
+    commit: buildMeta.commit,
+    builtAt: buildMeta.builtAt,
+    runtimeFingerprint: String(buildMeta.runtimeFingerprint || "").toLowerCase(),
+    portable: {
+      name: portableName,
+      url: `${base}/${portableName}`,
+      size: fs.statSync(portablePath).size,
+      sha256: portableHash,
+    },
+    bundle: {
+      name: bundleName,
+      url: `${base}/${bundleName}`,
+      size: fs.statSync(bundlePath).size,
+      sha256: bundleHash,
+    },
+  };
+  const outDir = path.join(root, "dist-channel");
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2));
+  console.log(JSON.stringify(manifest, null, 2));
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

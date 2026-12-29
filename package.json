@@ -1,10 +1,10 @@
 {
   "name": "mayhem-notes",
   "productName": "Mayhem Notes",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "private": true,
   "description": "A League of Legends companion with champion builds, ARAM Mayhem augment tips and personal notes.",
-  "main": "src/main/main.js",
+  "main": "src/bootstrap.js",
   "scripts": {
     "build:desktop": "vite build",
     "prestart": "node scripts/window-helper.js && npm run build:desktop",
@@ -15,7 +15,10 @@
     "descriptions": "python3 scripts/build-descriptions.py",
     "tessdata": "node scripts/fetch-tessdata.js",
     "test": "node --test ./test/*.test.js",
-    "dist:win": "node scripts/fetch-tessdata.js && electron-builder --win nsis portable --x64"
+    "dist:win": "node scripts/fetch-tessdata.js && electron-builder --win nsis portable --x64 --publish never",
+    "dist:win:portable": "node scripts/fetch-tessdata.js && electron-builder --win portable --x64 --publish never",
+    "dist:win:dir": "node scripts/fetch-tessdata.js && electron-builder --win dir --x64 --publish never",
+    "smoke:channel": "node scripts/smoke-channel-bundle.mjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
@@ -46,6 +49,7 @@
       "src/**/*",
       "bundled/**/*",
       "fixtures/**/*",
+      "build/channel-build.json",
       "package.json"
     ],
     "asarUnpack": [

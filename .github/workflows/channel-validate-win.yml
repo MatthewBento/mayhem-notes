@@ -1,0 +1,41 @@
+name: Channel validate (Windows)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/bootstrap.js"
+      - "src/main/codeChannel.js"
+      - "src/main/updater.js"
+      - "src/main/main.js"
+      - "src/shared/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/channel-validate-win.yml"
+      - ".github/workflows/continuous-win.yml"
+
+concurrency:
+  group: channel-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/window-helper.js
+      - name: Stamp channel build metadata
+        shell: bash
+        run: node scripts/write-channel-build.mjs "0" "${{ github.event.pull_request.head.sha || github.sha }}"
+      - run: npm run build:desktop
+      - run: npm run tessdata
+      - run: node scripts/pack-channel-bundle.mjs
+      - run: npm run dist:win:portable
+      - run: npm run smoke:channel

@@ -1,6 +1,8 @@
 build/GameWindow.exe
 node_modules/
 dist/
+dist-channel/
+cache/
 src/renderer/dist/
 bundled/tessdata/
 eng.traineddata

@@ -1722,7 +1722,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         <div className="kicker">Updates</div>
         <div className="setting-row">
           <div>
-            <div>Mayhem Notes {appVersion || update?.currentVersion || ""}</div>
+            <div>Mayhem Notes {update?.buildLabel || appVersion || update?.currentVersion || ""}</div>
             <div className="champ-meta">
               {update?.message || "Mayhem Notes checks for updates when it starts. You can also check manually."}
             </div>
@@ -1741,11 +1741,16 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
         {update?.available ? (
           <div className="setting-row">
             <div>
-              <div>Mayhem Notes {update.latestVersion} is ready</div>
+              <div>
+                Mayhem Notes {update.latestVersion}
+                {update.shortCommit ? ` (${update.shortCommit})` : ""} is ready
+              </div>
               <div className="champ-meta">
-                {update.kind === "portable"
-                  ? "Download the new portable file and open it."
-                  : "Download and run the installer."}
+                {update.updateMode === "bundle"
+                  ? "Download the app update, then restart when you're free."
+                  : update.kind === "portable"
+                    ? "Download the new portable build and switch over."
+                    : "Download and run the installer."}
               </div>
             </div>
             <button
@@ -1756,7 +1761,11 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
                 setUpdateStatus(result?.message || "");
               }}
             >
-              {update.kind === "portable" ? "Download update" : "Download and install"}
+              {update.updateMode === "bundle"
+                ? "Download update"
+                : update.kind === "portable"
+                  ? "Download update"
+                  : "Download and install"}
             </button>
           </div>
         ) : null}
