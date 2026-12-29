@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { extractZip } from "./zip-util.mjs";
 
 const require = createRequire(import.meta.url);
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -20,19 +21,6 @@ function findPackagedExe() {
   const unpacked = path.join(dist, "win-unpacked", "Mayhem Notes.exe");
   if (fs.existsSync(unpacked)) return unpacked;
   throw new Error("No packaged Windows binary found in dist/.");
-}
-
-function extractZip(zipPath, dest) {
-  fs.mkdirSync(dest, { recursive: true });
-  execFileSync(
-    "powershell",
-    [
-      "-NoProfile",
-      "-Command",
-      `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${dest.replace(/'/g, "''")}' -Force`,
-    ],
-    { stdio: "inherit" },
-  );
 }
 
 function runExe(exe, args, env) {

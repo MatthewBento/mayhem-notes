@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { createZip } from "./zip-util.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const outDir = path.join(root, "dist-channel");
@@ -32,19 +32,7 @@ for (const rel of [
   fs.cpSync(src, dest, { recursive: true });
 }
 
-if (process.platform === "win32") {
-  execFileSync(
-    "powershell",
-    [
-      "-NoProfile",
-      "-Command",
-      `Compress-Archive -Path '${staging.replace(/'/g, "''")}\\*' -DestinationPath '${bundleZip.replace(/'/g, "''")}' -Force`,
-    ],
-    { stdio: "inherit" },
-  );
-} else {
-  execFileSync("zip", ["-qr", bundleZip, "."], { cwd: staging, stdio: "inherit" });
-}
+createZip(staging, bundleZip);
 
 fs.rmSync(staging, { recursive: true, force: true });
 console.log(`Wrote ${bundleZip}`);

@@ -78,24 +78,14 @@ function updateDestName(userDataDir, manifest, kind) {
 
 async function extractZip(zipPath, dest) {
   fs.mkdirSync(dest, { recursive: true });
-  if (process.platform === "win32") {
-    const { execFile } = require("child_process");
-    const { promisify } = require("util");
-    const run = promisify(execFile);
-    await run(
-      "powershell",
-      [
-        "-NoProfile",
-        "-Command",
-        `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${dest.replace(/'/g, "''")}' -Force`,
-      ],
-      { windowsHide: true },
-    );
-    return;
-  }
   const { execFile } = require("child_process");
   const { promisify } = require("util");
-  await promisify(execFile)("unzip", ["-oq", zipPath, "-d", dest]);
+  const run = promisify(execFile);
+  if (process.platform === "win32") {
+    await run("tar", ["-xf", zipPath, "-C", dest], { windowsHide: true });
+    return;
+  }
+  await run("unzip", ["-oq", zipPath, "-d", dest]);
 }
 
 async function stageBundle(userDataDir, asset, manifest) {
