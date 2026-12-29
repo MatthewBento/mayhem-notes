@@ -6,9 +6,8 @@ const { parseNormalizedHistory } = require("../src/shared/matchHistory");
 const {
   benchPersonalRecord,
   championDescriptorFromBenchOption,
-  scoutMatchWindow,
 } = require("../src/shared/benchPersonalRecord");
-const { attachLobbyScout } = require("../src/shared/lobbyScout");
+const { attachLobbyScout, scoutMatchWindow } = require("../src/shared/lobbyScout");
 
 const velkozOption = {
   numericId: 161,
@@ -23,23 +22,28 @@ const teemoOption = {
 };
 
 test("bench personal record shows loading, unavailable, empty, and W/L states", () => {
-  assert.deepEqual(benchPersonalRecord(null, velkozOption, "KIWI"), {
-    state: "loading",
-    label: "Loading",
+  assert.deepEqual(benchPersonalRecord(null, velkozOption), {
+    state: "unavailable",
+    label: "History unavailable",
   });
   assert.deepEqual(
-    benchPersonalRecord({ pending: true, status: "pending", matches: [] }, velkozOption, "KIWI"),
+    benchPersonalRecord({ pending: true, status: "pending", matchWindow: [] }, velkozOption),
     { state: "loading", label: "Loading" },
   );
   assert.deepEqual(
-    benchPersonalRecord({ status: "unavailable", matches: [] }, velkozOption, "KIWI"),
+    benchPersonalRecord({ status: "unavailable", matchWindow: [] }, velkozOption),
     { state: "unavailable", label: "History unavailable" },
   );
 
   const emptyLoaded = benchPersonalRecord(
-    { status: "ok", matches: parseNormalizedHistory([{ win: true, championName: "Lux", championId: "Lux" }]) },
+    {
+      status: "ok",
+      matchWindow: scoutMatchWindow(
+        parseNormalizedHistory([{ win: true, championName: "Lux", championId: "Lux" }]),
+        { gameMode: "KIWI" },
+      ),
+    },
     velkozOption,
-    "KIWI",
   );
   assert.equal(emptyLoaded.state, "empty");
   assert.equal(emptyLoaded.label, "No recent games");
@@ -50,7 +54,10 @@ test("bench personal record shows loading, unavailable, empty, and W/L states", 
     { win: false, championName: "Vel'Koz", championId: "Velkoz", queueId: 2400, gameMode: "KIWI" },
     { win: true, championName: "Lux", championId: "Lux", queueId: 2400, gameMode: "KIWI" },
   ]);
-  const record = benchPersonalRecord({ status: "ok", matches: rows }, velkozOption, "KIWI");
+  const record = benchPersonalRecord(
+    { status: "ok", matchWindow: scoutMatchWindow(rows, { gameMode: "KIWI" }) },
+    velkozOption,
+  );
   assert.equal(record.state, "record");
   assert.equal(record.label, "You 2W-1L");
   assert.equal(record.wins, 2);
@@ -67,7 +74,7 @@ test("scout match window prefers Mayhem games when enough are in recent history"
     { win: false, championName: "Ahri", championId: "Ahri", queueId: 2400, gameMode: "KIWI" },
     { win: true, championName: "Syndra", championId: "Syndra", queueId: 420, gameMode: "CLASSIC" },
   ]);
-  const window = scoutMatchWindow(rows, "KIWI");
+  const window = scoutMatchWindow(rows, { gameMode: "KIWI", gameModeRaw: "KIWI" });
   assert.equal(window.length, 6);
   assert.ok(window.every((row) => row.gameMode === "KIWI" || row.queueId === 2400));
 });
@@ -97,9 +104,11 @@ test("attachLobbyScout exposes bench history for the local player only", () => {
   assert.ok(you.benchHistory);
   assert.equal(you.benchHistory.status, "ok");
   assert.equal(you.benchHistory.matches.length, 2);
+  assert.ok(Array.isArray(you.benchHistory.matchWindow));
+  assert.equal(you.benchHistory.matchWindow.length, 2);
   assert.equal(ally.benchHistory, undefined);
   assert.equal(
-    benchPersonalRecord(you.benchHistory, championDescriptorFromBenchOption(teemoOption), "KIWI").label,
+    benchPersonalRecord(you.benchHistory, championDescriptorFromBenchOption(teemoOption)).label,
     "You 1W-1L",
   );
 });

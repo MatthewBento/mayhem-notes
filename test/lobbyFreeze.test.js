@@ -107,6 +107,47 @@ test("live poll returns champ-select players before a hung history request finis
   assert.equal(ally.scout.status, "unavailable");
 });
 
+test("champ select lobby pushes bench history when local match history finishes loading", async () => {
+  const champSelect = {
+    localPlayerCellId: 0,
+    queueId: 2400,
+    benchEnabled: true,
+    benchChampions: [{ championId: 17 }],
+    myTeam: [{ cellId: 0, championId: 45, puuid: "me", gameName: "Bamt", tagLine: "7777" }],
+    theirTeam: [],
+  };
+  const updates = [];
+  let releaseHistory;
+  const historyGate = new Promise((resolve) => {
+    releaseHistory = resolve;
+  });
+  const match = createLiveMatch({
+    historyTimeoutMs: 2000,
+    fetchLivePayload: async () => null,
+    findClientAuth: async () => ({ port: 1, password: "x" }),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({ phase: "ChampSelect", gameData: { queue: { id: 2400, gameMode: "KIWI" } } }),
+    readChampSelect: async () => champSelect,
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => {
+      await historyGate;
+      return historyPayload;
+    },
+    readSummonerByRiotId: async () => null,
+    onLobbyUpdate: (snapshot) => updates.push(snapshot.roster),
+  });
+  await match.poll();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  const waiting = match.currentRoster().blue.find((row) => row.you);
+  assert.notEqual(waiting.benchHistory?.status, "ok");
+  releaseHistory(historyPayload);
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  const loaded = match.currentRoster().blue.find((row) => row.you);
+  assert.equal(loaded.benchHistory?.status, "ok");
+  assert.ok((loaded.benchHistory?.matchWindow || []).length > 0);
+  assert.ok(updates.some((roster) => roster?.blue?.find((row) => row.you)?.benchHistory?.status === "ok"));
+});
+
 function historyFor(puuid) {
   return {
     games: {

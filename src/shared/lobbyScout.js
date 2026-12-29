@@ -182,6 +182,21 @@ function randomChampionMode(mode) {
   );
 }
 
+function scoutMatchWindowContext(matches, options = {}) {
+  const recent = countedMatches(matches).slice(0, HISTORY_LIMIT);
+  const mayhem = /kiwi|mayhem/i.test(options.gameMode || options.gameModeRaw || "");
+  const sameMode = recent.filter((row) => row.gameMode === "KIWI" || row.queueId === 2400);
+  const useMayhem = mayhem && sameMode.length >= MIN_FORM_GAMES;
+  return {
+    window: useMayhem ? sameMode : recent,
+    scope: useMayhem ? "Mayhem" : "All modes",
+  };
+}
+
+function scoutMatchWindow(matches, options = {}) {
+  return scoutMatchWindowContext(matches, options).window;
+}
+
 function scoutPlayer(player, history, options = {}) {
   const availability = scoutAvailability(player);
   const champName = pickedChampion(player) ? player.championName : "";
@@ -223,13 +238,9 @@ function scoutPlayer(player, history, options = {}) {
     };
   }
   const matches = Array.isArray(source.matches) ? source.matches : Array.isArray(history) ? history : [];
-  const recent = countedMatches(matches).slice(0, HISTORY_LIMIT);
-  const mayhem = /kiwi|mayhem/i.test(options.gameMode || options.gameModeRaw || "");
-  const sameMode = recent.filter(row=>row.gameMode === "KIWI" || row.queueId === 2400);
-  const useMayhem = mayhem && sameMode.length >= MIN_FORM_GAMES;
-  const counted = useMayhem ? sameMode : recent;
+  const { window: counted, scope } = scoutMatchWindowContext(matches, options);
   const form = formSummary(counted, 10);
-  form.scope = useMayhem ? "Mayhem" : "All modes";
+  form.scope = scope;
   const tags = [];
   const streak = currentStreak(counted);
 
@@ -416,7 +427,7 @@ function lobbySummary(players, roster) {
     emptyText:status || "No major threats detected"};
 }
 
-function attachBenchHistory(player, history, pending) {
+function attachBenchHistory(player, history, pending, scoutOptions = {}) {
   if (!player || !player.you) return;
   const availability = scoutAvailability(player);
   if (availability.status !== "ok") {
@@ -424,13 +435,20 @@ function attachBenchHistory(player, history, pending) {
       status: availability.status,
       reason: availability.reason,
       matches: [],
+      matchWindow: [],
       pending: false,
     };
     return;
   }
   const source = history && typeof history === "object" ? history : null;
   if (!source && pending) {
-    player.benchHistory = { status: "pending", reason: "Loading", matches: [], pending: true };
+    player.benchHistory = {
+      status: "pending",
+      reason: "Loading",
+      matches: [],
+      matchWindow: [],
+      pending: true,
+    };
     return;
   }
   if (!source) {
@@ -438,6 +456,7 @@ function attachBenchHistory(player, history, pending) {
       status: "unavailable",
       reason: player.puuid ? "History unavailable" : "History unavailable · waiting for player ID",
       matches: [],
+      matchWindow: [],
       pending: false,
     };
     return;
@@ -447,6 +466,7 @@ function attachBenchHistory(player, history, pending) {
       status: "unavailable",
       reason: source.reason || "History unavailable",
       matches: [],
+      matchWindow: [],
       pending: false,
     };
     return;
@@ -456,6 +476,7 @@ function attachBenchHistory(player, history, pending) {
     status: source.status || "ok",
     reason: source.reason || "",
     matches,
+    matchWindow: scoutMatchWindow(matches, scoutOptions),
     pending: false,
   };
 }
@@ -479,7 +500,7 @@ function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
       gameMode,
       gameModeRaw: roster.gameModeRaw,
     });
-    attachBenchHistory(player, history, pending);
+    attachBenchHistory(player, history, pending, { gameMode, gameModeRaw: roster.gameModeRaw });
   }
   roster.scout = lobbySummary(players, roster);
   const visible = players.filter(p => !p.hidden && !p.anonymous && p.puuid && p.scout.status === "ok");
@@ -530,6 +551,8 @@ module.exports = {
   MIN_CHAMP_GAMES_SPECIALIST,
   currentStreak,
   formSummary,
+  scoutMatchWindow,
+  scoutMatchWindowContext,
   championStats,
   scoutAvailability,
   scoutPlayer,

@@ -1,15 +1,6 @@
 "use strict";
 
-const { countedMatches, HISTORY_LIMIT } = require("./matchHistory");
-const { championStats, MIN_FORM_GAMES } = require("./lobbyScout");
-
-function scoutMatchWindow(matches, gameMode) {
-  const recent = countedMatches(matches).slice(0, HISTORY_LIMIT);
-  const mayhem = /kiwi|mayhem/i.test(gameMode || "");
-  const sameMode = recent.filter((row) => row.gameMode === "KIWI" || row.queueId === 2400);
-  const useMayhem = mayhem && sameMode.length >= MIN_FORM_GAMES;
-  return useMayhem ? sameMode : recent;
-}
+const { championStats } = require("./lobbyScout");
 
 function championDescriptorFromBenchOption(option) {
   return {
@@ -19,8 +10,11 @@ function championDescriptorFromBenchOption(option) {
   };
 }
 
-function benchPersonalRecord(benchHistory, champion, gameMode) {
-  if (!benchHistory || benchHistory.pending || benchHistory.status === "pending") {
+function benchPersonalRecord(benchHistory, champion) {
+  if (!benchHistory) {
+    return { state: "unavailable", label: "History unavailable" };
+  }
+  if (benchHistory.pending || benchHistory.status === "pending") {
     return { state: "loading", label: "Loading" };
   }
   if (
@@ -31,7 +25,7 @@ function benchPersonalRecord(benchHistory, champion, gameMode) {
   ) {
     return { state: "unavailable", label: "History unavailable" };
   }
-  const window = scoutMatchWindow(benchHistory.matches || [], gameMode);
+  const window = Array.isArray(benchHistory.matchWindow) ? benchHistory.matchWindow : [];
   const stats = championStats(window, champion);
   if (!stats.games) {
     return { state: "empty", label: "No recent games" };
@@ -46,7 +40,6 @@ function benchPersonalRecord(benchHistory, champion, gameMode) {
 }
 
 module.exports = {
-  scoutMatchWindow,
   championDescriptorFromBenchOption,
   benchPersonalRecord,
 };

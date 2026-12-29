@@ -106,6 +106,7 @@ test("bench strip shows public win rates and personal records in ARAM champ sele
     options,
   });
   assert.match(html, /50\.45%/);
+  assert.match(html, /bench-card-main/);
   assert.match(html, /You 1W-1L/);
   assert.match(html, /No recent games/);
   assert.doesNotMatch(html, /You 0W-0L/);
