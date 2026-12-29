@@ -37,6 +37,7 @@ const {
   champSelectLobbyKey,
   champSelectLobbyChanged,
   champSelectSessionActive,
+  IDLE_GAMEFLOW_PHASES,
   reconcileGameflowSession,
 } = require("../shared/champSelectSync");
 const { ROLE_TO_OPGG } = require("../shared/buildParser");
@@ -1092,12 +1093,16 @@ function createLiveMatch(options = {}) {
   }
 
   function applyChampSelectResult(result) {
-    const acceptIncoming = Boolean(result && result.session && !result.timedOut && !result.stale);
+    const timedOut = Boolean(result && result.timedOut);
+    const stale = Boolean(result && result.stale);
+    const acceptIncoming = Boolean(result && result.session && !timedOut && !stale);
+    const acceptEmpty = Boolean(result && !result.session && !timedOut && !stale);
     const merged = mergeChampSelectSession({
       incoming: result && result.session,
       cached: lastSelectSession,
       confirmedChampionId: confirmedLocalChampionId,
       acceptIncoming,
+      acceptEmpty,
     });
     if (acceptIncoming && merged) rememberConfirmedLocalChampion(merged);
     else if (merged && confirmedLocalChampionId > 0) rememberConfirmedLocalChampion(merged);
@@ -1168,6 +1173,10 @@ function createLiveMatch(options = {}) {
       }
     } else {
       session = null;
+      selectSession = null;
+    }
+
+    if (gameflowFresh && session && IDLE_GAMEFLOW_PHASES.has(session.phase)) {
       selectSession = null;
     }
 

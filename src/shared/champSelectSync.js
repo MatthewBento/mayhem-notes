@@ -74,6 +74,18 @@ function champSelectSessionActive(session) {
 
 const IN_GAME_PHASES = new Set(["InProgress", "GameStart", "Reconnect"]);
 
+/** Fresh gameflow in these phases is authoritative; do not resurrect champ select from cache. */
+const IDLE_GAMEFLOW_PHASES = new Set([
+  "None",
+  "Lobby",
+  "Matchmaking",
+  "ReadyCheck",
+  "PreEndOfGame",
+  "EndOfGame",
+  "WaitingForStats",
+  "TerminatedInError",
+]);
+
 function gameflowInGamePhase(session) {
   return Boolean(session && IN_GAME_PHASES.has(session.phase));
 }
@@ -81,7 +93,7 @@ function gameflowInGamePhase(session) {
 /** Champ-select session wins over a timed-out or lagging gameflow read unless live client is in-game. */
 function reconcileGameflowSession({ gameflow, gameflowFresh, champSelect, liveTrusted, previous }) {
   const champActive = champSelectSessionActive(champSelect);
-  if (gameflowFresh && ["PreEndOfGame", "EndOfGame", "WaitingForStats", "TerminatedInError"].includes(gameflow?.phase)) {
+  if (gameflowFresh && IDLE_GAMEFLOW_PHASES.has(gameflow?.phase)) {
     return gameflow;
   }
   const inGameFlow = gameflowFresh && gameflowInGamePhase(gameflow);
@@ -112,7 +124,9 @@ function mergeChampSelectSession({
   cached,
   confirmedChampionId,
   acceptIncoming,
+  acceptEmpty,
 }) {
+  if (acceptEmpty) return incoming || null;
   if (acceptIncoming && incoming) {
     if (champSelectLobbyChanged(cached, incoming)) {
       return incoming;
@@ -138,6 +152,7 @@ module.exports = {
   champSelectLobbyChanged,
   champSelectSessionActive,
   gameflowInGamePhase,
+  IDLE_GAMEFLOW_PHASES,
   reconcileGameflowSession,
   mergeChampSelectSession,
 };

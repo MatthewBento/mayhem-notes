@@ -6,7 +6,11 @@ const fs = require("fs");
 const path = require("path");
 const { createLiveMatch } = require("../src/main/liveMatch");
 const { trustLiveClientForPhase } = require("../src/shared/liveClient");
-const { champSelectLobbyKey, mergeChampSelectSession } = require("../src/shared/champSelectSync");
+const {
+  champSelectLobbyKey,
+  mergeChampSelectSession,
+  reconcileGameflowSession,
+} = require("../src/shared/champSelectSync");
 
 const root = path.join(__dirname, "..");
 const historyPayload = JSON.parse(fs.readFileSync(path.join(root, "fixtures/lcu/match-history.json"), "utf8"));
@@ -203,4 +207,79 @@ test("re-entering champ select after lobby clears a mismatched cached roster", a
   assert.equal(second.roster.champSelect, true);
   assert.equal(second.roster.blue.length, 5);
   assert.ok(selectReads >= 2);
+});
+
+test("reconcileGameflowSession does not reopen champ select on the client home screen", () => {
+  const session = reconcileGameflowSession({
+    gameflow: { phase: "None", gameData: {} },
+    gameflowFresh: true,
+    champSelect: newChampSelect,
+    liveTrusted: false,
+    previous: { phase: "EndOfGame" },
+  });
+  assert.equal(session.phase, "None");
+});
+
+test("mergeChampSelectSession clears cache when the client reports no champ select session", () => {
+  const cached = { localPlayerCellId: 0, myTeam: [{ cellId: 0, championId: 26, puuid: "me" }] };
+  const merged = mergeChampSelectSession({
+    incoming: null,
+    cached,
+    confirmedChampionId: 26,
+    acceptIncoming: false,
+    acceptEmpty: true,
+  });
+  assert.equal(merged, null);
+});
+
+test("stale champ select cannot block updates after returning to the League home screen", async () => {
+  let phase = "ChampSelect";
+  const match = createLiveMatch({
+    findClientAuth: async () => ({ port: 1, password: "x" }),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({ phase, gameData: { queue: { id: 2400, gameMode: "KIWI" } } }),
+    readChampSelect: async () => newChampSelect,
+    fetchLivePayload: async () => null,
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => historyPayload,
+    readSummonerByRiotId: async () => null,
+  });
+
+  const select = await match.poll();
+  assert.equal(select.roster.champSelect, true);
+
+  phase = "EndOfGame";
+  const end = await match.poll();
+  assert.ok(!end.roster.champSelect);
+
+  phase = "None";
+  const home = await match.poll();
+  assert.equal(home.phase, "None");
+  assert.equal(home.champSelect, null);
+  assert.ok(home.roster.waiting);
+  assert.ok(!home.roster.champSelect);
+  assert.deepEqual(home.benchOptions, []);
+});
+
+test("closed champ select API clears cached picks when gameflow is idle", async () => {
+  let phase = "ChampSelect";
+  let selectPayload = newChampSelect;
+  const match = createLiveMatch({
+    findClientAuth: async () => ({ port: 1, password: "x" }),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({ phase, gameData: { queue: { id: 2400 } } }),
+    readChampSelect: async () => selectPayload,
+    fetchLivePayload: async () => null,
+    readRankedStats: async () => ({ queueMap: {} }),
+    readMatchHistory: async () => historyPayload,
+    readSummonerByRiotId: async () => null,
+  });
+
+  await match.poll();
+  phase = "Lobby";
+  selectPayload = null;
+  const home = await match.poll();
+  assert.equal(home.phase, "Lobby");
+  assert.equal(home.champSelect, null);
+  assert.ok(home.roster.waiting);
 });
