@@ -95,6 +95,8 @@ const simLiveView = argValue("--live-view");
 const simLevelup = process.argv.includes("--sim-levelup");
 const screenshotPath = argValue("--screenshot");
 const screenshotWidth = Number(argValue("--screenshot-width")) || 0;
+const screenshotHeight = Number(argValue("--screenshot-height")) || 0;
+const screenshotOpenLinks = process.argv.includes("--screenshot-open-links");
 const ocrFile = argValue("--ocr-file");
 const headless = Boolean(((simName || simLevelup) && !simDesktop) || ocrFile);
 
@@ -782,7 +784,7 @@ function createDesktop(show, tab) {
   desktop = new BrowserWindow({
     icon: path.join(__dirname, "..", "renderer", "mayhem.ico"),
     width: screenshotWidth >= 1040 ? screenshotWidth : 1360,
-    height: 880,
+    height: screenshotHeight >= 600 ? screenshotHeight : 880,
     minWidth: 1040,
     minHeight: 680,
     title: "Mayhem Notes",
@@ -1363,6 +1365,29 @@ function applyScout(nextRoster, histories) {
   });
 }
 
+function seedPlayersDuoDemo() {
+  const histories = loadScoutHistories("desktop-scout.json");
+  const pair = ["sim-brand", "sim-jinx"];
+  const sharedIds = [9101, 9102, 9103, 9104];
+  for (const puuid of pair) {
+    const source = histories[puuid];
+    const matches = Array.isArray(source?.matches) ? source.matches.slice() : [];
+    for (const gameId of sharedIds) {
+      matches.unshift({
+        gameId,
+        teamId: 100,
+        win: true,
+        championName: puuid === "sim-brand" ? "Brand" : "Jinx",
+        kills: 3,
+        deaths: 2,
+        assists: 5,
+      });
+    }
+    histories[puuid] = { ...(source || { status: "ok" }), status: "ok", matches };
+  }
+  roster = applyScout(roster, histories);
+}
+
 function loadDesktopLiveFixture() {
   const file = path.join(__dirname, "..", "..", "fixtures", "desktop-live.json");
   const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -1506,6 +1531,7 @@ function applySimDesktop() {
     desktopTab = "live";
     liveView = "players";
     loadDesktopLiveFixture();
+    seedPlayersDuoDemo();
   } else if (mode === "velkoz" || mode === "live-velkoz") {
     desktopTab = "live";
     liveView = "guide";
@@ -2043,8 +2069,17 @@ async function captureAndQuit() {
     return;
   }
   if (screenshotWidth >= 1040 && target === desktop) {
-    target.setSize(screenshotWidth, 800);
+    const shotHeight = screenshotHeight >= 600 ? screenshotHeight : 880;
+    target.setSize(screenshotWidth, shotHeight);
     await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  if (screenshotOpenLinks && target === desktop && !target.isDestroyed()) {
+    await target.webContents.executeJavaScript(`(() => {
+      const toggles = document.querySelectorAll(".scout-links-toggle:not(:disabled)");
+      const btn = toggles[toggles.length - 1];
+      btn?.click();
+    })()`);
+    await new Promise((resolve) => setTimeout(resolve, 350));
   }
   const image = await target.capturePage();
   fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });

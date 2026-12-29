@@ -4,62 +4,73 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let PlayersView, HistoryView, BuildCard, Companion;
+let PlayersView, HistoryView, BuildCard, canScoutPlayers, duoTeamLabel;
 
-// Compile the actual desktop JSX in memory without starting Electron or a dev server.
-before(async () => {
+async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
-    input: "src/renderer/desktop-app/App.jsx",
+    input,
     platform: "node",
     external: [/^react($|\/)/, "lucide-react"],
-    plugins: [{
-      name: "expose-desktop-views",
-      transform(code, id) {
-        if (id.endsWith("App.jsx")) return code + "\nexport { PlayersView, Companion, HistoryView, BuildCard };";
-      },
-    }],
+    plugins: extraExport
+      ? [{
+          name: "expose-desktop-views",
+          transform(code, id) {
+            if (id.endsWith("App.jsx")) return code + `\nexport { ${extraExport} };`;
+          },
+        }]
+      : [],
   });
   try {
     const { output } = await bundle.generate({ format: "cjs", exports: "named" });
     const mod = { exports: {} };
     new Function("module", "exports", "require", output[0].code)(mod, mod.exports, require);
-    ({ PlayersView, HistoryView, BuildCard, Companion } = mod.exports);
+    return mod.exports;
   } finally {
     await bundle.close();
   }
+}
+
+before(async () => {
+  const app = await bundleJsx(
+    "src/renderer/desktop-app/App.jsx",
+    "PlayersView, HistoryView, BuildCard, canScoutPlayers, duoTeamLabel",
+  );
+  ({ PlayersView, HistoryView, BuildCard, canScoutPlayers, duoTeamLabel } = app);
 });
 
 function render(view, props) {
   return renderToStaticMarkup(createElement(view, props));
 }
 
-test("live players show one team pair, one record per player and clear streaks", () => {
+test("live players show duos, one-line streaks and duo chips on rows", () => {
   const { attachLobbyScout } = require("../src/shared/lobbyScout");
-  const blue = ["Darius", "Akshan"].map(championName => ({ championName, team: "blue", puuid: championName }));
+  const blue = ["Darius", "Akshan"].map((championName) => ({ championName, team: "blue", puuid: championName }));
   const red = [{ team: "red", championName: "Lux", puuid: "Lux", you: true }];
   const games = Array.from({ length: 4 }, (_, i) => ({ gameId: i + 1, teamId: 100, win: false }));
   const roster = attachLobbyScout({ blue, red, inGame: true }, { Darius: games, Akshan: games, Lux: games });
   const html = render(PlayersView, { roster });
-  assert.match(html, /Your Team.*Enemy Team.*Possible duo.*Darius \+ Akshan.*4 games as teammates/);
-  assert.equal(html.match(/Possible duo/g).length, 1);
-  assert.equal(html.match(/0W–4L/g).length, 3);
-  assert.match(html, /form-streak loss-streak.*4-game loss streak/);
-  assert.doesNotMatch(html, /form-micro|shared games with/);
+  assert.match(html, /Likely duos.*Darius \+ Akshan.*4 together.*Enemy team/);
+  assert.match(html, /Your Team.*Enemy Team/);
+  assert.match(html, /scout-grid-head/);
+  assert.match(html, /has-duo.*duo-pair-mark[^>]*>Duo: (Darius|Akshan)</);
+  assert.match(html, /form-streak loss-streak[^<]*4-game loss streak/);
+  assert.doesNotMatch(html, /form-micro|shared games with|Match notes|Recent form is summarized/);
+  assert.ok(canScoutPlayers(roster));
+  assert.equal(duoTeamLabel("blue", "red"), "Enemy team");
 });
 
-test("live advice groups populated categories and hides inactive offer details", () => {
-  const state = {
-    coach: { metrics: { patch: "16.24" }, team: ["Need frontline"], shop: ["Buy boots"], reroll: true },
-    notes: [{ name: "Example", base: "B", grade: "A", context: "Pairs well" }],
-  };
-  const hidden = render(Companion, { state, mode: "live" });
-  assert.doesNotMatch(hidden, /<details[^>]* open/);
-  assert.match(render(Companion, { state, mode: "live", expanded: true }), /<details[^>]* open/);
-  assert.match(hidden, /<dt>Team<\/dt>.*Need frontline.*<dt>Shop<\/dt>.*Buy boots/);
-  assert.doesNotMatch(hidden, /Quests|Augments|Example|reroll/);
-  state.visible = true;
-  assert.match(render(Companion, { state, mode: "live" }), /Augments.*Example.*B → A.*Pairs well.*reroll/);
-  assert.equal(render(Companion, { state, mode: "history" }), "");
+test("live game source hides match notes and bench after champ select", () => {
+  const source = [
+    "src/renderer/desktop-app/App.jsx",
+    "src/renderer/desktop-app/styles.css",
+  ]
+    .map((file) => require("fs").readFileSync(require("path").join(__dirname, "..", file), "utf8"))
+    .join("\n");
+  assert.doesNotMatch(source, /Match notes|import Companion|<Companion/);
+  assert.match(source, /duo-callout-bar/);
+  assert.match(source, /function BenchStrip[\s\S]*?isAramChampSelect\(roster, mode\)/);
+  assert.doesNotMatch(source, /function BenchStrip[\s\S]*!roster\.champSelect/);
+  assert.match(source, /scout-grid-head/);
 });
 
 test("history separates performance, picks and review while keeping zero damage", () => {
