@@ -1167,13 +1167,8 @@ function champRecordLine(scout, championName) {
 }
 
 function duoChipLabel(partnerLabel) {
-  const name = (partnerLabel || "partner").trim();
-  if (!name) return "Duo";
-  const pretty =
-    name.length > 1 && name === name.toUpperCase()
-      ? name.charAt(0) + name.slice(1).toLowerCase()
-      : name;
-  return `Duo: ${pretty}`;
+  const name = partnerLabel || "partner";
+  return name ? `Duo: ${name}` : "Duo";
 }
 
 function formRecentDisplay(scout, form) {
@@ -1183,6 +1178,9 @@ function formRecentDisplay(scout, form) {
       text: `${form.shortText} · ${pct}%`,
       title: `Last ${form.games} games`,
     };
+  }
+  if (scout.status === "pending") {
+    return { text: "Loading…", title: scout.reason || "Fetching match history" };
   }
   if (scout.reason) {
     return { text: "No history", title: scout.reason };
