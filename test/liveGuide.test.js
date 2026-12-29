@@ -141,12 +141,14 @@ test("desktop players lobby uses dense scout rows and recent form summaries", ()
   const app = fs.readFileSync(path.join(root, "src/renderer/desktop-app/App.jsx"), "utf8");
   assert.match(source, /scout-row/);
   assert.match(source, /scout-grid-head/);
-  assert.match(source, /scout-cell-form/);
+  assert.match(source, /scout-panel-grid/);
+  assert.match(source, /scout-cell-form-narrow/);
   assert.doesNotMatch(source, /form-micro/);
   assert.match(source, /scout-rank-value/);
   assert.match(source, /scout-cell-links/);
   assert.match(source, /duo-callout-bar/);
-  assert.match(source, /duo-row-chip/);
+  assert.match(source, /duo-pair-mark/);
+  assert.match(source, /container-type:\s*inline-size/);
   assert.doesNotMatch(app, /Match notes|import Companion|<Companion/);
   assert.doesNotMatch(source, /lobby-status/);
 });

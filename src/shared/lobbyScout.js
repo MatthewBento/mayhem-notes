@@ -460,10 +460,13 @@ function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
       if (!teammates) continue;
       const together = common.filter(m => games[i].get(String(m.gameId)).teamId === m.teamId).length;
       if (together >= 3) {
+        const label = (row) => row.championName || row.riotId || "Picking";
         duos.push({
           side: player.team,
-          first: player.championName || player.riotId || "Picking",
-          second: other.championName || other.riotId || "Picking",
+          first: label(player),
+          second: label(other),
+          firstPuuid: player.puuid,
+          secondPuuid: other.puuid,
           games: together,
         });
       }

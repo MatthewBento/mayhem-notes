@@ -1383,9 +1383,7 @@ function seedPlayersDuoDemo() {
     }
     histories[puuid] = { ...(source || { status: "ok" }), status: "ok", matches };
   }
-  roster = applyScout(roster, histories, {
-    gameMode: roster.gameModeRaw || roster.gameMode || "KIWI",
-  });
+  roster = applyScout(roster, histories);
 }
 
 function loadDesktopLiveFixture() {
@@ -2065,7 +2063,8 @@ async function captureAndQuit() {
     return;
   }
   if (screenshotWidth >= 1040 && target === desktop) {
-    target.setSize(screenshotWidth, 800);
+    const shotHeight = screenshotHeight >= 600 ? screenshotHeight : 880;
+    target.setSize(screenshotWidth, shotHeight);
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   const image = await target.capturePage();

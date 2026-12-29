@@ -973,20 +973,40 @@ function duoTeamLabel(side, yourSide) {
   return side === yourSide ? "Your team" : "Enemy team";
 }
 
+function duoLookupKey({ puuid, side, label }) {
+  if (puuid) return `puuid:${puuid}`;
+  return `side:${side}:name:${label}`;
+}
+
 function duoMarksForPlayers(duos, yourSide) {
   const marks = new Map();
   for (const duo of duos || []) {
     const teamLabel = duoTeamLabel(duo.side, yourSide);
-    const entries = [
-      [duo.first, duo.second],
-      [duo.second, duo.first],
+    const pairs = [
+      {
+        key: duoLookupKey({ puuid: duo.firstPuuid, side: duo.side, label: duo.first }),
+        partnerLabel: duo.second,
+      },
+      {
+        key: duoLookupKey({ puuid: duo.secondPuuid, side: duo.side, label: duo.second }),
+        partnerLabel: duo.first,
+      },
     ];
-    for (const [name, partner] of entries) {
-      if (!name) continue;
-      marks.set(name, { partner, games: duo.games, teamLabel });
+    for (const { key, partnerLabel } of pairs) {
+      const list = marks.get(key) || [];
+      list.push({ partnerLabel, games: duo.games, teamLabel });
+      marks.set(key, list);
     }
   }
   return marks;
+}
+
+function duoMarksForPlayer(player, blockSide, duoMarks) {
+  const label = player.riotId || player.championName || "Picking";
+  const puuidKey = player.puuid ? `puuid:${player.puuid}` : "";
+  if (puuidKey && duoMarks.has(puuidKey)) return duoMarks.get(puuidKey);
+  const sideKey = duoLookupKey({ puuid: "", side: blockSide, label });
+  return duoMarks.get(sideKey) || duoMarks.get(puuidKey) || [];
 }
 
 function playerAccent(player, blockSide, yourSide) {
@@ -996,7 +1016,7 @@ function playerAccent(player, blockSide, yourSide) {
 }
 
 function BenchStrip({ roster, mode, options }) {
-  if (!isAramChampSelect(roster, mode) || !roster.champSelect || !(options || []).length) return null;
+  if (!isAramChampSelect(roster, mode) || !(options || []).length) return null;
   const mayhem = modeText(mode, roster).includes("mayhem");
   return (
     <div className="bench-strip" id="champ-select-bench">
@@ -1043,14 +1063,6 @@ function PlayersView({ roster }) {
       <div className="lobby-page-bar">
         <span className="phase-badge">{phase}</span>
       </div>
-      <div className="scout-grid-head" aria-hidden="true">
-        <span>Player</span>
-        <span>Solo</span>
-        <span>Flex</span>
-        <span>Recent</span>
-        <span>Signal</span>
-        <span>Links</span>
-      </div>
       <div className={`lobby-teams${blocks.length === 1 ? " single" : ""}`}>
         {blocks.map((block) => (
           <section className="lobby-team panel" key={block.side}>
@@ -1060,6 +1072,16 @@ function PlayersView({ roster }) {
                 <span className="lobby-team-count">{block.players.length}</span>
               </h2>
             </header>
+            <div className="scout-panel-grid scout-grid-head" aria-hidden="true">
+              <span className="scout-h-player">Player</span>
+              <span className="scout-h-rank-wide">Solo</span>
+              <span className="scout-h-rank-wide">Flex</span>
+              <span className="scout-h-rank-narrow">Rank</span>
+              <span className="scout-h-form-wide">Recent</span>
+              <span className="scout-h-form-wide">Signal</span>
+              <span className="scout-h-form-narrow">Form</span>
+              <span className="scout-h-links">Links</span>
+            </div>
             <FlatPlayerList
               players={block.players}
               blockSide={block.side}
@@ -1077,20 +1099,17 @@ function PlayersView({ roster }) {
 }
 
 function DuoCalloutBar({ duos, yourSide }) {
-  const rows = duos.slice(0, 3);
-  const hidden = duos.length - rows.length;
   return (
     <section className="duo-callout-bar" aria-label="Likely duos">
       <div className="duo-callout-title">Likely duos</div>
       <div className="duo-callout-list">
-        {rows.map(({ first, second, games, side }, index) => (
-          <div className="duo-callout-card" key={`${first}-${second}-${index}`}>
+        {duos.map(({ first, second, games, side, firstPuuid, secondPuuid }, index) => (
+          <div className="duo-callout-card" key={`${firstPuuid || first}-${secondPuuid || second}-${index}`}>
             <span className="duo-callout-names">{first} + {second}</span>
             <span className="duo-callout-meta mono">{games} together</span>
             <span className="duo-callout-side">{duoTeamLabel(side, yourSide)}</span>
           </div>
         ))}
-        {hidden > 0 ? <span className="champ-meta duo-callout-more">+{hidden}</span> : null}
       </div>
     </section>
   );
@@ -1104,7 +1123,7 @@ function FlatPlayerList({ players, blockSide, yourSide, duoMarks }) {
           <PlayerRow
             player={player}
             accent={playerAccent(player, blockSide, yourSide)}
-            duoMark={duoMarks.get(player.championName)}
+            duoMarks={duoMarksForPlayer(player, blockSide, duoMarks)}
           />
         </li>
       ))}
@@ -1112,9 +1131,14 @@ function FlatPlayerList({ players, blockSide, yourSide, duoMarks }) {
   );
 }
 
-function rankCell(text, tier) {
+function rankLine(label, text, tier) {
   const display = text && text !== "—" ? text : "Unranked";
-  return <span className={`scout-rank-value ${rankTierClass(text, tier)}`}>{display}</span>;
+  return (
+    <div className="scout-rank-line">
+      <span className="scout-rank-q">{label}</span>
+      <span className={`scout-rank-value ${rankTierClass(text, tier)}`}>{display}</span>
+    </div>
+  );
 }
 
 function playerSignalTags(scout) {
@@ -1128,8 +1152,57 @@ function playerStreakTag(scout) {
   return (scout.tags || []).find((tag) => tag.id.endsWith("-streak")) || null;
 }
 
-function PlayerRow({ player, accent, duoMark }) {
+function champRecordLine(scout, championName) {
+  const recordBadge = scout.tags?.some((tag) => ["weak-champ", "specialist"].includes(tag.id));
+  if (recordBadge || !scout.champion || scout.champion.games <= 0) return "";
+  return `${scout.champion.wins}W–${scout.champion.losses}L on ${championName || "champ"}`;
+}
+
+function PlayerLinks({ player }) {
+  const items = [
+    ["OP.GG", player.links?.opgg],
+    ["U.GG", player.links?.ugg],
+    ["LoG", player.links?.log],
+  ];
+  const enabled = Boolean(player.linksEnabled);
+  return (
+    <div className="scout-cell scout-cell-links">
+      <div className="scout-links-inline">
+        {items.map(([label, url]) => (
+          <button
+            key={label}
+            type="button"
+            className="link-chip"
+            disabled={!enabled || !url}
+            onClick={() => window.mayhem.openExternal(url)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <details className="scout-links-menu">
+        <summary aria-label="Profile links">⋯</summary>
+        <div className="scout-links-popover">
+          {items.map(([label, url]) => (
+            <button
+              key={label}
+              type="button"
+              className="link-chip"
+              disabled={!enabled || !url}
+              onClick={() => window.mayhem.openExternal(url)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function PlayerRow({ player, accent, duoMarks }) {
   const scout = player.scout || {};
+  const duos = duoMarks || [];
   const identity = player.hidden
     ? "Hidden · Streamer Mode"
     : player.anonymous
@@ -1142,8 +1215,16 @@ function PlayerRow({ player, accent, duoMark }) {
     form && form.games ? Math.round((form.wins / form.games) * 100) : null;
   const formText =
     form && form.games ? `${form.shortText} · ${formPct}%` : scout.reason || "—";
+  const formTitle = form && form.games ? `Last ${form.games} games` : "";
+  const champRecord = champRecordLine(scout, player.championName);
+  const shared = (scout.shared || []).slice(0, 2);
+  const kdaScope = form?.scope || "All modes";
+  const kdaValue =
+    form && form.kdaGames > 0 && Number.isFinite(form.kda) ? form.kda.toFixed(1) : null;
   return (
-    <article className={`scout-row ${accent}${player.you ? " is-you" : ""}${duoMark ? " has-duo" : ""}`}>
+    <article
+      className={`scout-panel-grid scout-row ${accent}${player.you ? " is-you" : ""}${duos.length ? " has-duo" : ""}`}
+    >
       <div className="scout-cell scout-cell-player">
         <Icon
           src={portraitUrl(player.championId)}
@@ -1154,18 +1235,28 @@ function PlayerRow({ player, accent, duoMark }) {
           <div className="scout-champ-line">
             <span className="scout-champ-name">{player.championName || "Unknown"}</span>
             {player.you ? <span className="you-chip">You</span> : null}
-            {duoMark ? (
-              <span
-                className="duo-row-chip"
-                title={`Likely duo with ${duoMark.partner} · ${duoMark.games} games · ${duoMark.teamLabel}`}
-              >
-                Duo · {duoMark.partner}
-              </span>
-            ) : null}
           </div>
-          <div className="scout-riot">{identity}</div>
-          {badges.length > 0 ? (
-            <div className="scout-badge-line">
+          <div className="scout-riot-line">
+            <span className="scout-riot">{identity}</span>
+            {duos.map((mark, index) => (
+              <span
+                key={`${mark.partnerLabel}-${index}`}
+                className="duo-pair-mark"
+                title={`Likely duo with ${mark.partnerLabel} · ${mark.games} games · ${mark.teamLabel}`}
+                aria-label={`Likely duo with ${mark.partnerLabel}`}
+              >
+                +{mark.partnerLabel}
+              </span>
+            ))}
+          </div>
+          {(champRecord || shared.length > 0 || badges.length > 0) ? (
+            <div className="scout-meta-line">
+              {champRecord ? <span className="scout-meta-item">{champRecord}</span> : null}
+              {shared.map((line) => (
+                <span key={line} className="scout-meta-item champ-meta">
+                  {line}
+                </span>
+              ))}
               {badges.map((tag) => (
                 <span
                   key={tag.id}
@@ -1179,41 +1270,53 @@ function PlayerRow({ player, accent, duoMark }) {
           ) : null}
         </div>
       </div>
-      <div className="scout-cell scout-cell-rank">{rankCell(player.solo, player.soloTier)}</div>
-      <div className="scout-cell scout-cell-rank">{rankCell(player.flex, player.flexTier)}</div>
-      <div className="scout-cell scout-cell-form mono" title={form && form.games ? `Last ${form.games} games` : ""}>
+      <div className="scout-cell scout-cell-solo scout-rank-wide">
+        {rankLine("S", player.solo, player.soloTier)}
+      </div>
+      <div className="scout-cell scout-cell-flex scout-rank-wide">
+        {rankLine("F", player.flex, player.flexTier)}
+      </div>
+      <div className="scout-cell scout-cell-ranks-narrow scout-rank-narrow">
+        {rankLine("S", player.solo, player.soloTier)}
+        {rankLine("F", player.flex, player.flexTier)}
+      </div>
+      <div className="scout-cell scout-cell-recent scout-form-wide mono" title={formTitle}>
         {formText}
       </div>
-      <div className="scout-cell scout-cell-signal">
+      <div className="scout-cell scout-cell-signal scout-form-wide">
         {streak ? (
           <span className={`form-streak ${streak.id}`} title={streak.proof}>
             {streak.label}
           </span>
-        ) : scout.form && scout.form.kdaGames > 0 && Number.isFinite(scout.form.kda) ? (
-          <span className={`scout-kda-pill mono ${kdaStrengthClass(scout.form.kda)}`}>
-            {scout.form.kda.toFixed(1)} KDA
+        ) : kdaValue ? (
+          <span
+            className={`scout-kda-pill mono ${kdaStrengthClass(form.kda)}`}
+            title={`${kdaScope} · ${kdaValue} KDA over ${form.kdaGames} games`}
+          >
+            {kdaScope} {kdaValue} KDA
           </span>
         ) : (
           <span className="form-empty">—</span>
         )}
       </div>
-      <div className="scout-cell scout-cell-links">
-        {[
-          ["OP.GG", player.links?.opgg],
-          ["U.GG", player.links?.ugg],
-          ["LoG", player.links?.log],
-        ].map(([label, url]) => (
-          <button
-            key={label}
-            type="button"
-            className="link-chip"
-            disabled={!player.linksEnabled || !url}
-            onClick={() => window.mayhem.openExternal(url)}
+      <div className="scout-cell scout-cell-form-narrow scout-form-narrow">
+        <span className="scout-form-recent mono" title={formTitle}>
+          {formText}
+        </span>
+        {streak ? (
+          <span className={`form-streak ${streak.id}`} title={streak.proof}>
+            {streak.label}
+          </span>
+        ) : kdaValue ? (
+          <span
+            className={`scout-kda-pill mono ${kdaStrengthClass(form.kda)}`}
+            title={`${kdaScope} · ${kdaValue} KDA over ${form.kdaGames} games`}
           >
-            {label}
-          </button>
-        ))}
+            {kdaScope} {kdaValue} KDA
+          </span>
+        ) : null}
       </div>
+      <PlayerLinks player={player} />
     </article>
   );
 }
