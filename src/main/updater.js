@@ -9,6 +9,7 @@ const {
   RELEASES_URL,
   detectInstallKind,
   interpretRelease,
+  isNewerVersion,
 } = require("../shared/updates");
 const {
   CHANNEL_MANIFEST_URL,
@@ -47,16 +48,19 @@ async function downloadFile(url, dest) {
 }
 
 function createUpdater(options = {}) {
-  const currentVersion = options.currentVersion || app.getVersion();
+  const packagedVersion = options.currentVersion || app.getVersion();
   const kind = detectInstallKind(process.env, app.isPackaged);
   const userDataDir = options.userDataDir || app.getPath("userData");
   const installRecord = () => codeChannel.runningBuildRecord();
+  const running = installRecord();
+  // Incremental updates can advance the running code without replacing the executable.
+  const currentVersion = isNewerVersion(running.version, packagedVersion) ? running.version : packagedVersion;
   const localRuntime = () => codeChannel.packagedRuntimeFingerprint();
   let state = {
     kind,
     currentVersion,
-    currentBuild: installRecord().build,
-    buildLabel: buildLabel(installRecord()),
+    currentBuild: running.build,
+    buildLabel: buildLabel(running),
     available: false,
     checking: false,
     status: "idle",
