@@ -1832,7 +1832,13 @@ function registerIpc() {
   });
   ipcMain.on("desktop-ready", () => {
     desktopReady = true;
-    codeChannel.confirmBoot(app.getPath("userData"));
+    const userDataDir = app.getPath("userData");
+    codeChannel.confirmBoot(userDataDir);
+    const { appRoot, packagedRoot } = require("../shared/appPaths");
+    const { recordPortableLaunch } = require("../shared/channelState");
+    if (app.isPackaged && appRoot() === packagedRoot()) {
+      recordPortableLaunch(userDataDir);
+    }
     const token=argValue("--confirm-start");
     if(token&&!simDesktop&&/^[a-f0-9]{32}$/.test(token))setTimeout(()=>{
       if(desktop&&!desktop.isDestroyed()&&!desktop.webContents.isCrashed())
