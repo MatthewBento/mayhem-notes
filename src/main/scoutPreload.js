@@ -13,7 +13,7 @@ ipcRenderer.on("scout",(_,model)=>{
   const rankCell=value=>{
     const [tier,lp]=value.split(/ (?=\d+ LP$)/);
     const cell=node("b",tier,"tier");
-    if(lp)cell.append(node("small",lp));
+    if(lp)cell.append(node("small"," "+lp));
     return cell;
   };
   for (const key of ["allies","enemies"]) {
@@ -22,12 +22,11 @@ ipcRenderer.on("scout",(_,model)=>{
     for(const p of model[key]){
       const row=node("div","","row");
       const name=node("strong",p.champion);
-      name.append(node("small",p.name));
       const record=node("b",p.record);
-      record.append(node("small",p.scope));
+      if(p.scope)record.append(node("small"," "+p.scope));
       const call=node("b",p.label,p.tone);
-      call.append(node("small",p.streak));
-      row.append(name,rankCell(p.rank),rankCell(p.flex),record,node("span",p.kda),call);
+      if(p.streak)call.append(node("small"," "+p.streak));
+      row.append(name,node("span",p.name),rankCell(p.rank),rankCell(p.flex),record,node("span",p.kda),call);
       list.append(row);
     }
     if(!model[key].length) list.append(node("div","Waiting for League to reveal players…","waiting"));
