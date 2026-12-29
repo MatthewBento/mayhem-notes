@@ -202,6 +202,16 @@ async function readMatchHistory(auth, puuid, begIndex = 0, endIndex = 19) {
   return lcuGet(auth, path, 2200);
 }
 
+async function readMatchHistoryGame(auth, gameId) {
+  const id = String(gameId || "").trim();
+  if (!id) return null;
+  try {
+    return await lcuGet(auth, `/lol-match-history/v1/games/${encodeURIComponent(id)}`, 2200);
+  } catch (_error) {
+    return null;
+  }
+}
+
 function summonerPuuid(payload) {
   if (!payload || typeof payload !== "object") return "";
   return String(payload.puuid || (payload.alias && payload.alias.puuid) || "").trim();
@@ -254,6 +264,7 @@ module.exports = {
   readChampSelect,
   readRankedStats,
   readMatchHistory,
+  readMatchHistoryGame,
   readSummonerByRiotId,
   readSummonerByPuuid,
 };

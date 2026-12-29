@@ -22,6 +22,9 @@ function panelModel({phase, roster, live} = {}) {
       scope:form?.scope || "", kda:form?.kda!=null ? form.kda.toFixed(2) : "—",
       label:signal?.label || (form ? "—" : hidden ? "Hidden" : p.scout?.status==="pending" ? "Checking…" : "Unavailable"),
       tone:signal?.tone || "", streak:hidden ? "" : streak?.proof || "",
+      lastGame:hidden ? "" : p.scout?.lastGame?.label || "",
+      lastGameChamp:hidden ? "" : p.scout?.lastGame?.championName || "",
+      lastGameRelation:hidden ? "" : p.scout?.lastGame?.relation || "",
     };
   };
   return {selecting, neutral:!side, allies:players.filter(p=>p.team===first).map(row),

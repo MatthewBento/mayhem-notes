@@ -47,3 +47,11 @@ test("missing scores do not count as zero KDA",()=>{
  const result=attachLobbyScout({blue:[players[0],{...players[7],team:"blue"}]}, {id7:games});
  assert.equal(panelModel({...snap,roster:result}).allies[1].kda,"—");
 });
+test("last game fields populate dedicated LAST column data",()=>{
+ const {buildLastGameLookup}=require('../src/shared/lastGameLobby');
+ const lookup=buildLastGameLookup({gameId:1,gameCreation:1,gameDuration:1600,participantIdentities:[{participantId:1,player:{puuid:players[0].puuid}},{participantId:2,player:{puuid:players[1].puuid}}],participants:[{participantId:1,teamId:100,championId:99,championName:"Lux",stats:{win:true}},{participantId:2,teamId:100,championId:222,championName:"Jinx",stats:{win:true}}]},{localPuuid:players[0].puuid});
+ const roster=attachLobbyScout({blue:players.slice(0,2),red:[]},{},{lastGameLookup:lookup,localPuuid:players[0].puuid});
+ const panel=panelModel({phase:"ChampSelect",roster:{...roster,champSelect:true}});
+ assert.equal(panel.allies[1].lastGameChamp,"Jinx");
+ assert.equal(panel.allies[1].lastGameRelation,"ally");
+});

@@ -1,0 +1,37 @@
+{
+  "games": {
+    "gameCount": 2,
+    "games": [
+      {
+        "gameId": 77001,
+        "gameCreation": 1700000500000,
+        "gameDuration": 1740,
+        "queueId": 450,
+        "participantIdentities": [
+          { "participantId": 1, "player": { "puuid": "player-me", "gameName": "Bamt", "tagLine": "7777" } }
+        ],
+        "participants": [
+          {
+            "participantId": 1,
+            "teamId": 100,
+            "championId": 161,
+            "championName": "Vel'Koz",
+            "stats": { "win": true, "kills": 12, "deaths": 3, "assists": 15 }
+          }
+        ]
+      },
+      {
+        "gameId": 77000,
+        "gameCreation": 1700000400000,
+        "gameDuration": 90,
+        "endOfGameResult": "Abort_TooFewPlayers",
+        "participantIdentities": [
+          { "participantId": 1, "player": { "puuid": "player-me" } }
+        ],
+        "participants": [
+          { "participantId": 1, "teamId": 100, "championId": 103, "stats": { "win": "Fail" } }
+        ]
+      }
+    ]
+  }
+}

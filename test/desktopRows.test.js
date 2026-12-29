@@ -59,6 +59,42 @@ test("live players show duos, one-line streaks and duo chips on rows", () => {
   assert.equal(duoTeamLabel("blue", "red"), "Enemy team");
 });
 
+test("live players show last-game rematch tags without breaking compact rows", () => {
+  const { buildLastGameLookup } = require("../src/shared/lastGameLobby");
+  const { attachLobbyScout } = require("../src/shared/lobbyScout");
+  const lookup = buildLastGameLookup(
+    {
+      gameId: 910,
+      gameCreation: 1,
+      gameDuration: 1600,
+      participantIdentities: [
+        { participantId: 1, player: { puuid: "me" } },
+        { participantId: 2, player: { puuid: "Akshan" } },
+      ],
+      participants: [
+        { participantId: 1, teamId: 100, championId: 122, championName: "Darius", stats: { win: true } },
+        { participantId: 2, teamId: 100, championId: 800, championName: "Akshan", stats: { win: true } },
+      ],
+    },
+    { localPuuid: "me" },
+  );
+  const roster = attachLobbyScout(
+    {
+      inGame: true,
+      blue: [
+        { championName: "Darius", team: "blue", puuid: "me", you: true },
+        { championName: "Akshan", team: "blue", puuid: "Akshan" },
+      ],
+      red: [{ team: "red", championName: "Lux", puuid: "Lux" }],
+    },
+    {},
+    { lastGameLookup: lookup, localPuuid: "me" },
+  );
+  const html = render(PlayersView, { roster });
+  assert.match(html, /tone-last-game[^>]*>Last: Akshan · ally</);
+  assert.match(html, /scout-row/);
+});
+
 test("bench strip shows public win rates and personal records in ARAM champ select", () => {
   const { parseNormalizedHistory } = require("../src/shared/matchHistory");
   const { attachLobbyScout } = require("../src/shared/lobbyScout");
