@@ -100,6 +100,28 @@ if (marker.build !== manifest.build) {
 }
 console.log("Bundle staging and boot smoke test passed.");
 
+const manifest2 = {
+  ...manifest,
+  build: manifest.build + 2,
+};
+await stageBundleFromZip(userData, zipPath, manifest2);
+runExe(exe, ["--sim-desktop", "overlay"], {
+  MAYHEM_USER_DATA: userData,
+  MAYHEM_SMOKE_ASYNC_FAIL: "1",
+});
+const activeAfterAsync = fs.existsSync(activePath) ? readJson(activePath) : null;
+if (activeAfterAsync && activeAfterAsync.commit === manifest2.commit) {
+  throw new Error("Async bundle failure did not roll back.");
+}
+const asyncRollbackShot = path.join(userData, "async-rollback-ok.png");
+runExe(exe, ["--sim-desktop", "overlay", "--screenshot", asyncRollbackShot], {
+  MAYHEM_USER_DATA: userData,
+});
+if (!fs.existsSync(asyncRollbackShot) || fs.statSync(asyncRollbackShot).size < 10000) {
+  throw new Error("Async rollback recovery did not produce a screenshot.");
+}
+console.log("Async rollback smoke test passed.");
+
 const brokenMain = path.join(
   userData,
   "code-channel",
@@ -131,25 +153,3 @@ if (!fs.existsSync(rollbackShot) || fs.statSync(rollbackShot).size < 10000) {
   throw new Error("Rollback smoke test did not produce a screenshot.");
 }
 console.log("Rollback smoke test passed.");
-
-const manifest2 = {
-  ...manifest,
-  build: manifest.build + 2,
-};
-await stageBundleFromZip(userData, zipPath, manifest2);
-runExe(exe, ["--sim-desktop", "overlay"], {
-  MAYHEM_USER_DATA: userData,
-  MAYHEM_SMOKE_ASYNC_FAIL: "1",
-});
-const activeAfterAsync = readJson(activePath);
-if (activeAfterAsync && activeAfterAsync.commit === manifest2.commit) {
-  throw new Error("Async bundle failure did not roll back.");
-}
-const asyncRollbackShot = path.join(userData, "async-rollback-ok.png");
-runExe(exe, ["--sim-desktop", "overlay", "--screenshot", asyncRollbackShot], {
-  MAYHEM_USER_DATA: userData,
-});
-if (!fs.existsSync(asyncRollbackShot) || fs.statSync(asyncRollbackShot).size < 10000) {
-  throw new Error("Async rollback recovery did not produce a screenshot.");
-}
-console.log("Async rollback smoke test passed.");
