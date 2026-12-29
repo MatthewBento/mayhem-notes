@@ -1,5 +1,6 @@
 "use strict";
 
+const { INACTIVE_GAMEFLOW_PHASES } = require("./liveClient");
 const {
   localChampSelectPlayer,
   activeChampionNumericId,
@@ -78,10 +79,10 @@ function gameflowInGamePhase(session) {
   return Boolean(session && IN_GAME_PHASES.has(session.phase));
 }
 
-/** Champ-select session wins over a timed-out or lagging gameflow read unless live client is in-game. */
+/** Cached picks can bridge a missed read, but must not reopen a finished lobby. */
 function reconcileGameflowSession({ gameflow, gameflowFresh, champSelect, liveTrusted, previous }) {
   const champActive = champSelectSessionActive(champSelect);
-  if (gameflowFresh && ["PreEndOfGame", "EndOfGame", "WaitingForStats", "TerminatedInError"].includes(gameflow?.phase)) {
+  if (gameflowFresh && INACTIVE_GAMEFLOW_PHASES.has(gameflow?.phase)) {
     return gameflow;
   }
   const inGameFlow = gameflowFresh && gameflowInGamePhase(gameflow);
