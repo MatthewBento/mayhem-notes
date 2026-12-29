@@ -26,8 +26,12 @@ ipcRenderer.on("scout",(_,model)=>{
       if(p.scope)record.append(node("small"," "+p.scope));
       const call=node("b",p.label,p.tone);
       if(p.streak)call.append(node("small"," "+p.streak));
-      if(p.lastGame)name.append(node("small"," · "+p.lastGame));
-      row.append(name,node("span",p.name),rankCell(p.rank),rankCell(p.flex),record,node("span",p.kda),call);
+      const lastCell=node("span","—");
+      if(p.lastGameChamp&&p.lastGameRelation){
+        lastCell.textContent=p.lastGameChamp+" · "+p.lastGameRelation;
+        lastCell.className=p.lastGameRelation==="ally"?"ally":"enemy";
+      }
+      row.append(name,node("span",p.name),lastCell,rankCell(p.rank),rankCell(p.flex),record,node("span",p.kda),call);
       list.append(row);
     }
     if(!model[key].length) list.append(node("div","Waiting for League to reveal players…","waiting"));

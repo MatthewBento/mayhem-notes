@@ -1,0 +1,30 @@
+{
+  "gameId": 77001,
+  "gameCreation": 1700000500000,
+  "gameDuration": 1740,
+  "queueId": 450,
+  "participantIdentities": [
+    { "participantId": 1, "player": { "puuid": "player-me", "gameName": "Bamt", "tagLine": "7777" } },
+    { "participantId": 2, "player": { "puuid": "p-ally", "gameName": "CowBell", "tagLine": "NA1" } },
+    { "participantId": 3, "player": { "puuid": "p-foe", "gameName": "Repeat", "tagLine": "NA1" } },
+    { "participantId": 4, "player": { "puuid": "p-foe2", "gameName": "NewFace", "tagLine": "NA1" } },
+    { "participantId": 5, "player": { "puuid": "p-ally2", "gameName": "TreeHug", "tagLine": "NA1" } },
+    { "participantId": 6, "player": { "puuid": "p-e2", "gameName": "YiMain", "tagLine": "NA1" } },
+    { "participantId": 7, "player": { "puuid": "p-e3", "gameName": "LuxMain", "tagLine": "NA1" } },
+    { "participantId": 8, "player": { "puuid": "p-e4", "gameName": "LeeMain", "tagLine": "NA1" } },
+    { "participantId": 9, "player": { "puuid": "p-e5", "gameName": "AhriMain", "tagLine": "NA1" } },
+    { "participantId": 10, "player": { "puuid": "p-a3", "gameName": "Rocket", "tagLine": "NA1" } }
+  ],
+  "participants": [
+    { "participantId": 1, "teamId": 100, "championId": 161, "championName": "Vel'Koz", "stats": { "win": true } },
+    { "participantId": 2, "teamId": 100, "championId": 12, "championName": "Alistar", "stats": { "win": true } },
+    { "participantId": 3, "teamId": 200, "championId": 222, "championName": "Jinx", "stats": { "win": false } },
+    { "participantId": 4, "teamId": 200, "championId": 99, "championName": "Lux", "stats": { "win": false } },
+    { "participantId": 5, "teamId": 100, "championId": 32, "championName": "Amumu", "stats": { "win": true } },
+    { "participantId": 6, "teamId": 200, "championId": 11, "championName": "Master Yi", "stats": { "win": false } },
+    { "participantId": 7, "teamId": 200, "championId": 99, "championName": "Lux", "stats": { "win": false } },
+    { "participantId": 8, "teamId": 200, "championId": 64, "championName": "Lee Sin", "stats": { "win": false } },
+    { "participantId": 9, "teamId": 200, "championId": 103, "championName": "Ahri", "stats": { "win": false } },
+    { "participantId": 10, "teamId": 100, "championId": 53, "championName": "Blitzcrank", "stats": { "win": true } }
+  ]
+}

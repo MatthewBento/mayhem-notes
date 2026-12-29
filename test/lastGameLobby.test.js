@@ -7,9 +7,13 @@ const {
   buildLastGameLookup,
   lastGameLabel,
   lastGameLookupFromPayload,
+  resolveLastGameLookupFromList,
+  gameHasFullRoster,
   attachLastGameToPlayers,
   parseGameParticipants,
 } = require("../src/shared/lastGameLobby");
+const fs = require("node:fs");
+const path = require("node:path");
 const { attachLobbyScout } = require("../src/shared/lobbyScout");
 const { panelModel } = require("../src/shared/scoutPanel");
 
@@ -116,6 +120,38 @@ test("attachLastGameToPlayers never marks you or anonymous opponents", () => {
   assert.equal(roster.red[0].scout.lastGame.label, "Last: Lee Sin · enemy");
 });
 
+test("gameHasFullRoster rejects slim list entries and accepts full games", () => {
+  const slim = fullGame({ gameId: 1, gameCreation: 1, rows: [{ puuid: localPuuid, teamId: 100, championId: 1, championName: "A", win: true }] });
+  const full = fullGame({
+    gameId: 2,
+    gameCreation: 2,
+    rows: [
+      { puuid: localPuuid, teamId: 100, championId: 1, championName: "A", win: true },
+      { puuid: "ally", teamId: 100, championId: 2, championName: "B", win: true },
+    ],
+  });
+  assert.equal(gameHasFullRoster(slim), false);
+  assert.equal(gameHasFullRoster(full), true);
+});
+
+test("resolveLastGameLookupFromList fetches game detail when the list only has self", async () => {
+  const root = path.join(__dirname, "..");
+  const list = JSON.parse(fs.readFileSync(path.join(root, "fixtures/lcu/match-history-list-slim.json"), "utf8"));
+  const detail = JSON.parse(fs.readFileSync(path.join(root, "fixtures/lcu/match-history-game-77001.json"), "utf8"));
+  let detailCalls = 0;
+  const lookup = await resolveLastGameLookupFromList(list, {
+    localPuuid: "player-me",
+    readGame: async (gameId) => {
+      detailCalls += 1;
+      assert.equal(String(gameId), "77001");
+      return detail;
+    },
+  });
+  assert.equal(detailCalls, 1);
+  assert.equal(lookup.players.get("p-ally").championName, "Alistar");
+  assert.equal(lookup.players.get("p-foe").relation, "enemy");
+});
+
 test("lastGameLookupFromPayload reads LCU match history envelopes", () => {
   const payload = {
     games: {
@@ -161,7 +197,8 @@ test("panel model forwards last-game labels when present", () => {
     },
   );
   const panel = panelModel({ phase: "ChampSelect", roster: { ...roster, champSelect: true } });
-  assert.equal(panel.allies[1].lastGame, "Last: Jinx · ally");
+  assert.equal(panel.allies[1].lastGameChamp, "Jinx");
+  assert.equal(panel.allies[1].lastGameRelation, "ally");
 });
 
 test("parseGameParticipants resolves numeric participant ids as strings", () => {

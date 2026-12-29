@@ -8,6 +8,7 @@ const {
   readChampSelect,
   readRankedStats,
   readMatchHistory,
+  readMatchHistoryGame,
   readSummonerByRiotId,
   lcuRequest,
 } = require("./lcu");
@@ -25,7 +26,7 @@ const { regionFromLocale } = require("../shared/region");
 const { parseRankedStats } = require("../shared/ranks");
 const { isHiddenPlayer, isAnonymousChampSelectPlayer, splitRiotId } = require("../shared/profiles");
 const { attachLobbyScout } = require("../shared/lobbyScout");
-const { lastGameLookupFromPayload } = require("../shared/lastGameLobby");
+const { resolveLastGameLookupFromList } = require("../shared/lastGameLobby");
 const { createLobbyHistory, withTimeout } = require("./lobbyHistory");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const {
@@ -63,6 +64,7 @@ function createLiveMatch(options = {}) {
   const getChampSelect = options.readChampSelect || readChampSelect;
   const getRankedStats = options.readRankedStats || readRankedStats;
   const getMatchHistory = options.readMatchHistory || readMatchHistory;
+  const getMatchHistoryGame = options.readMatchHistoryGame || readMatchHistoryGame;
   const getSummoner = options.readSummonerByRiotId || readSummonerByRiotId;
   const lobbyHistory = createLobbyHistory({
     readMatchHistory: (auth, puuid) => getMatchHistory(auth, puuid),
@@ -102,8 +104,14 @@ function createLiveMatch(options = {}) {
   let champSelectFetchSeq = 0;
   let confirmedLocalChampionId = 0;
   let lastChampSelectLobbyKey = "";
+  const LAST_GAME_MAX_RETRIES = 4;
+  const LAST_GAME_RETRY_MS = 12000;
   let lastGameLookup = null;
-  let lastGameFetchKey = "";
+  let lastGameScopeKey = "";
+  let lastGameInflight = null;
+  let lastGameSettledScope = "";
+  let lastGameRetryCount = 0;
+  let lastGameNextRetryAt = 0;
 
   const PRE_CHAMP_SELECT_PHASES = new Set([
     "None",
@@ -169,9 +177,17 @@ function createLiveMatch(options = {}) {
       for (const key of Object.keys(rankRetryAt)) delete rankRetryAt[key];
       for (const key of Object.keys(puuidByIdentity)) delete puuidByIdentity[key];
       lobbyHistory.reset();
-      lastGameLookup = null;
-      lastGameFetchKey = "";
+      clearLastGameState();
     }
+  }
+
+  function clearLastGameState() {
+    lastGameLookup = null;
+    lastGameScopeKey = "";
+    lastGameInflight = null;
+    lastGameSettledScope = "";
+    lastGameRetryCount = 0;
+    lastGameNextRetryAt = 0;
   }
 
   function clearChampSelectCaches() {
@@ -182,6 +198,7 @@ function createLiveMatch(options = {}) {
     for (const key of Object.keys(rankRetryAt)) delete rankRetryAt[key];
     for (const key of Object.keys(puuidByIdentity)) delete puuidByIdentity[key];
     lobbyHistory.reset();
+    clearLastGameState();
   }
 
   function adoptChampSelectSession(session) {
@@ -216,36 +233,90 @@ function createLiveMatch(options = {}) {
     };
   }
 
-  function refreshLastGame(auth) {
-    if (!auth) return;
+  function currentLastGameScope() {
     const { localPuuid } = localIdentity();
-    if (!localPuuid) return;
     const excludeGameId = matchGameId(matchKey);
-    const fetchKey = `${localPuuid}:${excludeGameId}`;
-    if (fetchKey === lastGameFetchKey && lastGameLookup) return;
-    const enrichKey = matchKey;
-    Promise.resolve()
+    const lobbyKey = lastChampSelectLobbyKey || (excludeGameId ? `live:${excludeGameId}` : matchKey || "lobby");
+    return {
+      localPuuid: localPuuid || "",
+      excludeGameId,
+      scopeKey: `${localPuuid}:${lobbyKey}:${excludeGameId}`,
+    };
+  }
+
+  function refreshLastGame(auth) {
+    if (!auth || lastGameInflight) return;
+    const scope = currentLastGameScope();
+    if (!scope.localPuuid) return;
+    if (lastGameScopeKey && lastGameScopeKey !== scope.scopeKey) clearLastGameState();
+    lastGameScopeKey = scope.scopeKey;
+
+    const now = Date.now();
+    const settled = lastGameSettledScope === scope.scopeKey;
+    if (settled) {
+      if (lastGameLookup && lastGameLookup.players && lastGameLookup.players.size) return;
+      if (lastGameRetryCount >= LAST_GAME_MAX_RETRIES) return;
+      if (now < lastGameNextRetryAt) return;
+    } else if (lastGameLookup && lastGameLookup.players && lastGameLookup.players.size) {
+      lastGameSettledScope = scope.scopeKey;
+      return;
+    }
+
+    const historyTimeout =
+      Number(options.historyTimeoutMs) > 0 ? Number(options.historyTimeoutMs) : 2600;
+    const pollKey = matchKey;
+    const scopeKey = scope.scopeKey;
+    lastGameInflight = Promise.resolve()
       .then(async () => {
         const lookups = await champLookups();
+        if (currentLastGameScope().scopeKey !== scopeKey) return;
         const payload = await withTimeout(
-          getMatchHistory(auth, localPuuid),
-          Number(options.historyTimeoutMs) > 0 ? Number(options.historyTimeoutMs) : 2600,
+          getMatchHistory(auth, scope.localPuuid),
+          historyTimeout,
           "Last game history timed out",
         );
-        if (enrichKey !== matchKey) return;
-        if (!payload) return;
-        const lookup = lastGameLookupFromPayload(payload, {
-          localPuuid,
-          excludeGameId,
+        if (currentLastGameScope().scopeKey !== scopeKey || pollKey !== matchKey) return;
+        const lookup = await resolveLastGameLookupFromList(payload, {
+          localPuuid: scope.localPuuid,
+          excludeGameId: scope.excludeGameId,
           champByNumeric: (lookups && lookups.champsByNumeric) || {},
+          readGame: (gameId) =>
+            withTimeout(
+              Promise.resolve().then(() => getMatchHistoryGame(auth, gameId)),
+              historyTimeout,
+              "Last game detail timed out",
+            ),
         });
+        if (currentLastGameScope().scopeKey !== scopeKey) return;
         lastGameLookup = lookup;
-        lastGameFetchKey = fetchKey;
+        if (lookup && lookup.players && lookup.players.size) {
+          lastGameRetryCount = 0;
+          lastGameNextRetryAt = 0;
+          lastGameSettledScope = scopeKey;
+        } else {
+          lastGameRetryCount += 1;
+          if (lastGameRetryCount >= LAST_GAME_MAX_RETRIES) {
+            lastGameSettledScope = scopeKey;
+          } else {
+            lastGameNextRetryAt = Date.now() + LAST_GAME_RETRY_MS;
+            lastGameSettledScope = "";
+          }
+        }
         lastRoster = decorateRoster(rebuildRosterFromCache());
         notifyLobby();
       })
       .catch(() => {
-        /* history gaps should not affect scouting */
+        if (currentLastGameScope().scopeKey !== scopeKey) return;
+        lastGameRetryCount += 1;
+        if (lastGameRetryCount >= LAST_GAME_MAX_RETRIES) {
+          lastGameSettledScope = scopeKey;
+        } else {
+          lastGameNextRetryAt = Date.now() + LAST_GAME_RETRY_MS;
+          lastGameSettledScope = "";
+        }
+      })
+      .finally(() => {
+        lastGameInflight = null;
       });
   }
 

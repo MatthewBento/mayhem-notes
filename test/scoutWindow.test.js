@@ -42,15 +42,63 @@ test("scout uses seven aligned single-line cells with inline details for a parti
   assert.equal(lists.enemies.children[0].className,"waiting");
   const content = node=>node.textContent+node.children.map(content).join("");
   assert.deepEqual(lists.allies.children[0].children.map(content),[
-    "Vel'Koz","Long player name#1234","Emerald II 31 LP","Unranked","6W–4L Mayhem","5.97","Carry potential 3W streak",
+    "Vel'Koz","Long player name#1234","—","Emerald II 31 LP","Unranked","6W–4L Mayhem","5.97","Carry potential 3W streak",
   ]);
   const html = fs.readFileSync(path.join(__dirname,"../src/renderer/scout.html"),"utf8");
   for (const line of html.split("\n").filter(line=>line.includes('class="row head"'))) {
-    assert.equal(line.match(/<b\b/g).length,7);
+    assert.equal(line.match(/<b\b/g).length,8);
   }
   assert.match(html,/app-region:\s*drag/);
   assert.match(html,/white-space:\s*nowrap/);
   assert.doesNotMatch(html,/max-height:|small\s*\{[^}]*display:\s*block/);
+});
+
+test("last-game champion and relation render in the LAST column without touching champion name", () => {
+  const ipcRenderer = new EventEmitter();
+  const element = () => ({
+    children: [],
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+    replaceChildren() {
+      this.children = [];
+    },
+  });
+  const lists = { allies: element(), enemies: element() };
+  load("scoutPreload", { ipcRenderer }, {
+    document: {
+      createElement: element,
+      querySelector: element,
+      getElementById: (id) => lists[id],
+    },
+  });
+  const row = {
+    selecting: true,
+    neutral: false,
+    allies: [
+      {
+        champion: "Vel'Koz",
+        name: "Repeat#NA1",
+        rank: "Gold II 10 LP",
+        flex: "Unranked",
+        record: "6W–4L",
+        scope: "Mayhem",
+        kda: "4.20",
+        label: "Even",
+        tone: "",
+        streak: "",
+        lastGameChamp: "Jinx",
+        lastGameRelation: "enemy",
+      },
+    ],
+    enemies: [],
+  };
+  ipcRenderer.emit("scout", null, row);
+  const content = (node) => node.textContent + node.children.map(content).join("");
+  const cells = lists.allies.children[0].children.map(content);
+  assert.equal(cells[0], "Vel'Koz");
+  assert.equal(cells[2], "Jinx · enemy");
+  assert.match(fs.readFileSync(path.join(__dirname, "../src/renderer/scout.html"), "utf8"), /LAST/);
 });
 
 test("scout works without client focus and retains a desktop drag through refresh, loading and reopening",async()=>{

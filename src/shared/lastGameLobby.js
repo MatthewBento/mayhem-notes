@@ -16,6 +16,24 @@ function gameRemake(game) {
   return false;
 }
 
+function gameHasFullRoster(game) {
+  if (!game || typeof game !== "object") return false;
+  const identities = Array.isArray(game.participantIdentities) ? game.participantIdentities.length : 0;
+  const participants = Array.isArray(game.participants) ? game.participants.length : 0;
+  if (identities >= 2 && participants >= 2) return true;
+  if (participants >= 2) {
+    return participants.some((row) => String(row?.puuid || "").trim()) || identities >= 2;
+  }
+  return false;
+}
+
+function normalizeHistoryGamePayload(payload) {
+  if (!payload || typeof payload !== "object") return null;
+  if (payload.participants || payload.participantIdentities) return payload;
+  if (payload.game && typeof payload.game === "object") return payload.game;
+  return payload;
+}
+
 function parseGameParticipants(game, champByNumeric) {
   if (!game || typeof game !== "object") return [];
   const identities = Array.isArray(game.participantIdentities) ? game.participantIdentities : [];
@@ -117,6 +135,19 @@ function lastGameLookupFromPayload(payload, options = {}) {
   return buildLastGameLookup(game, options);
 }
 
+async function resolveLastGameLookupFromList(listPayload, options = {}) {
+  const games = gamesFromPayload(listPayload);
+  const picked = selectLastCompletedGame(games, options);
+  if (!picked) return null;
+  let game = picked;
+  const gameId = String(picked.gameId ?? picked.matchId ?? "").trim();
+  if (!gameHasFullRoster(picked) && gameId && typeof options.readGame === "function") {
+    const detail = normalizeHistoryGamePayload(await options.readGame(gameId));
+    if (detail && gameHasFullRoster(detail)) game = detail;
+  }
+  return buildLastGameLookup(game, options);
+}
+
 function attachLastGameToPlayers(players, lookup, options = {}) {
   const localPuuid = String(options.localPuuid || "").trim();
   if (!lookup || !(lookup.players instanceof Map) || !lookup.players.size) return;
@@ -142,10 +173,13 @@ function attachLastGameToPlayers(players, lookup, options = {}) {
 
 module.exports = {
   gameRemake,
+  gameHasFullRoster,
+  normalizeHistoryGamePayload,
   parseGameParticipants,
   selectLastCompletedGame,
   buildLastGameLookup,
   lastGameLabel,
   lastGameLookupFromPayload,
+  resolveLastGameLookupFromList,
   attachLastGameToPlayers,
 };
