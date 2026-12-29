@@ -44,11 +44,20 @@ function slimHistoryFor(puuid) {
   return puuid === "player-me" ? slimList : { games: { games: [] } };
 }
 
-function createHistoryMatch({ readMatchHistory, readMatchHistoryGame, teammates = baseTeammates, localChampion = 161 }) {
+function createHistoryMatch({
+  readMatchHistory,
+  readMatchHistoryGame,
+  teammates = baseTeammates,
+  localChampion = 161,
+  now,
+  lastGameRetryMs,
+}) {
   let localChamp = localChampion;
   let team = teammates;
   const match = createLiveMatch({
     findClientAuth: async () => ({ port: 1, password: "x" }),
+    now,
+    lastGameRetryMs,
     readRegion: async () => ({ region: "NA" }),
     readGameflow: async () => ({
       phase: "ChampSelect",
@@ -148,4 +157,51 @@ test("new champ select lobby clears stale last-game tags", async () => {
   assert.equal(roster.blue.find((row) => row.puuid === "p-ally"), undefined);
   const refreshed = roster.blue.find((row) => row.puuid === "p-ally-new-lobby");
   assert.equal(refreshed?.scout?.lastGame, undefined);
+});
+
+test("last-game retry waits for backoff before another fetch", async () => {
+  let now = 1000;
+  let detailCalls = 0;
+  const { match } = createHistoryMatch({
+    now: () => now,
+    lastGameRetryMs: 800,
+    readMatchHistory: async (_auth, puuid) => slimHistoryFor(puuid),
+    readMatchHistoryGame: async () => {
+      detailCalls += 1;
+      throw new Error("detail unavailable");
+    },
+  });
+
+  await match.poll();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(detailCalls, 1);
+
+  now = 1400;
+  await match.poll();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(detailCalls, 1);
+
+  now = 2000;
+  await match.poll();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(detailCalls, 2);
+});
+
+test("slow last-game fetch still applies after a champ swap in select", async () => {
+  let resolveDetail;
+  const detailGate = new Promise((resolve) => {
+    resolveDetail = resolve;
+  });
+  const { match, setLocalChampion } = createHistoryMatch({
+    readMatchHistory: async (_auth, puuid) => slimHistoryFor(puuid),
+    readMatchHistoryGame: async () => detailGate,
+  });
+
+  await match.poll();
+  setLocalChampion(99);
+  await match.poll();
+  resolveDetail(fullGame);
+  const ally = await waitForLastGame(match, "p-ally", 4000);
+  assert.ok(ally);
+  assert.equal(ally.scout.lastGame.championName, "Alistar");
 });

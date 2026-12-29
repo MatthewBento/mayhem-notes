@@ -97,8 +97,54 @@ test("last-game champion and relation render in the LAST column without touching
   const content = (node) => node.textContent + node.children.map(content).join("");
   const cells = lists.allies.children[0].children.map(content);
   assert.equal(cells[0], "Vel'Koz");
-  assert.equal(cells[2], "Jinx · enemy");
+  assert.equal(cells[2], "Jinxenemy");
+  const lastCell = lists.allies.children[0].children[2];
+  assert.equal(lastCell.className, "last-game-cell");
+  assert.equal(lastCell.children[0].className, "last-game-champ");
+  assert.equal(lastCell.children[1].className, "last-game-rel enemy");
   assert.match(fs.readFileSync(path.join(__dirname, "../src/renderer/scout.html"), "utf8"), /LAST/);
+});
+
+test("long last-game names stack champion over relation in the LAST cell", () => {
+  const ipcRenderer = new EventEmitter();
+  const element = () => ({
+    children: [],
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+    replaceChildren() {
+      this.children = [];
+    },
+  });
+  const lists = { allies: element(), enemies: element() };
+  load("scoutPreload", { ipcRenderer }, {
+    document: {
+      createElement: element,
+      querySelector: element,
+      getElementById: (id) => lists[id],
+    },
+  });
+  ipcRenderer.emit("scout", null, {
+    selecting: true,
+    allies: [
+      {
+        champion: "Lux",
+        name: "Rival#NA1",
+        rank: "—",
+        flex: "—",
+        record: "—",
+        kda: "—",
+        label: "—",
+        lastGameChamp: "Aurelion Sol",
+        lastGameRelation: "enemy",
+      },
+    ],
+    enemies: [],
+  });
+  const lastCell = lists.allies.children[0].children[2];
+  assert.equal(lastCell.children[0].textContent, "Aurelion Sol");
+  assert.equal(lastCell.children[1].textContent, "enemy");
+  assert.match(fs.readFileSync(path.join(__dirname, "../src/renderer/scout.html"), "utf8"), /last-game-champ/);
 });
 
 test("scout works without client focus and retains a desktop drag through refresh, loading and reopening",async()=>{

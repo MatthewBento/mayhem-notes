@@ -26,10 +26,13 @@ ipcRenderer.on("scout",(_,model)=>{
       if(p.scope)record.append(node("small"," "+p.scope));
       const call=node("b",p.label,p.tone);
       if(p.streak)call.append(node("small"," "+p.streak));
-      const lastCell=node("span","—");
+      const lastCell=node("span","—","last-game-cell");
       if(p.lastGameChamp&&p.lastGameRelation){
-        lastCell.textContent=p.lastGameChamp+" · "+p.lastGameRelation;
-        lastCell.className=p.lastGameRelation==="ally"?"ally":"enemy";
+        lastCell.replaceChildren();
+        lastCell.textContent="";
+        lastCell.append(node("span",p.lastGameChamp,"last-game-champ"));
+        const rel=p.lastGameRelation==="ally"?"ally":"enemy";
+        lastCell.append(node("span",p.lastGameRelation,`last-game-rel ${rel}`));
       }
       row.append(name,node("span",p.name),lastCell,rankCell(p.rank),rankCell(p.flex),record,node("span",p.kda),call);
       list.append(row);
