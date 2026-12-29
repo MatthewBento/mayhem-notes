@@ -22,7 +22,11 @@ const {
   handleBundleBootFailure,
   installBundleBootGuard,
 } = require("./shared/channelRollback");
-const { tryHandoffToConfirmedPortable, skipPortableHandoff } = require("./shared/portableHandoff");
+const {
+  tryHandoffToConfirmedPortable,
+  skipChannelStateChanges,
+  skipPortableHandoff,
+} = require("./shared/portableHandoff");
 const { sanitizeRelaunchArgs } = require("./shared/relaunchArgs");
 
 const packagedRoot = path.join(__dirname, "..");
@@ -70,7 +74,7 @@ function relaunchPackaged(options = {}) {
 }
 
 function shouldManageChannel() {
-  return app.isPackaged && !skipPortableHandoff();
+  return app.isPackaged && !skipChannelStateChanges();
 }
 
 function finalizePending(userDataDir, packagedMeta) {

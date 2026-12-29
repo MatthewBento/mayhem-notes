@@ -26,11 +26,14 @@ function exeInUpdatesDir(userDataDir, exePath) {
   return resolved === updates || resolved.startsWith(`${updates}${path.sep}`);
 }
 
-function skipPortableHandoff(argv = process.argv) {
+function skipChannelStateChanges(argv = process.argv) {
   if (argv.includes("--watch-start")) return true;
   if (argv.some((arg) => arg === "--confirm-start" || arg.startsWith("--confirm-start="))) return true;
-  if (argv.includes("--sim-desktop")) return true;
   return false;
+}
+
+function skipPortableHandoff(argv = process.argv) {
+  return skipChannelStateChanges(argv) || argv.includes("--sim-desktop");
 }
 
 function recordConfirmedPortableUpdate(userDataDir) {
@@ -92,6 +95,7 @@ module.exports = {
   exeInUpdatesDir,
   pruneSupersededPortableExes,
   recordConfirmedPortableUpdate,
+  skipChannelStateChanges,
   skipPortableHandoff,
   tryHandoffToConfirmedPortable,
   updatesDir,
