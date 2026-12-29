@@ -6,9 +6,17 @@ const path = require("path");
 const https = require("https");
 const { pipeline } = require("node:stream/promises");
 const { createReadStream, createWriteStream } = require("fs");
+const { spawn } = require("child_process");
 const { app } = require("electron");
-const { channelDir, packagedRoot } = require("../shared/appPaths");
-const { installBuildRecord } = require("../shared/channelManifest");
+const { channelDir } = require("../shared/appPaths");
+const {
+  runningBuildRecord,
+  packagedRuntimeFingerprint,
+  clearActiveBundle,
+  readJson,
+  writeJson,
+  pruneLocalBundles,
+} = require("../shared/channelState");
 
 const WATCH_MS = 90000;
 
@@ -44,78 +52,28 @@ function sha256File(file) {
   });
 }
 
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch (_error) {
-    return null;
-  }
+function relaunchApp(extraArgs = []) {
+  const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+  const argv = [...process.argv.slice(1), ...extraArgs];
+  const execPath =
+    portable && fs.existsSync(portable) ? portable : process.execPath;
+  app.relaunch({ execPath, args: argv });
+  app.exit(0);
 }
 
-function writeJson(file, value) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(value));
+function launchInstaller(file) {
+  spawn(file, [], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+  app.quit();
 }
 
-function runtimeFingerprintFromPackage() {
-  const root = packagedRoot();
-  const parts = [String(require(path.join(root, "package.json")).version)];
-  const electronVersion = require(path.join(root, "node_modules", "electron", "package.json")).version;
-  parts.push("electron:" + electronVersion);
-  const helper = path.join(root, "build", "GameWindow.exe");
-  if (fs.existsSync(helper)) {
-    const stat = fs.statSync(helper);
-    parts.push(`gamewindow:${stat.size}:${Math.floor(stat.mtimeMs)}`);
-  } else if (app.isPackaged) {
-    const packagedHelper = path.join(process.resourcesPath, "GameWindow.exe");
-    if (fs.existsSync(packagedHelper)) {
-      const stat = fs.statSync(packagedHelper);
-      parts.push(`gamewindow:${stat.size}:${Math.floor(stat.mtimeMs)}`);
-    }
-  }
-  return crypto.createHash("sha256").update(parts.join("|")).digest("hex");
-}
-
-function packagedBuildMeta() {
-  const file = path.join(packagedRoot(), "build", "channel-build.json");
-  const meta = readJson(file);
-  if (!meta || typeof meta !== "object") return null;
-  const build = Number(meta.build);
-  if (!Number.isFinite(build) || build < 0) return null;
-  return {
-    version: String(meta.version || app.getVersion()),
-    build,
-    commit: String(meta.commit || "").toLowerCase(),
-  };
-}
-
-function loadInstallRecord(userDataDir) {
-  const root = channelDir(userDataDir);
-  const file = path.join(root, "install.json");
-  let record = readJson(file);
-  const packaged = packagedBuildMeta();
-  if (!record) {
-    record = {
-      version: (packaged && packaged.version) || app.getVersion(),
-      build: (packaged && packaged.build) || 0,
-      commit: (packaged && packaged.commit) || "",
-      runtimeFingerprint: runtimeFingerprintFromPackage(),
-    };
-    writeJson(file, record);
-  }
-  return installBuildRecord(record);
-}
-
-function saveInstallRecord(userDataDir, patch) {
-  const root = channelDir(userDataDir);
-  const file = path.join(root, "install.json");
-  const next = { ...readJson(file), ...patch };
-  writeJson(file, next);
-  return installBuildRecord(next);
-}
-
-function bundleDir(userDataDir, commit) {
-  return path.join(channelDir(userDataDir), "bundles", commit);
+function updateDestName(userDataDir, manifest, kind) {
+  const label = kind === "portable" ? "Portable" : "Setup";
+  const build = manifest && manifest.build != null ? `-b${manifest.build}` : "";
+  return path.join(
+    userDataDir,
+    "updates",
+    `MayhemNotes-${label}-${manifest.version}${build}.exe`,
+  );
 }
 
 async function extractZip(zipPath, dest) {
@@ -153,7 +111,7 @@ async function stageBundle(userDataDir, asset, manifest) {
   await extractZip(zipPath, extractPath);
   const mainFile = path.join(extractPath, "src", "main", "main.js");
   if (!fs.existsSync(mainFile)) throw new Error("Bundle is missing app code.");
-  const finalDir = bundleDir(userDataDir, commit);
+  const finalDir = path.join(root, "bundles", commit);
   fs.rmSync(finalDir, { recursive: true, force: true });
   fs.renameSync(extractPath, finalDir);
   fs.unlinkSync(zipPath);
@@ -166,6 +124,8 @@ async function stageBundle(userDataDir, asset, manifest) {
     runtimeFingerprint: manifest.runtimeFingerprint,
   };
   writeJson(path.join(root, "pending.json"), pending);
+  const keep = new Set([commit, readJson(path.join(root, "active.json"))?.commit].filter(Boolean));
+  pruneLocalBundles(userDataDir, keep);
   return pending;
 }
 
@@ -188,12 +148,7 @@ function confirmBoot(userDataDir) {
   const next = { ...active, watching: false };
   delete next.watchStartedAt;
   writeJson(activeFile, next);
-  saveInstallRecord(userDataDir, {
-    version: next.version,
-    build: next.build,
-    commit: next.commit,
-    runtimeFingerprint: next.runtimeFingerprint || runtimeFingerprintFromPackage(),
-  });
+  fs.rmSync(path.join(root, "boot-failures.json"), { force: true });
 }
 
 function startBootWatch(userDataDir, onRollback) {
@@ -212,18 +167,22 @@ function startBootWatch(userDataDir, onRollback) {
     rollbackActive(userDataDir);
     clearInterval(timer);
     if (typeof onRollback === "function") onRollback();
+    relaunchApp();
   }, 2000);
   return timer;
 }
 
 module.exports = {
-  runtimeFingerprintFromPackage,
-  loadInstallRecord,
-  saveInstallRecord,
+  runningBuildRecord,
+  packagedRuntimeFingerprint,
+  clearActiveBundle,
   downloadFile,
   sha256File,
   stageBundle,
   confirmBoot,
   startBootWatch,
   rollbackActive,
+  relaunchApp,
+  launchInstaller,
+  updateDestName,
 };

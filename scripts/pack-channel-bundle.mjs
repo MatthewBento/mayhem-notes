@@ -13,9 +13,22 @@ const staging = path.join(outDir, "bundle-staging");
 fs.rmSync(staging, { recursive: true, force: true });
 fs.mkdirSync(staging, { recursive: true });
 
-for (const rel of ["src/main", "src/shared", "src/renderer", "bundled", "package.json"]) {
+for (const rel of [
+  "src/main",
+  "src/shared",
+  "src/renderer",
+  "bundled",
+  "fixtures",
+  "build/channel-build.json",
+  "package.json",
+]) {
   const src = path.join(root, rel);
+  if (!fs.existsSync(src)) {
+    console.error(`Missing bundle input: ${rel}`);
+    process.exit(1);
+  }
   const dest = path.join(staging, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.cpSync(src, dest, { recursive: true });
 }
 

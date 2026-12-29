@@ -47,5 +47,7 @@ test("channel manifest parsing and ordering never downgrade", () => {
     interpretChannelManifest(sampleManifest, { version: "0.6.8", build: 10 }, "portable", "d".repeat(64)).canBundle,
     false,
   );
+  const bad = interpretChannelManifest(null, { version: "0.6.8", build: 1 }, "portable", "a".repeat(64));
+  assert.equal(bad.ok, false);
   assert.equal(buildLabel({ version: "0.6.8", build: 12, commit: "abc1234" }), "0.6.8 · #12 · abc1234");
 });

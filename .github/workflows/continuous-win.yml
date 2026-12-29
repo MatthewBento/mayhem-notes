@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: continuous-win-${{ github.ref }}
-  cancel-in-progress: true
+  group: continuous-win-publish
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -23,6 +23,7 @@ jobs:
 
   build-windows:
     needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     permissions:
       contents: write
@@ -38,10 +39,9 @@ jobs:
         run: node scripts/write-channel-build.mjs "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
       - run: node scripts/window-helper.js
       - run: npm run build:desktop
-      - run: node scripts/runtime-fingerprint.mjs
-      - run: node scripts/pack-channel-bundle.mjs
       - run: npm run tessdata
-      - run: npm run dist:win
+      - run: node scripts/pack-channel-bundle.mjs
+      - run: npm run dist:win:portable
       - name: Write manifest
         run: node scripts/write-channel-manifest.mjs
       - name: Publish continuous release assets
@@ -55,9 +55,7 @@ jobs:
           COMMIT7=${GITHUB_SHA::7}
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "Continuous builds" --notes "Rolling Windows builds from main. Not a numbered release."
           gh release upload "$TAG" dist/MayhemNotes-Portable-${VERSION}.exe --clobber
-          if [ -f "dist/MayhemNotes-Setup-${VERSION}.exe" ]; then
-            gh release upload "$TAG" dist/MayhemNotes-Setup-${VERSION}.exe --clobber
-          fi
           cp dist-channel/MayhemNotes-bundle.zip "dist-channel/MayhemNotes-bundle-${COMMIT7}.zip"
           gh release upload "$TAG" "dist-channel/MayhemNotes-bundle-${COMMIT7}.zip" --clobber
           gh release upload "$TAG" dist-channel/manifest.json --clobber
+          node scripts/prune-continuous-assets.mjs

@@ -50,8 +50,8 @@ function createUpdater(options = {}) {
   const currentVersion = options.currentVersion || app.getVersion();
   const kind = detectInstallKind(process.env, app.isPackaged);
   const userDataDir = options.userDataDir || app.getPath("userData");
-  const installRecord = () => codeChannel.loadInstallRecord(userDataDir);
-  const localRuntime = () => codeChannel.runtimeFingerprintFromPackage();
+  const installRecord = () => codeChannel.runningBuildRecord();
+  const localRuntime = () => codeChannel.packagedRuntimeFingerprint();
   let state = {
     kind,
     currentVersion,
@@ -106,8 +106,9 @@ function createUpdater(options = {}) {
   async function checkChannel() {
     const manifest = await fetchJson(CHANNEL_MANIFEST_URL);
     const interpreted = interpretChannelManifest(manifest, installRecord(), kind, localRuntime());
-  if (!interpreted.ok) return interpreted;
+    if (!interpreted.ok) return interpreted;
     activeManifest = interpreted.manifest;
+    interpreted.updateMode = interpreted.canBundle ? "bundle" : "full";
     return interpreted;
   }
 
@@ -120,12 +121,23 @@ function createUpdater(options = {}) {
     if (state.checking || state.status === "downloading") return snapshot();
     setState({ checking: true, message: "Checking for updates…" });
     try {
-      let interpreted = await checkChannel();
+      const interpreted = await checkChannel();
+      if (!interpreted.ok) {
+        return setState({
+          checking: false,
+          status: "error",
+          available: false,
+          message: interpreted.message || "Couldn't check continuous updates.",
+        });
+      }
+      let offer = interpreted;
       if (!interpreted.available) {
-        const fallback = await checkReleaseFallback();
-        if (fallback.available) interpreted = { ...fallback, channel: false, updateMode: "full" };
-      } else {
-        interpreted.updateMode = interpreted.canBundle ? "bundle" : "full";
+        try {
+          const fallback = await checkReleaseFallback();
+          if (fallback.available) offer = { ...fallback, channel: false, updateMode: "full" };
+        } catch (_error) {
+          /* keep channel "up to date" result */
+        }
       }
       const sameAsset =
         sameOffer(
@@ -136,55 +148,36 @@ function createUpdater(options = {}) {
             downloadUrl: state.downloadUrl,
           },
           {
-            latestVersion: interpreted.latestVersion,
-            latestBuild: interpreted.latestBuild,
+            latestVersion: offer.latestVersion,
+            latestBuild: offer.latestBuild,
             commit: activeManifest && activeManifest.commit,
-            downloadUrl: interpreted.downloadUrl,
+            downloadUrl: offer.downloadUrl,
           },
-        ) && state.updateMode === interpreted.updateMode;
+        ) && state.updateMode === offer.updateMode;
       const ready = sameAsset && state.status === "downloaded";
       setState({
         localFile: sameAsset ? state.localFile : "",
         progress: sameAsset ? state.progress : 0,
         checking: false,
-        available: Boolean(interpreted.available),
-        latestVersion: interpreted.latestVersion || "",
-        latestBuild: interpreted.latestBuild || 0,
-        shortCommit: interpreted.shortCommit || (activeManifest && activeManifest.shortCommit) || "",
-        updateMode: interpreted.updateMode || (interpreted.channel === false ? "full" : ""),
-        downloadUrl: interpreted.downloadUrl || "",
-        pageUrl: interpreted.pageUrl || "",
-        assetName: interpreted.assetName || "",
-        status: !interpreted.available ? "idle" : ready ? "downloaded" : "available",
-        message: interpreted.message,
+        available: Boolean(offer.available),
+        latestVersion: offer.latestVersion || "",
+        latestBuild: offer.latestBuild || 0,
+        shortCommit: offer.shortCommit || (activeManifest && activeManifest.shortCommit) || "",
+        updateMode: offer.updateMode || "",
+        downloadUrl: offer.downloadUrl || "",
+        pageUrl: offer.pageUrl || "",
+        assetName: offer.assetName || "",
+        status: !offer.available ? "idle" : ready ? "downloaded" : "available",
+        message: offer.message,
       });
       return snapshot();
     } catch (error) {
-      try {
-        const fallback = await checkReleaseFallback();
-        const ready =
-          fallback.latestVersion === state.latestVersion &&
-          state.status === "downloaded" &&
-          state.updateMode === "full";
-        setState({
-          checking: false,
-          available: Boolean(fallback.available),
-          latestVersion: fallback.latestVersion || "",
-          downloadUrl: fallback.downloadUrl || "",
-          pageUrl: fallback.pageUrl || "",
-          assetName: fallback.assetName || "",
-          updateMode: "full",
-          status: !fallback.available ? "idle" : ready ? "downloaded" : "available",
-          message: fallback.message,
-        });
-        return snapshot();
-      } catch (_inner) {
-        return setState({
-          checking: false,
-          status: "error",
-          message: error.message || "Couldn't check for updates.",
-        });
-      }
+      return setState({
+        checking: false,
+        status: "error",
+        available: false,
+        message: error.message || "Couldn't check continuous updates.",
+      });
     }
   }
 
@@ -194,21 +187,19 @@ function createUpdater(options = {}) {
       await require("./portableCheck").probe(file, path.dirname(file));
       if (!app.isPackaged) return setState({ status: "downloaded", message: "Portable startup test passed." });
       if (options.busy?.()) return setState({ status: "downloaded", message: "Wait until after the game to switch." });
-      const previous = process.env.PORTABLE_EXECUTABLE_FILE;
+      const portableOuter = process.env.PORTABLE_EXECUTABLE_FILE;
       const token = require("crypto").randomBytes(16).toString("hex");
-      if (previous) {
-        if (path.resolve(previous) === path.resolve(file)) throw Error("Update path collision");
-        await require("./portableCheck").launch(previous, ["--watch-start", token]);
+      if (portableOuter) {
+        if (path.resolve(portableOuter) === path.resolve(file)) throw Error("Update path collision");
+        await require("./portableCheck").launch(portableOuter, ["--watch-start", token]);
       }
-      if (activeManifest) {
-        codeChannel.saveInstallRecord(userDataDir, {
-          version: activeManifest.version,
-          build: activeManifest.build,
-          commit: activeManifest.commit,
-          runtimeFingerprint: activeManifest.runtimeFingerprint,
-        });
+      codeChannel.clearActiveBundle(userDataDir);
+      if (portableOuter) {
+        await require("./portableCheck").launch(portableOuter, ["--watch-start", token]);
+        await require("./portableCheck").launch(file, ["--confirm-start", token]);
+      } else {
+        await require("./portableCheck").launch(file, []);
       }
-      app.relaunch({ execPath: file, args: previous ? ["--confirm-start", token] : [] });
       app.quit();
       return snapshot();
     } catch (error) {
@@ -234,8 +225,7 @@ function createUpdater(options = {}) {
           message: "Update downloaded. Wait until after the game to restart.",
         });
       }
-      app.relaunch();
-      app.quit();
+      codeChannel.relaunchApp();
       return snapshot();
     } catch (error) {
       if (generation !== downloadGeneration) return snapshot();
@@ -259,17 +249,9 @@ function createUpdater(options = {}) {
       if (state.pageUrl) await shell.openExternal(state.pageUrl);
       throw new Error("Opened the update page.");
     }
-    const dest = path.join(
-      userDataDir,
-      "updates",
-      path.basename(state.assetName || "MayhemNotes-update.exe"),
-    );
-    if (
-      process.env.PORTABLE_EXECUTABLE_FILE &&
-      path.resolve(dest) === path.resolve(process.env.PORTABLE_EXECUTABLE_FILE)
-    ) {
-      throw new Error("Update path is already in use.");
-    }
+    const dest = activeManifest
+      ? codeChannel.updateDestName(userDataDir, activeManifest, kind === "portable" ? "portable" : "setup")
+      : path.join(userDataDir, "updates", path.basename(state.assetName || "MayhemNotes-update.exe"));
     setState({ status: "downloading", localFile: "", message: "Downloading the app update…" });
     await downloadFile(state.downloadUrl, dest);
     if (generation !== downloadGeneration) return "";
@@ -282,7 +264,7 @@ function createUpdater(options = {}) {
 
   async function installFullExe() {
     const generation = ++downloadGeneration;
-  try {
+    try {
       if (kind === "portable" || kind === "dev" || !app.isPackaged) {
         const dest =
           state.localFile && fs.existsSync(state.localFile)
@@ -292,10 +274,9 @@ function createUpdater(options = {}) {
         return switchPortable(dest);
       }
       if (state.status === "downloaded" && state.localFile && fs.existsSync(state.localFile)) {
-        const { execFile } = require("child_process");
-        const { promisify } = require("util");
-        await promisify(execFile)(state.localFile, [], { windowsHide: true });
-        return setState({ message: "Opened the installer." });
+        codeChannel.clearActiveBundle(userDataDir);
+        codeChannel.launchInstaller(state.localFile);
+        return snapshot();
       }
       const dest = await downloadVerifiedExe(generation);
       if (!dest) return snapshot();
@@ -305,10 +286,9 @@ function createUpdater(options = {}) {
           message: "Update downloaded. Wait until after the game to install.",
         });
       }
-      const { execFile } = require("child_process");
-      const { promisify } = require("util");
-      await promisify(execFile)(dest, [], { windowsHide: true });
-      return setState({ message: "Opened the installer." });
+      codeChannel.clearActiveBundle(userDataDir);
+      codeChannel.launchInstaller(dest);
+      return snapshot();
     } catch (error) {
       if (generation !== downloadGeneration) return snapshot();
       if (state.pageUrl && error.message === "Opened the update page.") {
