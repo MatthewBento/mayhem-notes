@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { createLiveMatch } = require("../src/main/liveMatch");
+const { readGameflow } = require("../src/main/lcu");
 const { trustLiveClientForPhase } = require("../src/shared/liveClient");
 const {
   champSelectLobbyKey,
@@ -133,6 +134,57 @@ test("stale picks cannot reopen champ select while loading or after the game", a
     else assert.ok(snapshot.roster.loading);
   }
 });
+
+test("gameflow checks the phase when League already removed the session", async () => {
+  const paths = [];
+  const flow = await readGameflow({}, async (_, path) => {
+    paths.push(path);
+    if (path.endsWith("/session")) throw new Error("LCU HTTP 404");
+    return "None";
+  });
+  assert.deepEqual(paths, ["/lol-gameflow/v1/session", "/lol-gameflow/v1/gameflow-phase"]);
+  assert.deepEqual(flow, { phase: "None" });
+  assert.equal(await readGameflow({}, async () => null), null);
+});
+
+for (const idlePhase of ["None", "Lobby", "Matchmaking", "ReadyCheck", "WaitingForStats"]) {
+  test(`returning directly to ${idlePhase} clears both update blockers despite stale picks`, async () => {
+    let phase = "ChampSelect";
+    let picks = newChampSelect;
+    const match = createLiveMatch({
+      findClientAuth: async () => ({}),
+      readRegion: async () => ({ region: "NA" }),
+      readGameflow: async () => ({ phase, gameData: { queue: { id: 2400 }, teamOne: newChampSelect.myTeam } }),
+      readChampSelect: async () => picks,
+      fetchLivePayload: async () => staleLivePayload,
+      readRankedStats: async () => ({}),
+      readMatchHistory: async () => null,
+      readSummonerByRiotId: async () => null,
+    });
+    assert.ok((await match.poll()).champSelect);
+    picks = null;
+    assert.ok((await match.poll()).champSelect);
+    phase = "InProgress";
+    assert.equal((await match.poll()).live.inGame, true);
+
+    phase = idlePhase;
+    for (picks of [null, newChampSelect, null]) {
+      const state = await match.poll();
+      assert.equal(state.phase, idlePhase);
+      assert.equal(state.live.inGame, false);
+      assert.equal(state.champSelect, null);
+      assert.equal(state.roster.waiting, true);
+      assert.deepEqual(state.benchOptions, []);
+      assert.equal(state.championBuild, null);
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(match.currentRoster().waiting, true);
+    assert.equal(await match.rebuildChampionBuild(), null);
+    phase = "ChampSelect";
+    picks = newChampSelect;
+    assert.ok((await match.poll()).champSelect);
+  });
+}
 
 test("hung gameflow falls back to champ select instead of a stale in-game roster", async () => {
   const staleInProgress = {

@@ -1,5 +1,6 @@
 "use strict";
 
+const { INACTIVE_GAMEFLOW_PHASES } = require("./liveClient");
 const {
   localChampSelectPlayer,
   activeChampionNumericId,
@@ -74,26 +75,14 @@ function champSelectSessionActive(session) {
 
 const IN_GAME_PHASES = new Set(["InProgress", "GameStart", "Reconnect"]);
 
-/** Fresh gameflow in these phases is authoritative; do not resurrect champ select from cache. */
-const IDLE_GAMEFLOW_PHASES = new Set([
-  "None",
-  "Lobby",
-  "Matchmaking",
-  "ReadyCheck",
-  "PreEndOfGame",
-  "EndOfGame",
-  "WaitingForStats",
-  "TerminatedInError",
-]);
-
 function gameflowInGamePhase(session) {
   return Boolean(session && IN_GAME_PHASES.has(session.phase));
 }
 
-/** Champ-select session wins over a timed-out or lagging gameflow read unless live client is in-game. */
+/** Cached picks can bridge a missed read, but must not reopen a finished lobby. */
 function reconcileGameflowSession({ gameflow, gameflowFresh, champSelect, liveTrusted, previous }) {
   const champActive = champSelectSessionActive(champSelect);
-  if (gameflowFresh && IDLE_GAMEFLOW_PHASES.has(gameflow?.phase)) {
+  if (gameflowFresh && INACTIVE_GAMEFLOW_PHASES.has(gameflow?.phase)) {
     return gameflow;
   }
   const inGameFlow = gameflowFresh && gameflowInGamePhase(gameflow);
@@ -152,7 +141,6 @@ module.exports = {
   champSelectLobbyChanged,
   champSelectSessionActive,
   gameflowInGamePhase,
-  IDLE_GAMEFLOW_PHASES,
   reconcileGameflowSession,
   mergeChampSelectSession,
 };

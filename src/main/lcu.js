@@ -171,12 +171,21 @@ async function readRegion(auth) {
   }
 }
 
-async function readGameflow(auth) {
+async function readGameflow(auth, get = lcuGet) {
+  let session = null;
   try {
-    return await lcuGet(auth, "/lol-gameflow/v1/session");
+    session = await get(auth, "/lol-gameflow/v1/session");
   } catch (_error) {
-    return null;
+    // The full session can disappear before the next post-game poll.
   }
+  if (session?.phase) return session;
+  try {
+    const phase = await get(auth, "/lol-gameflow/v1/gameflow-phase");
+    if (typeof phase === "string" && phase) return { ...session, phase };
+  } catch (_error) {
+    // An unreachable client is not confirmation that the match ended.
+  }
+  return session;
 }
 
 async function readChampSelect(auth) {
