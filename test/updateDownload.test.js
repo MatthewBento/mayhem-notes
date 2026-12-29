@@ -19,7 +19,7 @@ test("portable update banner hides actions while checking the download", () => {
   assert.equal(copy.detail, "Testing update");
 });
 
-test("update redirects open one destination, serialize installs and recover from write errors", async t => {
+function mockUpdater(t) {
   const electron = require.resolve("electron");
   const previous = require.cache[electron];
   require.cache[electron] = {
@@ -77,6 +77,39 @@ test("update redirects open one destination, serialize installs and recover from
     receive(response);
     return { on() {}, setTimeout() {} };
   });
+  return { createUpdater, channel, urls, setRelease: value => { version = value; } };
+}
+
+test("release fallback respects the running bundle and still offers newer updates", async t => {
+  const { createUpdater, channel, urls, setRelease } = mockUpdater(t);
+  const codeChannel = require("../src/main/codeChannel");
+  channel.version = "0.6.9";
+  channel.build = 5;
+  t.mock.method(codeChannel, "runningBuildRecord", () => ({ version: "0.6.9", build: 5, commit: channel.commit }));
+  t.mock.method(codeChannel, "packagedRuntimeFingerprint", () => channel.runtimeFingerprint);
+  const updater = createUpdater({ currentVersion: "0.6.8" });
+  setRelease("v0.6.9");
+  const current = await updater.check();
+  assert.equal(current.status, "idle");
+  assert.equal(current.available, false);
+  assert.equal(current.currentVersion, "0.6.9");
+
+  setRelease("v0.6.10");
+  const newer = await updater.check();
+  assert.equal(newer.available, true);
+  assert.equal(newer.latestVersion, "0.6.10");
+  assert.equal(newer.updateMode, "full");
+
+  channel.build = 6;
+  const nextBuild = await updater.check();
+  assert.equal(nextBuild.available, true);
+  assert.equal(nextBuild.latestBuild, 6);
+  assert.equal(nextBuild.updateMode, "bundle");
+  assert.equal(urls.filter(url => url.endsWith("/releases/latest")).length, 2);
+});
+
+test("update redirects open one destination, serialize installs and recover from write errors", async t => {
+  const { createUpdater, channel, urls } = mockUpdater(t);
   const realMkdirSync = fs.mkdirSync.bind(fs);
   t.mock.method(fs, "mkdirSync", (...args) => realMkdirSync(...args));
   const probe = t.mock.method(portableCheck, "probe", async () => true);
