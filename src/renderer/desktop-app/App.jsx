@@ -1,4 +1,3 @@
-import Companion from "./Companion.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Binoculars,
@@ -366,7 +365,6 @@ export default function App() {
               <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{ui.importPlan.message}</p>
             ) : null}
 
-            {!roster.waiting && <Companion state={overlay} mode="live" expanded={panels.showGuide} />}
             <BenchStrip
               roster={roster}
               mode={ui.mode}
@@ -396,10 +394,10 @@ export default function App() {
 
             {panels.showPlayers && (
               <div id="live-players">
-                {!roster.inGame || roster.waiting ? (
-                  <div className="waiting">{roster.message || "Start a match to scout players."}</div>
-                ) : (
+                {canScoutPlayers(roster) ? (
                   <PlayersView roster={roster} />
+                ) : (
+                  <div className="waiting">{roster.message || "Start a match to scout players."}</div>
                 )}
               </div>
             )}
@@ -961,7 +959,18 @@ function scoutTagToneClass(tone) {
 function lobbyPhaseLabel(roster) {
   if (roster.loading) return "Loading";
   if (roster.champSelect) return "Champ select";
+  if (roster.postGame) return "Post-game";
   return roster.inGame ? "In game" : roster.status || "Scouting";
+}
+
+function canScoutPlayers(roster) {
+  if (!roster || roster.waiting) return false;
+  if (!playerCount(roster)) return false;
+  return Boolean(roster.inGame || roster.champSelect || roster.postGame);
+}
+
+function isInMatchScout(roster) {
+  return Boolean(roster && roster.inGame && !roster.champSelect);
 }
 
 function playerAccent(player, blockSide, yourSide) {
@@ -971,7 +980,7 @@ function playerAccent(player, blockSide, yourSide) {
 }
 
 function BenchStrip({ roster, mode, options }) {
-  if (!isAramChampSelect(roster, mode) || !(options || []).length) return null;
+  if (!isAramChampSelect(roster, mode) || !roster.champSelect || !(options || []).length) return null;
   const mayhem = modeText(mode, roster).includes("mayhem");
   return (
     <div className="bench-strip" id="champ-select-bench">
@@ -1006,68 +1015,83 @@ function BenchStrip({ roster, mode, options }) {
 }
 
 function PlayersView({ roster }) {
+  const compact = isInMatchScout(roster);
   const blocks = teamBlocks(roster);
   const you = youPlayer(roster);
   const yourSide = you && you.team === "red" ? "red" : "blue";
   const phase = lobbyPhaseLabel(roster);
+  const duos = roster.scout?.duos || [];
   return (
-    <div className="lobby-page">
+    <div className={`lobby-page live-players-page${compact ? " is-compact" : ""}`}>
+      {duos.length > 0 ? <DuoCalloutBar duos={duos} /> : null}
       <div className="lobby-page-bar">
         <span className="phase-badge">{phase}</span>
+        {!compact ? (
+          <span className="champ-meta lobby-page-hint">Recent form is summarized — open a profile for full history.</span>
+        ) : null}
       </div>
       <div className={`lobby-teams${blocks.length === 1 ? " single" : ""}`}>
-        {blocks.map((block) => {
-          const duos = (roster.scout?.duos || []).filter(duo => duo.side === block.side);
-          return (
-            <section className="lobby-team panel" key={block.side}>
-              <header className="lobby-team-head">
-                <h2 className="lobby-team-title">
-                  <span className="lobby-team-label">{block.title}</span>
-                  <span className="lobby-team-count">{block.players.length}</span>
-                </h2>
-                {duos.length > 0 && <PossibleDuos duos={duos} />}
-              </header>
-              <FlatPlayerList players={block.players} blockSide={block.side} yourSide={yourSide} />
-            </section>
-          );
-        })}
+        {blocks.map((block) => (
+          <section className="lobby-team panel" key={block.side}>
+            <header className="lobby-team-head">
+              <h2 className="lobby-team-title">
+                <span className="lobby-team-label">{block.title}</span>
+                <span className="lobby-team-count">{block.players.length}</span>
+              </h2>
+            </header>
+            <FlatPlayerList
+              players={block.players}
+              blockSide={block.side}
+              yourSide={yourSide}
+              compact={compact}
+            />
+          </section>
+        ))}
       </div>
-      <p className="champ-meta lobby-foot">
-        Ranks come from the League client. Streamer Mode hides player names.
-      </p>
+      {!compact ? (
+        <p className="champ-meta lobby-foot">
+          Ranks come from the League client. Streamer Mode hides player names.
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function PossibleDuos({ duos }) {
-  const rows = duos.map(({ first, second, games }, index) => (
-    <div className="duo-pair" key={index}>
-      <strong>{first} + {second}</strong>
-      <span>{games} games as teammates</span>
-    </div>
-  ));
+function DuoCalloutBar({ duos }) {
+  const rows = duos.slice(0, 4);
+  const hidden = duos.length - rows.length;
   return (
-    <div className="lobby-duos">
-      <span className="duo-label">{duos.length === 1 ? "Possible duo" : "Possible duos"}</span>
-      <div>
-        {rows.slice(0, 2)}
-        {rows.length > 2 && (
-          <details>
-            <summary>{rows.length - 2} more</summary>
-            {rows.slice(2)}
-          </details>
-        )}
+    <section className="duo-callout-bar" aria-label="Likely duos">
+      <div className="duo-callout-head">
+        <span className="duo-callout-title">Likely duos</span>
+        <span className="champ-meta">Shared recent games on the same team</span>
       </div>
-    </div>
+      <div className="duo-callout-list">
+        {rows.map(({ first, second, games, side }, index) => (
+          <div className="duo-callout-card" key={`${first}-${second}-${index}`}>
+            <div className="duo-callout-names">{first} + {second}</div>
+            <div className="duo-callout-meta">
+              <span className="mono">{games} games together</span>
+              {side ? <span className="duo-callout-side">{side === "blue" ? "Blue" : "Red"} team</span> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      {hidden > 0 ? <div className="champ-meta duo-callout-more">+{hidden} more pair{hidden === 1 ? "" : "s"}</div> : null}
+    </section>
   );
 }
 
-function FlatPlayerList({ players, blockSide, yourSide }) {
+function FlatPlayerList({ players, blockSide, yourSide, compact }) {
   return (
     <ul className="scout-list">
       {players.map((player) => (
         <li key={`${player.puuid || player.riotId || player.championName}-${player.championName}`}>
-          <PlayerRow player={player} accent={playerAccent(player, blockSide, yourSide)} />
+          <PlayerRow
+            player={player}
+            accent={playerAccent(player, blockSide, yourSide)}
+            compact={compact}
+          />
         </li>
       ))}
     </ul>
@@ -1084,11 +1108,26 @@ function RankBadge({ queue, text, tier }) {
   );
 }
 
-function FormSummary({ scout }) {
+function FormSummary({ scout, compact }) {
   if (!scout || !scout.form || !scout.form.games) {
     return <span className="form-empty">{scout?.reason || "—"}</span>;
   }
   const pct = Math.round((scout.form.wins / scout.form.games) * 100);
+  const streaks = (scout.tags || []).filter((tag) => tag.id.endsWith("-streak"));
+  if (compact) {
+    return (
+      <div className="form-summary form-summary-compact">
+        <div className="form-pill mono" title={`Last ${scout.form.games} games`}>
+          {scout.form.shortText} · {pct}%
+        </div>
+        {streaks.map((tag) => (
+          <span key={tag.id} className={`form-streak ${tag.id}`} title={tag.proof}>
+            {tag.label}
+          </span>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="form-summary">
       <span className="form-sample">Last {scout.form.games}</span>
@@ -1096,28 +1135,101 @@ function FormSummary({ scout }) {
         <span className="form-wl mono">{scout.form.shortText}</span>
         <span className="form-pct mono">{pct}%</span>
       </div>
-      {scout.tags?.filter(tag => tag.id.endsWith("-streak")).map(tag => (
-        <span key={tag.id} className={`form-streak ${tag.id}`}>{tag.label}</span>
+      {streaks.map((tag) => (
+        <span key={tag.id} className={`form-streak ${tag.id}`} title={tag.proof}>
+          {tag.label}
+        </span>
       ))}
     </div>
   );
 }
 
-function PlayerRow({ player, accent }) {
+function rankLine(text, tier) {
+  const display = text && text !== "—" ? text : "Unranked";
+  return { display, className: rankTierClass(text, tier) };
+}
+
+function PlayerRow({ player, accent, compact }) {
   const scout = player.scout || {};
   const identity = player.hidden
     ? "Hidden · Streamer Mode"
     : player.anonymous
       ? "Anonymous"
       : player.riotId || "Unknown";
-  const recordBadge = scout.tags?.some(tag => ["weak-champ", "specialist"].includes(tag.id));
+  const recordBadge = scout.tags?.some((tag) => ["weak-champ", "specialist"].includes(tag.id));
   const champRecord =
     !recordBadge && scout.champion && scout.champion.games > 0
       ? `${scout.champion.wins}W–${scout.champion.losses}L on ${player.championName || "champ"}`
       : "";
-  const badges = (scout.tags || []).filter(tag =>
-    !tag.id.endsWith("-streak") && !["hot-form", "cold-form"].includes(tag.id)
+  const badges = (scout.tags || []).filter(
+    (tag) =>
+      !tag.id.endsWith("-streak") && !["hot-form", "cold-form"].includes(tag.id),
   );
+  const showBadges = compact ? badges.slice(0, 3) : badges;
+  const solo = rankLine(player.solo, player.soloTier);
+  const flex = rankLine(player.flex, player.flexTier);
+
+  if (compact) {
+    return (
+      <article className={`scout-row scout-row-compact ${accent}${player.you ? " is-you" : ""}`}>
+        <div className="scout-col scout-identity">
+          <Icon
+            src={portraitUrl(player.championId)}
+            name={player.championName}
+            className={`portrait scout-portrait${player.you ? " you-ring" : ""}`}
+          />
+          <div className="scout-identity-copy">
+            <div className="scout-champ-line">
+              <span className="scout-champ-name">{player.championName || "Unknown"}</span>
+              {player.you ? <span className="you-chip">You</span> : null}
+            </div>
+            <div className="scout-riot champ-meta">{identity}</div>
+            <div className="scout-compact-ranks champ-meta">
+              <span className={solo.className}>Solo {solo.display}</span>
+              <span className="rank-sep">·</span>
+              <span className={flex.className}>Flex {flex.display}</span>
+            </div>
+            {showBadges.length > 0 ? (
+              <div className="scout-inline-tags scout-inline-tags-compact">
+                {showBadges.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className={`scout-inline-tag ${scoutTagToneClass(tag.tone)}`}
+                    title={tag.proof}
+                  >
+                    {tag.label}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className="scout-col scout-form">
+          <FormSummary scout={scout} compact />
+        </div>
+        <div className="scout-col scout-links">
+          <div className="link-pill-group" role="group" aria-label="Profile links">
+            {[
+              ["OP.GG", player.links?.opgg],
+              ["U.GG", player.links?.ugg],
+              ["LoG", player.links?.log],
+            ].map(([label, url]) => (
+              <button
+                key={label}
+                type="button"
+                className="link-chip"
+                disabled={!player.linksEnabled || !url}
+                onClick={() => window.mayhem.openExternal(url)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <article className={`scout-row ${accent}${player.you ? " is-you" : ""}`}>
       <div className="scout-col scout-identity">
@@ -1132,17 +1244,19 @@ function PlayerRow({ player, accent }) {
             {player.you ? <span className="you-chip">You</span> : null}
           </div>
           <div className="scout-riot champ-meta">{identity}</div>
-          {badges.length > 0 && <div className="scout-inline-tags">
-            {badges.map((tag) => (
-              <span
-                key={tag.id}
-                className={`scout-inline-tag ${scoutTagToneClass(tag.tone)}`}
-                title={tag.proof}
-              >
-                {tag.label}
-              </span>
-            ))}
-          </div>}
+          {showBadges.length > 0 ? (
+            <div className="scout-inline-tags">
+              {showBadges.map((tag) => (
+                <span
+                  key={tag.id}
+                  className={`scout-inline-tag ${scoutTagToneClass(tag.tone)}`}
+                  title={tag.proof}
+                >
+                  {tag.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
       <div className="scout-col scout-ranks">
@@ -1159,11 +1273,6 @@ function PlayerRow({ player, accent }) {
           <span className="stat-line stat-muted">Mode KDA —</span>
         )}
         {champRecord ? <span className="stat-line stat-champ">{champRecord}</span> : null}
-        {(scout.shared || []).map((line) => (
-          <span key={line} className="stat-line stat-meta champ-meta">
-            {line}
-          </span>
-        ))}
       </div>
       <div className="scout-col scout-form">
         <FormSummary scout={scout} />

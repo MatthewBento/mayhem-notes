@@ -138,11 +138,15 @@ function desktopSource() {
 
 test("desktop players lobby uses dense scout rows and recent form summaries", () => {
   const source = desktopSource();
+  const app = fs.readFileSync(path.join(root, "src/renderer/desktop-app/App.jsx"), "utf8");
   assert.match(source, /scout-row/);
+  assert.match(source, /scout-row-compact/);
   assert.match(source, /form-summary/);
   assert.doesNotMatch(source, /form-micro/);
   assert.match(source, /rank-badge/);
   assert.match(source, /link-pill-group/);
+  assert.match(source, /duo-callout-bar/);
+  assert.doesNotMatch(app, /Match notes|import Companion|<Companion/);
   assert.doesNotMatch(source, /lobby-status/);
 });
 

@@ -1513,6 +1513,11 @@ function applySimDesktop() {
     desktopTab = "live";
     liveView = "players";
     loadChampSelectFixture();
+  } else if (mode === "postgame" || mode === "post-game") {
+    desktopTab = "live";
+    liveView = "players";
+    loadDesktopLiveFixture();
+    roster = { ...roster, inGame: false, champSelect: false, postGame: true, status: "Post-game" };
   } else if (mode === "mayhem-select" || mode === "aram-select") {
     desktopTab = "live";
     liveView = "guide";

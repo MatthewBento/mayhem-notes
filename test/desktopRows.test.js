@@ -4,29 +4,40 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let PlayersView, HistoryView, BuildCard, Companion;
+let PlayersView, HistoryView, BuildCard, Companion, canScoutPlayers, isInMatchScout;
 
-// Compile the actual desktop JSX in memory without starting Electron or a dev server.
-before(async () => {
+async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
-    input: "src/renderer/desktop-app/App.jsx",
+    input,
     platform: "node",
     external: [/^react($|\/)/, "lucide-react"],
-    plugins: [{
-      name: "expose-desktop-views",
-      transform(code, id) {
-        if (id.endsWith("App.jsx")) return code + "\nexport { PlayersView, Companion, HistoryView, BuildCard };";
-      },
-    }],
+    plugins: extraExport
+      ? [{
+          name: "expose-desktop-views",
+          transform(code, id) {
+            if (id.endsWith("App.jsx")) return code + `\nexport { ${extraExport} };`;
+          },
+        }]
+      : [],
   });
   try {
     const { output } = await bundle.generate({ format: "cjs", exports: "named" });
     const mod = { exports: {} };
     new Function("module", "exports", "require", output[0].code)(mod, mod.exports, require);
-    ({ PlayersView, HistoryView, BuildCard, Companion } = mod.exports);
+    return mod.exports;
   } finally {
     await bundle.close();
   }
+}
+
+// Compile the actual desktop JSX in memory without starting Electron or a dev server.
+before(async () => {
+  const app = await bundleJsx(
+    "src/renderer/desktop-app/App.jsx",
+    "PlayersView, HistoryView, BuildCard, canScoutPlayers, isInMatchScout",
+  );
+  ({ PlayersView, HistoryView, BuildCard, canScoutPlayers, isInMatchScout } = app);
+  ({ default: Companion } = await bundleJsx("src/renderer/desktop-app/Companion.jsx"));
 });
 
 function render(view, props) {
@@ -40,11 +51,26 @@ test("live players show one team pair, one record per player and clear streaks",
   const games = Array.from({ length: 4 }, (_, i) => ({ gameId: i + 1, teamId: 100, win: false }));
   const roster = attachLobbyScout({ blue, red, inGame: true }, { Darius: games, Akshan: games, Lux: games });
   const html = render(PlayersView, { roster });
-  assert.match(html, /Your Team.*Enemy Team.*Possible duo.*Darius \+ Akshan.*4 games as teammates/);
-  assert.equal(html.match(/Possible duo/g).length, 1);
+  assert.match(html, /Likely duos.*Darius \+ Akshan.*4 games together/);
+  assert.match(html, /Your Team.*Enemy Team/);
   assert.equal(html.match(/0W–4L/g).length, 3);
   assert.match(html, /form-streak loss-streak.*4-game loss streak/);
-  assert.doesNotMatch(html, /form-micro|shared games with/);
+  assert.match(html, /scout-row-compact/);
+  assert.doesNotMatch(html, /form-micro|shared games with|Match notes|companion-panel/);
+  assert.ok(canScoutPlayers(roster));
+  assert.ok(isInMatchScout(roster));
+});
+
+test("live game source hides match notes and bench after champ select", () => {
+  const source = [
+    "src/renderer/desktop-app/App.jsx",
+    "src/renderer/desktop-app/styles.css",
+  ]
+    .map((file) => require("fs").readFileSync(require("path").join(__dirname, "..", file), "utf8"))
+    .join("\n");
+  assert.doesNotMatch(source, /Match notes|Companion/);
+  assert.match(source, /duo-callout-bar/);
+  assert.match(source, /!roster\.champSelect/);
 });
 
 test("live advice groups populated categories and hides inactive offer details", () => {

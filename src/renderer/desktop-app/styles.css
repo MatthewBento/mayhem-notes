@@ -1040,24 +1040,85 @@ button, input { font: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
-.lobby-duos {
+.duo-callout-bar {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(167, 139, 255, 0.42);
+  background: linear-gradient(145deg, rgba(120, 92, 210, 0.22), rgba(20, 22, 32, 0.92));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.duo-callout-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 14px;
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: rgba(160, 134, 255, 0.1);
-  color: #c5ced8;
-  font-size: 12px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
 }
 
-.duo-label, .lobby-duos summary { color: #d7baff; font-weight: 700; }
-.lobby-duos summary { cursor: pointer; }
-.duo-pair { display: flex; flex-wrap: wrap; column-gap: 10px; }
-.duo-pair strong { color: #eef2f6; font-size: 13px; }
+.duo-callout-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e8d4ff;
+}
+
+.duo-callout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.duo-callout-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(8, 10, 14, 0.55);
+}
+
+.duo-callout-names {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f4f6f9;
+  letter-spacing: -0.02em;
+}
+
+.duo-callout-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #b8c2d0;
+}
+
+.duo-callout-side {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9aa3b2;
+}
+
+.duo-callout-more { margin-top: 8px; }
+
+.lobby-page-hint { flex: 1; min-width: 0; }
+
+.live-players-page.is-compact .lobby-page-bar { margin-bottom: 8px; }
+.live-players-page.is-compact .lobby-team-head { margin-bottom: 6px; }
+.live-players-page.is-compact .lobby-team { padding: 10px 12px 8px; }
+.live-players-page.is-compact .scout-list { gap: 8px; }
 
 .scout-list {
   container-type: inline-size;
@@ -1260,9 +1321,70 @@ button, input { font: inherit; }
 }
 .loss-streak { color: #ffabb2; background: rgba(240, 88, 105, 0.18); }
 .win-streak { color: #73efd8; background: rgba(58, 207, 179, 0.14); }
+.form-summary-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.form-pill {
+  display: inline-flex;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 14px;
+  font-weight: 700;
+  color: #f2f5f8;
+  line-height: 1.2;
+}
+.form-summary-compact .form-streak {
+  font-size: 13px;
+  padding: 6px 11px;
+  border-radius: 8px;
+}
 .form-empty {
   color: #6d7684;
   font-size: 11.5px;
+}
+
+.scout-row-compact {
+  grid-template-columns: minmax(0, 1.35fr) minmax(148px, 0.95fr) auto;
+  min-height: 62px;
+  padding: 10px 12px;
+}
+
+.scout-compact-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.scout-compact-ranks .rank-sep { opacity: 0.45; }
+
+.scout-inline-tags-compact .scout-inline-tag {
+  font-size: 12.5px;
+  padding: 4px 9px;
+}
+
+.scout-compact-ranks .tier-gold { color: #d8b65c; }
+.scout-compact-ranks .tier-platinum { color: #7ec8c0; }
+.scout-compact-ranks .tier-diamond { color: #7aa7ff; }
+.scout-compact-ranks .tier-master,
+.scout-compact-ranks .tier-grandmaster,
+.scout-compact-ranks .tier-challenger { color: #d7a6ff; }
+.scout-compact-ranks .tier-unranked,
+.scout-compact-ranks .tier-unknown { color: #8b96a5; }
+
+@container (max-width: 780px) {
+  .scout-row-compact {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .scout-row-compact .scout-links { justify-self: start; }
 }
 
 .scout-links { align-self: center; }
