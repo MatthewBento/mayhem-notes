@@ -17,7 +17,11 @@ function buildFixtureZip(destZip) {
     JSON.stringify({ version: "0.6.8", build: 1, commit: "c".repeat(40) }),
   );
   fs.mkdirSync(path.dirname(destZip), { recursive: true });
-  execFileSync("zip", ["-qr", destZip, "."], { cwd: bundleRoot, stdio: "ignore" });
+  if (process.platform === "win32") {
+    execFileSync("tar", ["-caf", destZip, "-C", bundleRoot, "."], { stdio: "ignore" });
+  } else {
+    execFileSync("zip", ["-qr", destZip, "."], { cwd: bundleRoot, stdio: "ignore" });
+  }
   fs.rmSync(bundleRoot, { recursive: true, force: true });
 }
 
