@@ -16,9 +16,15 @@ const {
   readJson,
   writeJson,
   pruneLocalBundles,
+  writeBundleMarker,
 } = require("../shared/channelState");
-
-const WATCH_MS = 90000;
+const {
+  WATCH_MS,
+  emitBundleBootConfirmed,
+  handleBundleBootFailure,
+  rollbackActive,
+} = require("../shared/channelRollback");
+const { sanitizeRelaunchArgs } = require("../shared/relaunchArgs");
 
 async function fetchResponse(url, redirects = 5) {
   const response = await new Promise((resolve, reject) => {
@@ -54,7 +60,7 @@ function sha256File(file) {
 
 function relaunchApp(extraArgs = []) {
   const portable = process.env.PORTABLE_EXECUTABLE_FILE;
-  const argv = [...process.argv.slice(1), ...extraArgs];
+  const argv = sanitizeRelaunchArgs([...process.argv.slice(1), ...extraArgs]);
   const execPath =
     portable && fs.existsSync(portable) ? portable : process.execPath;
   app.relaunch({ execPath, args: argv });
@@ -67,6 +73,9 @@ function launchInstaller(file) {
 }
 
 function updateDestName(userDataDir, manifest, kind) {
+  if (manifest && kind === "portable" && manifest.portable && manifest.portable.name) {
+    return path.join(userDataDir, "updates", manifest.portable.name);
+  }
   const label = kind === "portable" ? "Portable" : "Setup";
   const build = manifest && manifest.build != null ? `-b${manifest.build}` : "";
   return path.join(
@@ -156,17 +165,6 @@ async function stageBundle(userDataDir, asset, manifest) {
   return writePendingBundle(userDataDir, manifest, asset.sha256);
 }
 
-function rollbackActive(userDataDir) {
-  const root = channelDir(userDataDir);
-  const activeFile = path.join(root, "active.json");
-  const previous = readJson(path.join(root, "previous.json"));
-  if (previous && previous.commit) {
-    writeJson(activeFile, { ...previous, watching: false });
-  } else {
-    fs.rmSync(activeFile, { force: true });
-  }
-}
-
 function confirmBoot(userDataDir) {
   const root = channelDir(userDataDir);
   const activeFile = path.join(root, "active.json");
@@ -176,9 +174,8 @@ function confirmBoot(userDataDir) {
   delete next.watchStartedAt;
   writeJson(activeFile, next);
   fs.rmSync(path.join(root, "boot-failures.json"), { force: true });
-  const { recordPortableLaunch, writeBundleMarker } = require("../shared/channelState");
   writeBundleMarker(userDataDir);
-  recordPortableLaunch(userDataDir);
+  emitBundleBootConfirmed();
 }
 
 function startBootWatch(userDataDir, onRollback) {
@@ -194,7 +191,7 @@ function startBootWatch(userDataDir, onRollback) {
       return;
     }
     if (Date.now() < deadline) return;
-    rollbackActive(userDataDir);
+    handleBundleBootFailure(userDataDir, live, new Error("Bundle boot was not confirmed in time"));
     clearInterval(timer);
     if (typeof onRollback === "function") onRollback();
     relaunchApp();

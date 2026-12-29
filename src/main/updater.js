@@ -71,6 +71,7 @@ function createUpdater(options = {}) {
     progress: 0,
   };
   let activeManifest = null;
+  let releaseOffer = null;
   let downloadGeneration = 0;
 
   function snapshot() {
@@ -107,9 +108,10 @@ function createUpdater(options = {}) {
     const manifest = await fetchJson(CHANNEL_MANIFEST_URL);
     const interpreted = interpretChannelManifest(manifest, installRecord(), kind, localRuntime());
     if (!interpreted.ok) return interpreted;
-    activeManifest = interpreted.manifest;
-    interpreted.updateMode = interpreted.canBundle ? "bundle" : "full";
-    return interpreted;
+      activeManifest = interpreted.manifest;
+      releaseOffer = null;
+      interpreted.updateMode = interpreted.canBundle ? "bundle" : "full";
+      return interpreted;
   }
 
   async function checkReleaseFallback() {
@@ -131,10 +133,15 @@ function createUpdater(options = {}) {
         });
       }
       let offer = interpreted;
+      releaseOffer = null;
       if (!interpreted.available) {
         try {
           const fallback = await checkReleaseFallback();
-          if (fallback.available) offer = { ...fallback, channel: false, updateMode: "full" };
+          if (fallback.available) {
+            offer = { ...fallback, channel: false, updateMode: "full" };
+            activeManifest = null;
+            releaseOffer = fallback;
+          }
         } catch (_error) {
           /* keep channel "up to date" result */
         }
@@ -232,7 +239,7 @@ function createUpdater(options = {}) {
   }
 
   function expectedExeDigest() {
-    if (!activeManifest) return "";
+    if (!activeManifest || releaseOffer) return "";
     if (kind === "portable") return (activeManifest.portable && activeManifest.portable.sha256) || "";
     return (
       (activeManifest.setup && activeManifest.setup.sha256) ||
@@ -249,7 +256,11 @@ function createUpdater(options = {}) {
     }
     const dest = activeManifest
       ? codeChannel.updateDestName(userDataDir, activeManifest, kind === "portable" ? "portable" : "setup")
-      : path.join(userDataDir, "updates", path.basename(state.assetName || "MayhemNotes-update.exe"));
+      : path.join(
+          userDataDir,
+          "updates",
+          path.basename(state.assetName || releaseOffer?.assetName || "MayhemNotes-update.exe"),
+        );
     setState({ status: "downloading", localFile: "", message: "Downloading the app update…" });
     await downloadFile(state.downloadUrl, dest);
     if (generation !== downloadGeneration) return "";

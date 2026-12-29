@@ -1834,11 +1834,8 @@ function registerIpc() {
     desktopReady = true;
     const userDataDir = app.getPath("userData");
     codeChannel.confirmBoot(userDataDir);
-    const { appRoot, packagedRoot } = require("../shared/appPaths");
-    const { recordPortableLaunch } = require("../shared/channelState");
-    if (app.isPackaged && appRoot() === packagedRoot()) {
-      recordPortableLaunch(userDataDir);
-    }
+    const { recordConfirmedPortableUpdate } = require("../shared/portableHandoff");
+    if (app.isPackaged) recordConfirmedPortableUpdate(userDataDir);
     const token=argValue("--confirm-start");
     if(token&&!simDesktop&&/^[a-f0-9]{32}$/.test(token))setTimeout(()=>{
       if(desktop&&!desktop.isDestroyed()&&!desktop.webContents.isCrashed())
@@ -2057,6 +2054,9 @@ async function captureAndQuit() {
 }
 
 async function boot() {
+  if (process.env.MAYHEM_SMOKE_ASYNC_FAIL === "1") {
+    throw new Error("Smoke async boot failure");
+  }
   Menu.setApplicationMenu(null);
   loadSettings();
   stats = await loadStats(app.getPath("userData"));
@@ -2164,6 +2164,16 @@ if(argValue("--watch-start")&&process.env.PORTABLE_EXECUTABLE_FILE){
   app.quit();
 } else {
   app.whenReady().then(boot).catch((error) => {
+    const userDataDir = app.getPath("userData");
+    const { appRoot, packagedRoot } = require("../shared/appPaths");
+    const { readJson } = require("../shared/channelState");
+    const channelRollback = require("../shared/channelRollback");
+    const active = readJson(path.join(require("../shared/appPaths").channelDir(userDataDir), "active.json"));
+    if (channelRollback.bundleBootIsUnconfirmed(userDataDir)) {
+      channelRollback.handleBundleBootFailure(userDataDir, active, error);
+      codeChannel.relaunchApp();
+      return;
+    }
     log(`Startup failed: ${error.stack || error.message}`);
     app.quit();
   });

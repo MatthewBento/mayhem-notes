@@ -69,10 +69,6 @@ function runtimeFingerprintInputs(root) {
     if (!fs.existsSync(file)) continue;
     inputs.push(`${rel}:${sha256File(file)}`);
   }
-  const helper = path.join(root, "build", "GameWindow.exe");
-  if (fs.existsSync(helper)) {
-    inputs.push(`build/GameWindow.exe:${sha256File(helper)}`);
-  }
   return inputs;
 }
 
