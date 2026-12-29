@@ -97,6 +97,11 @@ const brokenMain = path.join(
 );
 fs.writeFileSync(brokenMain, "throw new Error('broken bundle');\n");
 runExe(exe, ["--sim-desktop", "overlay"], { MAYHEM_USER_DATA: userData });
+const rolledBackFile = path.join(userData, "code-channel", "rolled-back.json");
+const failuresFile = path.join(userData, "code-channel", "boot-failures.json");
+if (!fs.existsSync(rolledBackFile) && !fs.existsSync(failuresFile)) {
+  throw new Error("Bootstrap did not record a failed bundle boot or rollback.");
+}
 if (fs.existsSync(activePath)) {
   const active = JSON.parse(fs.readFileSync(activePath, "utf8"));
   if (active && active.commit === bundleMeta.commit) {

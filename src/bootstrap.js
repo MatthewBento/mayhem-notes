@@ -19,6 +19,7 @@ const {
 const { isNewerChannelBuild, installBuildRecord } = require("./shared/channelManifest");
 
 const packagedRoot = path.join(__dirname, "..");
+let userData = process.env.MAYHEM_USER_DATA || "";
 
 function defaultUserData() {
   const name = "Mayhem Notes";
@@ -37,15 +38,17 @@ function defaultUserData() {
 function relaunchPackaged() {
   const portable = process.env.PORTABLE_EXECUTABLE_FILE;
   const argv = process.argv.slice(1);
+  const env = { ...process.env };
+  if (userData) env.MAYHEM_USER_DATA = userData;
+  const spawnOpts = { detached: true, stdio: "ignore", windowsHide: true, env };
   if (portable && fs.existsSync(portable)) {
-    spawn(portable, argv, { detached: true, stdio: "ignore", windowsHide: true }).unref();
-    if (app && typeof app.exit === "function") app.exit(0);
-    else process.exit(0);
+    spawn(portable, argv, spawnOpts).unref();
+    process.exit(0);
     return;
   }
   if (app && typeof app.relaunch === "function") {
     app.relaunch({ execPath: process.execPath, args: argv });
-    app.exit(0);
+    process.exit(0);
     return;
   }
   process.exit(1);
@@ -138,13 +141,18 @@ function handleBootFailure(userData, active, error) {
   const count = recordBootFailure(userData, commit, error);
   rollbackActive(userData);
   if (count >= 3) clearActiveBundle(userData);
+  writeJson(path.join(channelDir(userData), "rolled-back.json"), {
+    commit,
+    at: Date.now(),
+    message: String((error && error.message) || error || ""),
+  });
 }
 
 process.env.MAYHEM_PACKAGED_ROOT = packagedRoot;
 wirePackagedModules(packagedRoot);
 
 let appRoot = packagedRoot;
-let userData = process.env.MAYHEM_USER_DATA || defaultUserData();
+if (!userData) userData = defaultUserData();
 
 if (app.isPackaged) {
   const bundleRoot = pickBundleRoot(userData);
