@@ -4,7 +4,7 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let PlayersView, HistoryView, BuildCard, canScoutPlayers, duoTeamLabel;
+let PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel;
 
 async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
@@ -33,9 +33,9 @@ async function bundleJsx(input, extraExport) {
 before(async () => {
   const app = await bundleJsx(
     "src/renderer/desktop-app/App.jsx",
-    "PlayersView, HistoryView, BuildCard, canScoutPlayers, duoTeamLabel",
+    "PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel",
   );
-  ({ PlayersView, HistoryView, BuildCard, canScoutPlayers, duoTeamLabel } = app);
+  ({ PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel } = app);
 });
 
 function render(view, props) {
@@ -57,6 +57,59 @@ test("live players show duos, one-line streaks and duo chips on rows", () => {
   assert.doesNotMatch(html, /form-micro|shared games with|Match notes|Recent form is summarized/);
   assert.ok(canScoutPlayers(roster));
   assert.equal(duoTeamLabel("blue", "red"), "Enemy team");
+});
+
+test("bench strip shows public win rates and personal records in ARAM champ select", () => {
+  const { parseNormalizedHistory } = require("../src/shared/matchHistory");
+  const { attachLobbyScout } = require("../src/shared/lobbyScout");
+  const roster = attachLobbyScout(
+    {
+      champSelect: true,
+      gameModeRaw: "KIWI",
+      gameMode: "ARAM Mayhem",
+      blue: [{ you: true, puuid: "you", championName: "Vel'Koz", championId: "Velkoz" }],
+      red: [],
+    },
+    {
+      you: {
+        status: "ok",
+        matches: parseNormalizedHistory([
+          { win: true, championName: "Vel'Koz", championId: "Velkoz", queueId: 2400, gameMode: "KIWI" },
+          { win: false, championName: "Vel'Koz", championId: "Velkoz", queueId: 2400, gameMode: "KIWI" },
+        ]),
+      },
+    },
+    { gameMode: "KIWI" },
+  );
+  const options = [
+    {
+      numericId: 161,
+      championId: "Velkoz",
+      championName: "Vel'Koz",
+      current: true,
+      winRateLabel: "50.45%",
+      tierLabel: "C",
+    },
+    {
+      numericId: 17,
+      championId: "Teemo",
+      championName: "Teemo",
+      current: false,
+      winRateLabel: "53.78%",
+      tierLabel: "S+",
+      best: true,
+    },
+  ];
+  const html = render(BenchStrip, {
+    roster,
+    mode: { buildMode: "mayhem", isMayhem: true },
+    options,
+  });
+  assert.match(html, /50\.45%/);
+  assert.match(html, /bench-card-main/);
+  assert.match(html, /You 1W-1L/);
+  assert.match(html, /No recent games/);
+  assert.doesNotMatch(html, /You 0W-0L/);
 });
 
 test("live game source hides match notes and bench after champ select", () => {

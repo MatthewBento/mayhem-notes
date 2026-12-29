@@ -94,7 +94,10 @@
         { "win": true, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 8, "deaths": 5, "assists": 11, "queueId": 2400, "gameMode": "KIWI" },
         { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 4, "deaths": 7, "assists": 5, "queueId": 2400, "gameMode": "KIWI" },
         { "win": true, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 10, "deaths": 2, "assists": 9, "queueId": 2400, "gameMode": "KIWI" },
-        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 1, "deaths": 8, "assists": 3, "queueId": 2400, "gameMode": "KIWI" }
+        { "win": false, "championName": "Vel'Koz", "championId": "Velkoz", "kills": 1, "deaths": 8, "assists": 3, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Teemo", "championId": "Teemo", "kills": 6, "deaths": 4, "assists": 8, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": true, "championName": "Teemo", "championId": "Teemo", "kills": 4, "deaths": 5, "assists": 11, "queueId": 2400, "gameMode": "KIWI" },
+        { "win": false, "championName": "Teemo", "championId": "Teemo", "kills": 2, "deaths": 7, "assists": 6, "queueId": 2400, "gameMode": "KIWI" }
       ]
     },
     "sim-cait": {
