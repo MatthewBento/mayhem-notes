@@ -139,7 +139,6 @@ const failuresFile = path.join(userData, "code-channel", "boot-failures.json");
 if (!fs.existsSync(rolledBackFile) && !fs.existsSync(failuresFile)) {
   throw new Error("Bootstrap did not record a failed bundle boot or rollback.");
 }
-const activePath = path.join(userData, "code-channel", "active.json");
 if (fs.existsSync(activePath)) {
   const active = readJson(activePath);
   if (active && active.commit === manifest.commit) {
