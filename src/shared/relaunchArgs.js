@@ -18,4 +18,10 @@ function sanitizeRelaunchArgs(argv) {
   return out;
 }
 
-module.exports = { sanitizeRelaunchArgs, UPDATE_ONLY_ARGS };
+function scrubEphemeralEnv(env = process.env) {
+  const next = { ...env };
+  delete next.MAYHEM_SMOKE_ASYNC_FAIL;
+  return next;
+}
+
+module.exports = { sanitizeRelaunchArgs, scrubEphemeralEnv, UPDATE_ONLY_ARGS };

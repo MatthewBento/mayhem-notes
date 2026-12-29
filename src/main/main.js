@@ -2054,9 +2054,13 @@ async function captureAndQuit() {
 }
 
 async function boot() {
-  if (process.env.MAYHEM_SMOKE_ASYNC_FAIL === "1") {
+  if (
+    process.env.MAYHEM_SMOKE_ASYNC_FAIL === "1" &&
+    require("../shared/channelRollback").bundleBootIsUnconfirmed(app.getPath("userData"))
+  ) {
     throw new Error("Smoke async boot failure");
   }
+  delete process.env.MAYHEM_SMOKE_ASYNC_FAIL;
   Menu.setApplicationMenu(null);
   loadSettings();
   stats = await loadStats(app.getPath("userData"));

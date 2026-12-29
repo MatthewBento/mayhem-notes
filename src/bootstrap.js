@@ -27,7 +27,7 @@ const {
   skipChannelStateChanges,
   skipPortableHandoff,
 } = require("./shared/portableHandoff");
-const { sanitizeRelaunchArgs } = require("./shared/relaunchArgs");
+const { sanitizeRelaunchArgs, scrubEphemeralEnv } = require("./shared/relaunchArgs");
 
 const packagedRoot = path.join(__dirname, "..");
 let userData = process.env.MAYHEM_USER_DATA || "";
@@ -51,7 +51,7 @@ function defaultUserData() {
 function relaunchPackaged(options = {}) {
   const portable = process.env.PORTABLE_EXECUTABLE_FILE;
   const argv = options.args || sanitizeRelaunchArgs(process.argv.slice(1));
-  const env = { ...process.env };
+  const env = scrubEphemeralEnv(process.env);
   if (userData) env.MAYHEM_USER_DATA = userData;
   const execPath = options.execPath || (portable && fs.existsSync(portable) ? portable : process.execPath);
   const spawnOpts = { detached: true, stdio: "ignore", windowsHide: true, env };
