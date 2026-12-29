@@ -18,6 +18,7 @@ import liveGuideApi from "../../shared/liveGuide.js";
 import searchBuilds from "../../shared/buildSearch.js";
 import updatesApi from "../../shared/updates.js";
 import localHistoryApi from "../../shared/localHistory.js";
+import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import personalNotesApi from "../../shared/personalNotes.js";
 import {
   YEARIN_RECAP_YEARS,
@@ -49,6 +50,7 @@ const { createUiState, applyDesktopPayload } = desktopStateApi;
 const { liveGuideModel, livePanels, playerCount, modePatchTimer, normalizeLiveView } = liveGuideApi;
 const { updateBannerCopy } = updatesApi;
 const { kdaLabel, resultLabel } = localHistoryApi;
+const { benchPersonalRecord, championDescriptorFromBenchOption } = benchPersonalRecordApi;
 
 const SIDEBAR_PREF_KEY = "mayhem-sidebar-collapsed";
 
@@ -1018,6 +1020,9 @@ function playerAccent(player, blockSide, yourSide) {
 function BenchStrip({ roster, mode, options }) {
   if (!isAramChampSelect(roster, mode) || !(options || []).length) return null;
   const mayhem = modeText(mode, roster).includes("mayhem");
+  const you = youPlayer(roster);
+  const benchHistory = (you && you.benchHistory) || null;
+  const gameMode = (roster && roster.gameModeRaw) || modeText(mode, roster) || "";
   return (
     <div className="bench-strip" id="champ-select-bench">
       <header className="bench-strip-head">
@@ -1028,6 +1033,7 @@ function BenchStrip({ roster, mode, options }) {
         {options.map((option) => {
           const wrLabel = option.winRateLabel || option.winRate || "—";
           const tierLetter = option.tierLabel || option.tier || "";
+          const personal = benchPersonalRecord(benchHistory, championDescriptorFromBenchOption(option), gameMode);
           return (
             <div
               key={`${option.numericId}-${option.current ? "you" : "bench"}`}
@@ -1040,6 +1046,7 @@ function BenchStrip({ roster, mode, options }) {
               </div>
               <div className="bench-stats">
                 <div className={`bench-wr mono ${benchWinRateClass(wrLabel)}`}>{wrLabel}</div>
+                <div className={`bench-you-record state-${personal.state}`}>{personal.label}</div>
                 <div className={`bench-tier ${benchTierClass(tierLetter)}`}>{tierLetter || "—"}</div>
               </div>
             </div>

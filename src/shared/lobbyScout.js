@@ -416,6 +416,50 @@ function lobbySummary(players, roster) {
     emptyText:status || "No major threats detected"};
 }
 
+function attachBenchHistory(player, history, pending) {
+  if (!player || !player.you) return;
+  const availability = scoutAvailability(player);
+  if (availability.status !== "ok") {
+    player.benchHistory = {
+      status: availability.status,
+      reason: availability.reason,
+      matches: [],
+      pending: false,
+    };
+    return;
+  }
+  const source = history && typeof history === "object" ? history : null;
+  if (!source && pending) {
+    player.benchHistory = { status: "pending", reason: "Loading", matches: [], pending: true };
+    return;
+  }
+  if (!source) {
+    player.benchHistory = {
+      status: "unavailable",
+      reason: player.puuid ? "History unavailable" : "History unavailable · waiting for player ID",
+      matches: [],
+      pending: false,
+    };
+    return;
+  }
+  if (source.status === "unavailable" || source.status === "error") {
+    player.benchHistory = {
+      status: "unavailable",
+      reason: source.reason || "History unavailable",
+      matches: [],
+      pending: false,
+    };
+    return;
+  }
+  const matches = Array.isArray(source.matches) ? source.matches : Array.isArray(history) ? history : [];
+  player.benchHistory = {
+    status: source.status || "ok",
+    reason: source.reason || "",
+    matches,
+    pending: false,
+  };
+}
+
 function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
   if (!roster || roster.waiting) return roster;
   const players = [...(roster.blue || []), ...(roster.red || [])];
@@ -435,6 +479,7 @@ function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
       gameMode,
       gameModeRaw: roster.gameModeRaw,
     });
+    attachBenchHistory(player, history, pending);
   }
   roster.scout = lobbySummary(players, roster);
   const visible = players.filter(p => !p.hidden && !p.anonymous && p.puuid && p.scout.status === "ok");

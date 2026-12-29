@@ -609,6 +609,18 @@ button, input { font: inherit; }
 .bench-wr.wr-strong { color: #5ee9b5; }
 .bench-wr.wr-weak { color: #f0a8b0; }
 .bench-wr.wr-neutral { color: #d5dbe3; }
+.bench-you-record {
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #9aa3b2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bench-you-record.state-record { color: #c4d0e0; }
+.bench-you-record.state-empty { color: #7c8796; font-weight: 500; }
+.bench-you-record.state-loading { color: #8ea6c8; }
+.bench-you-record.state-unavailable { color: #8b6470; }
 .bench-tier {
   margin-top: 1px;
   font-size: 11px;
