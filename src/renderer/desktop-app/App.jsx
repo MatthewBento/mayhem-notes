@@ -1074,12 +1074,8 @@ function PlayersView({ roster }) {
             </header>
             <div className="scout-panel-grid scout-grid-head" aria-hidden="true">
               <span className="scout-h-player">Player</span>
-              <span className="scout-h-rank-wide">Solo</span>
-              <span className="scout-h-rank-wide">Flex</span>
-              <span className="scout-h-rank-narrow">Rank</span>
-              <span className="scout-h-form-wide">Recent</span>
-              <span className="scout-h-form-wide">Signal</span>
-              <span className="scout-h-form-narrow">Form</span>
+              <span className="scout-h-rank">Rank</span>
+              <span className="scout-h-form">Form</span>
               <span className="scout-h-links">Links</span>
             </div>
             <FlatPlayerList
@@ -1115,18 +1111,30 @@ function DuoCalloutBar({ duos, yourSide }) {
   );
 }
 
+function flatPlayerRowKey(player) {
+  return `${player.puuid || player.riotId || player.championName}-${player.championName}`;
+}
+
 function FlatPlayerList({ players, blockSide, yourSide, duoMarks }) {
+  const [openLinksKey, setOpenLinksKey] = useState(null);
   return (
     <ul className="scout-list">
-      {players.map((player) => (
-        <li key={`${player.puuid || player.riotId || player.championName}-${player.championName}`}>
-          <PlayerRow
-            player={player}
-            accent={playerAccent(player, blockSide, yourSide)}
-            duoMarks={duoMarksForPlayer(player, blockSide, duoMarks)}
-          />
-        </li>
-      ))}
+      {players.map((player, index) => {
+        const rowKey = flatPlayerRowKey(player);
+        return (
+          <li key={rowKey}>
+            <PlayerRow
+              player={player}
+              rowKey={rowKey}
+              linksOpenUp={index >= players.length - 2}
+              openLinksKey={openLinksKey}
+              setOpenLinksKey={setOpenLinksKey}
+              accent={playerAccent(player, blockSide, yourSide)}
+              duoMarks={duoMarksForPlayer(player, blockSide, duoMarks)}
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -1158,49 +1166,99 @@ function champRecordLine(scout, championName) {
   return `${scout.champion.wins}W–${scout.champion.losses}L on ${championName || "champ"}`;
 }
 
-function PlayerLinks({ player }) {
+function duoChipLabel(partnerLabel) {
+  const name = (partnerLabel || "partner").trim();
+  if (!name) return "Duo";
+  const pretty =
+    name.length > 1 && name === name.toUpperCase()
+      ? name.charAt(0) + name.slice(1).toLowerCase()
+      : name;
+  return `Duo: ${pretty}`;
+}
+
+function formRecentDisplay(scout, form) {
+  if (form && form.games) {
+    const pct = Math.round((form.wins / form.games) * 100);
+    return {
+      text: `${form.shortText} · ${pct}%`,
+      title: `Last ${form.games} games`,
+    };
+  }
+  if (scout.reason) {
+    return { text: "No history", title: scout.reason };
+  }
+  return { text: "—", title: "" };
+}
+
+function PlayerLinks({ player, rowKey, openLinksKey, setOpenLinksKey, openUp }) {
   const items = [
     ["OP.GG", player.links?.opgg],
     ["U.GG", player.links?.ugg],
     ["LoG", player.links?.log],
   ];
   const enabled = Boolean(player.linksEnabled);
+  const hasLinks = enabled && items.some(([, url]) => url);
+  const open = openLinksKey === rowKey;
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = () => setOpenLinksKey(null);
+    const onPointerDown = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) close();
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, setOpenLinksKey]);
+
+  if (!hasLinks) {
+    return <div className="scout-cell scout-cell-links scout-cell-links-empty" aria-hidden="true" />;
+  }
+
+  const openLink = (url) => {
+    setOpenLinksKey(null);
+    window.mayhem.openExternal(url);
+  };
+
   return (
-    <div className="scout-cell scout-cell-links">
-      <div className="scout-links-inline">
-        {items.map(([label, url]) => (
-          <button
-            key={label}
-            type="button"
-            className="link-chip"
-            disabled={!enabled || !url}
-            onClick={() => window.mayhem.openExternal(url)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <details className="scout-links-menu">
-        <summary aria-label="Profile links">⋯</summary>
-        <div className="scout-links-popover">
+    <div className={`scout-cell scout-cell-links${open ? " is-open" : ""}`} ref={rootRef}>
+      <button
+        type="button"
+        className="scout-links-toggle"
+        aria-label="Profile links"
+        aria-expanded={open ? "true" : "false"}
+        onClick={() => setOpenLinksKey(open ? null : rowKey)}
+      >
+        ⋯
+      </button>
+      {open ? (
+        <div className={`scout-links-popover${openUp ? " open-up" : ""}`} role="menu">
           {items.map(([label, url]) => (
             <button
               key={label}
               type="button"
               className="link-chip"
-              disabled={!enabled || !url}
-              onClick={() => window.mayhem.openExternal(url)}
+              role="menuitem"
+              disabled={!url}
+              onClick={() => openLink(url)}
             >
               {label}
             </button>
           ))}
         </div>
-      </details>
+      ) : null}
     </div>
   );
 }
 
-function PlayerRow({ player, accent, duoMarks }) {
+function PlayerRow({ player, accent, duoMarks, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp }) {
   const scout = player.scout || {};
   const duos = duoMarks || [];
   const identity = player.hidden
@@ -1208,14 +1266,10 @@ function PlayerRow({ player, accent, duoMarks }) {
     : player.anonymous
       ? "Anonymous"
       : player.riotId || "Unknown";
-  const badges = playerSignalTags(scout).slice(0, 2);
+  const badges = playerSignalTags(scout);
   const streak = playerStreakTag(scout);
   const form = scout.form;
-  const formPct =
-    form && form.games ? Math.round((form.wins / form.games) * 100) : null;
-  const formText =
-    form && form.games ? `${form.shortText} · ${formPct}%` : scout.reason || "—";
-  const formTitle = form && form.games ? `Last ${form.games} games` : "";
+  const recent = formRecentDisplay(scout, form);
   const champRecord = champRecordLine(scout, player.championName);
   const shared = (scout.shared || []).slice(0, 2);
   const kdaScope = form?.scope || "All modes";
@@ -1245,7 +1299,7 @@ function PlayerRow({ player, accent, duoMarks }) {
                 title={`Likely duo with ${mark.partnerLabel} · ${mark.games} games · ${mark.teamLabel}`}
                 aria-label={`Likely duo with ${mark.partnerLabel}`}
               >
-                +{mark.partnerLabel}
+                {duoChipLabel(mark.partnerLabel)}
               </span>
             ))}
           </div>
@@ -1270,38 +1324,16 @@ function PlayerRow({ player, accent, duoMarks }) {
           ) : null}
         </div>
       </div>
-      <div className="scout-cell scout-cell-solo scout-rank-wide">
-        {rankLine("S", player.solo, player.soloTier)}
-      </div>
-      <div className="scout-cell scout-cell-flex scout-rank-wide">
-        {rankLine("F", player.flex, player.flexTier)}
-      </div>
-      <div className="scout-cell scout-cell-ranks-narrow scout-rank-narrow">
+      <div className="scout-cell scout-cell-rank">
         {rankLine("S", player.solo, player.soloTier)}
         {rankLine("F", player.flex, player.flexTier)}
       </div>
-      <div className="scout-cell scout-cell-recent scout-form-wide mono" title={formTitle}>
-        {formText}
-      </div>
-      <div className="scout-cell scout-cell-signal scout-form-wide">
-        {streak ? (
-          <span className={`form-streak ${streak.id}`} title={streak.proof}>
-            {streak.label}
-          </span>
-        ) : kdaValue ? (
-          <span
-            className={`scout-kda-pill mono ${kdaStrengthClass(form.kda)}`}
-            title={`${kdaScope} · ${kdaValue} KDA over ${form.kdaGames} games`}
-          >
-            {kdaScope} {kdaValue} KDA
-          </span>
-        ) : (
-          <span className="form-empty">—</span>
-        )}
-      </div>
-      <div className="scout-cell scout-cell-form-narrow scout-form-narrow">
-        <span className="scout-form-recent mono" title={formTitle}>
-          {formText}
+      <div className="scout-cell scout-cell-form">
+        <span
+          className={`scout-form-recent mono${recent.text === "No history" ? " scout-form-recent--muted" : ""}`}
+          title={recent.title || undefined}
+        >
+          {recent.text}
         </span>
         {streak ? (
           <span className={`form-streak ${streak.id}`} title={streak.proof}>
@@ -1316,7 +1348,13 @@ function PlayerRow({ player, accent, duoMarks }) {
           </span>
         ) : null}
       </div>
-      <PlayerLinks player={player} />
+      <PlayerLinks
+        player={player}
+        rowKey={rowKey}
+        openLinksKey={openLinksKey}
+        setOpenLinksKey={setOpenLinksKey}
+        openUp={linksOpenUp}
+      />
     </article>
   );
 }

@@ -95,6 +95,7 @@ const simLevelup = process.argv.includes("--sim-levelup");
 const screenshotPath = argValue("--screenshot");
 const screenshotWidth = Number(argValue("--screenshot-width")) || 0;
 const screenshotHeight = Number(argValue("--screenshot-height")) || 0;
+const screenshotOpenLinks = process.argv.includes("--screenshot-open-links");
 const ocrFile = argValue("--ocr-file");
 const headless = Boolean(((simName || simLevelup) && !simDesktop) || ocrFile);
 
@@ -2066,6 +2067,14 @@ async function captureAndQuit() {
     const shotHeight = screenshotHeight >= 600 ? screenshotHeight : 880;
     target.setSize(screenshotWidth, shotHeight);
     await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  if (screenshotOpenLinks && target === desktop && !target.isDestroyed()) {
+    await target.webContents.executeJavaScript(`(() => {
+      const toggles = document.querySelectorAll(".scout-links-toggle:not(:disabled)");
+      const btn = toggles[toggles.length - 1];
+      btn?.click();
+    })()`);
+    await new Promise((resolve) => setTimeout(resolve, 350));
   }
   const image = await target.capturePage();
   fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });

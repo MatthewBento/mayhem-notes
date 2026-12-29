@@ -52,7 +52,7 @@ test("live players show duos, one-line streaks and duo chips on rows", () => {
   assert.match(html, /Likely duos.*Darius \+ Akshan.*4 together.*Enemy team/);
   assert.match(html, /Your Team.*Enemy Team/);
   assert.match(html, /scout-grid-head/);
-  assert.match(html, /has-duo.*duo-pair-mark[^>]*>\+(Darius|Akshan)</);
+  assert.match(html, /has-duo.*duo-pair-mark[^>]*>Duo: (Darius|Akshan)</);
   assert.match(html, /form-streak loss-streak[^<]*4-game loss streak/);
   assert.doesNotMatch(html, /form-micro|shared games with|Match notes|Recent form is summarized/);
   assert.ok(canScoutPlayers(roster));
