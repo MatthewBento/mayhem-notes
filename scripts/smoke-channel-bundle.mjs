@@ -71,6 +71,7 @@ const manifest = {
 const exe = findPackagedExe();
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "mayhem-channel-smoke-"));
 const pendingPath = path.join(userData, "code-channel", "pending.json");
+const activePath = path.join(userData, "code-channel", "active.json");
 const markerPath = path.join(userData, "channel-bundle-marker.json");
 const screenshot = path.join(userData, "bundle-ok.png");
 
