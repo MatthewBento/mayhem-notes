@@ -84,18 +84,30 @@ if (!fs.existsSync(screenshot) || fs.statSync(screenshot).size < 10000) {
 }
 console.log("Bundle boot smoke test passed.");
 
+const activePath = path.join(userData, "code-channel", "active.json");
 const { bundleMeta } = stageBundle(userData, root);
-const brokenMain = path.join(userData, "code-channel", "bundles", bundleMeta.commit, "src", "main", "main.js");
+const brokenMain = path.join(
+  userData,
+  "code-channel",
+  "bundles",
+  bundleMeta.commit,
+  "src",
+  "main",
+  "main.js",
+);
 fs.writeFileSync(brokenMain, "throw new Error('broken bundle');\n");
+runExe(exe, ["--sim-desktop", "overlay"], { MAYHEM_USER_DATA: userData });
+if (fs.existsSync(activePath)) {
+  const active = JSON.parse(fs.readFileSync(activePath, "utf8"));
+  if (active && active.commit === bundleMeta.commit) {
+    throw new Error("Broken bundle was not rolled back.");
+  }
+}
 const rollbackShot = path.join(userData, "rollback-ok.png");
 runExe(exe, ["--sim-desktop", "overlay", "--screenshot", rollbackShot], {
   MAYHEM_USER_DATA: userData,
 });
 if (!fs.existsSync(rollbackShot) || fs.statSync(rollbackShot).size < 10000) {
   throw new Error("Rollback smoke test did not produce a screenshot.");
-}
-const active = JSON.parse(fs.readFileSync(path.join(userData, "code-channel", "active.json"), "utf8"));
-if (active && active.commit === bundleMeta.commit) {
-  throw new Error("Broken bundle was not rolled back.");
 }
 console.log("Rollback smoke test passed.");
