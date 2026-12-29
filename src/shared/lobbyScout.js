@@ -2,6 +2,7 @@
 
 const { countedMatches, champKey, HISTORY_LIMIT } = require("./matchHistory");
 const { isAnonymousChampSelectName } = require("./profiles");
+const { attachLastGameToPlayers } = require("./lastGameLobby");
 
 const MIN_STREAK = 3;
 const MIN_FORM_GAMES = 6;
@@ -540,6 +541,10 @@ function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
   }
   roster.scout.duos = duos.sort((a, b) => b.games - a.games);
   roster.scoutAverage = average;
+  const local = players.find((player) => player && player.you);
+  attachLastGameToPlayers(players, options.lastGameLookup, {
+    localPuuid: (local && local.puuid) || options.localPuuid || "",
+  });
   return roster;
 }
 

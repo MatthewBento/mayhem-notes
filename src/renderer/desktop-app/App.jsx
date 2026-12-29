@@ -1309,9 +1309,17 @@ function PlayerRow({ player, accent, duoMarks, rowKey, openLinksKey, setOpenLink
               </span>
             ))}
           </div>
-          {(champRecord || shared.length > 0 || badges.length > 0) ? (
+          {(champRecord || shared.length > 0 || badges.length > 0 || scout.lastGame?.label) ? (
             <div className="scout-meta-line">
               {champRecord ? <span className="scout-meta-item">{champRecord}</span> : null}
+              {scout.lastGame?.label ? (
+                <span
+                  className="scout-inline-tag tone-last-game"
+                  title={`Played ${scout.lastGame.championName} last game (${scout.lastGame.relation})`}
+                >
+                  {scout.lastGame.label}
+                </span>
+              ) : null}
               {shared.map((line) => (
                 <span key={line} className="scout-meta-item champ-meta">
                   {line}

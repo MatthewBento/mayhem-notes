@@ -155,6 +155,7 @@ module.exports = {
   durationSeconds,
   isWin,
   champKey,
+  championFromLookup,
   gamesFromPayload,
   participantForPlayer,
   normalizeMatch,

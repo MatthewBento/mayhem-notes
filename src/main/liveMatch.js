@@ -25,6 +25,7 @@ const { regionFromLocale } = require("../shared/region");
 const { parseRankedStats } = require("../shared/ranks");
 const { isHiddenPlayer, isAnonymousChampSelectPlayer, splitRiotId } = require("../shared/profiles");
 const { attachLobbyScout } = require("../shared/lobbyScout");
+const { lastGameLookupFromPayload } = require("../shared/lastGameLobby");
 const { createLobbyHistory, withTimeout } = require("./lobbyHistory");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const {
@@ -101,6 +102,8 @@ function createLiveMatch(options = {}) {
   let champSelectFetchSeq = 0;
   let confirmedLocalChampionId = 0;
   let lastChampSelectLobbyKey = "";
+  let lastGameLookup = null;
+  let lastGameFetchKey = "";
 
   const PRE_CHAMP_SELECT_PHASES = new Set([
     "None",
@@ -166,6 +169,8 @@ function createLiveMatch(options = {}) {
       for (const key of Object.keys(rankRetryAt)) delete rankRetryAt[key];
       for (const key of Object.keys(puuidByIdentity)) delete puuidByIdentity[key];
       lobbyHistory.reset();
+      lastGameLookup = null;
+      lastGameFetchKey = "";
     }
   }
 
@@ -201,11 +206,47 @@ function createLiveMatch(options = {}) {
   }
 
   function scoutOptions() {
+    const local = localIdentity();
     return {
       pendingPuuids: lobbyHistory.pendingPuuids(),
       resolvingIds,
       gameMode: (modeInfo && (modeInfo.gameMode || modeInfo.modeKey || modeInfo.label)) || "",
+      lastGameLookup,
+      localPuuid: local.localPuuid || "",
     };
+  }
+
+  function refreshLastGame(auth) {
+    if (!auth) return;
+    const { localPuuid } = localIdentity();
+    if (!localPuuid) return;
+    const excludeGameId = matchGameId(matchKey);
+    const fetchKey = `${localPuuid}:${excludeGameId}`;
+    if (fetchKey === lastGameFetchKey && lastGameLookup) return;
+    const enrichKey = matchKey;
+    Promise.resolve()
+      .then(async () => {
+        const lookups = await champLookups();
+        const payload = await withTimeout(
+          getMatchHistory(auth, localPuuid),
+          Number(options.historyTimeoutMs) > 0 ? Number(options.historyTimeoutMs) : 2600,
+          "Last game history timed out",
+        );
+        if (enrichKey !== matchKey) return;
+        if (!payload) return;
+        const lookup = lastGameLookupFromPayload(payload, {
+          localPuuid,
+          excludeGameId,
+          champByNumeric: (lookups && lookups.champsByNumeric) || {},
+        });
+        lastGameLookup = lookup;
+        lastGameFetchKey = fetchKey;
+        lastRoster = decorateRoster(rebuildRosterFromCache());
+        notifyLobby();
+      })
+      .catch(() => {
+        /* history gaps should not affect scouting */
+      });
   }
 
   function notifyLobby() {
@@ -644,6 +685,7 @@ function createLiveMatch(options = {}) {
         await resolveMissingPuuids(auth, roster);
         lastRoster = decorateRoster(rebuildRosterFromCache());
         notifyLobby();
+        refreshLastGame(auth);
         await refreshRanks(auth, lastRoster, lastSession);
         lastRoster = decorateRoster(rebuildRosterFromCache());
         notifyLobby();

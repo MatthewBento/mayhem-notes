@@ -10,3 +10,4 @@ user-data/
 *.log
 .DS_Store
 __pycache__/
+.tmp-last-game-preview.mjs
