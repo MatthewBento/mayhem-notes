@@ -88,35 +88,72 @@ async function extractZip(zipPath, dest) {
   await run("unzip", ["-oq", zipPath, "-d", dest]);
 }
 
-async function stageBundle(userDataDir, asset, manifest) {
+function writePendingBundle(userDataDir, manifest, sha256) {
   const commit = manifest.commit;
   const root = channelDir(userDataDir);
-  fs.mkdirSync(path.join(root, "staging"), { recursive: true });
-  const zipPath = path.join(root, "staging", `${commit}.zip`);
-  const extractPath = path.join(root, "staging", commit);
-  await downloadFile(asset.url, zipPath);
-  const digest = await sha256File(zipPath);
-  if (digest !== asset.sha256) throw new Error("Bundle checksum mismatch.");
-  fs.rmSync(extractPath, { recursive: true, force: true });
-  await extractZip(zipPath, extractPath);
-  const mainFile = path.join(extractPath, "src", "main", "main.js");
-  if (!fs.existsSync(mainFile)) throw new Error("Bundle is missing app code.");
-  const finalDir = path.join(root, "bundles", commit);
-  fs.rmSync(finalDir, { recursive: true, force: true });
-  fs.renameSync(extractPath, finalDir);
-  fs.unlinkSync(zipPath);
   const pending = {
     version: manifest.version,
     build: manifest.build,
     commit,
-    shortCommit: manifest.shortCommit,
-    sha256: asset.sha256,
+    shortCommit: manifest.shortCommit || commit.slice(0, 7),
+    sha256: sha256 || "",
     runtimeFingerprint: manifest.runtimeFingerprint,
   };
   writeJson(path.join(root, "pending.json"), pending);
   const keep = new Set([commit, readJson(path.join(root, "active.json"))?.commit].filter(Boolean));
   pruneLocalBundles(userDataDir, keep);
   return pending;
+}
+
+async function installExtractedBundle(userDataDir, extractPath, manifest) {
+  const commit = manifest.commit;
+  const root = channelDir(userDataDir);
+  const mainFile = path.join(extractPath, "src", "main", "main.js");
+  if (!fs.existsSync(mainFile)) throw new Error("Bundle is missing app code.");
+  const metaFile = path.join(extractPath, "build", "channel-build.json");
+  if (fs.existsSync(metaFile)) {
+    const meta = readJson(metaFile) || {};
+    writeJson(metaFile, {
+      ...meta,
+      version: manifest.version,
+      build: manifest.build,
+      commit,
+      runtimeFingerprint: manifest.runtimeFingerprint,
+    });
+  }
+  fs.mkdirSync(path.join(root, "bundles"), { recursive: true });
+  const finalDir = path.join(root, "bundles", commit);
+  fs.rmSync(finalDir, { recursive: true, force: true });
+  fs.renameSync(extractPath, finalDir);
+}
+
+async function stageBundleFromZip(userDataDir, zipPath, manifest, expectedSha256) {
+  const commit = manifest.commit;
+  const root = channelDir(userDataDir);
+  fs.mkdirSync(path.join(root, "staging"), { recursive: true });
+  const extractPath = path.join(root, "staging", commit);
+  fs.rmSync(extractPath, { recursive: true, force: true });
+  const digest = await sha256File(zipPath);
+  if (expectedSha256 && digest !== expectedSha256) throw new Error("Bundle checksum mismatch.");
+  await extractZip(zipPath, extractPath);
+  await installExtractedBundle(userDataDir, extractPath, manifest);
+  return writePendingBundle(userDataDir, manifest, expectedSha256 || digest);
+}
+
+async function stageBundle(userDataDir, asset, manifest) {
+  const commit = manifest.commit;
+  const root = channelDir(userDataDir);
+  fs.mkdirSync(path.join(root, "staging"), { recursive: true });
+  const zipPath = path.join(root, "staging", `${commit}.zip`);
+  await downloadFile(asset.url, zipPath);
+  const digest = await sha256File(zipPath);
+  if (digest !== asset.sha256) throw new Error("Bundle checksum mismatch.");
+  const extractPath = path.join(root, "staging", commit);
+  fs.rmSync(extractPath, { recursive: true, force: true });
+  await extractZip(zipPath, extractPath);
+  await installExtractedBundle(userDataDir, extractPath, manifest);
+  fs.unlinkSync(zipPath);
+  return writePendingBundle(userDataDir, manifest, asset.sha256);
 }
 
 function rollbackActive(userDataDir) {
@@ -139,6 +176,9 @@ function confirmBoot(userDataDir) {
   delete next.watchStartedAt;
   writeJson(activeFile, next);
   fs.rmSync(path.join(root, "boot-failures.json"), { force: true });
+  const { recordPortableLaunch, writeBundleMarker } = require("../shared/channelState");
+  writeBundleMarker(userDataDir);
+  recordPortableLaunch(userDataDir);
 }
 
 function startBootWatch(userDataDir, onRollback) {
@@ -169,6 +209,7 @@ module.exports = {
   downloadFile,
   sha256File,
   stageBundle,
+  stageBundleFromZip,
   confirmBoot,
   startBootWatch,
   rollbackActive,

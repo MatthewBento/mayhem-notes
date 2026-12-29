@@ -8,11 +8,26 @@ function sha256File(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
-function productionDependencyLines(pkg) {
+function lockedProductionDependencyLines(root, pkg) {
   const deps = { ...(pkg.dependencies || {}) };
+  const lockFile = path.join(root, "package-lock.json");
+  let lock = null;
+  if (fs.existsSync(lockFile)) {
+    try {
+      lock = JSON.parse(fs.readFileSync(lockFile, "utf8"));
+    } catch (_error) {
+      lock = null;
+    }
+  }
   return Object.keys(deps)
     .sort()
-    .map((name) => `${name}@${String(deps[name])}`);
+    .map((name) => {
+      const locked =
+        lock && lock.packages && lock.packages[`node_modules/${name}`]
+          ? lock.packages[`node_modules/${name}`].version
+          : "";
+      return `${name}@${locked || String(deps[name])}`;
+    });
 }
 
 function readElectronVersion(root) {
@@ -37,15 +52,26 @@ function runtimeFingerprintInputs(root) {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   const inputs = [
     `electron:${readElectronVersion(root)}`,
-    `deps:${productionDependencyLines(pkg).join(",")}`,
+    `deps:${lockedProductionDependencyLines(root, pkg).join(",")}`,
   ];
-  const contentFiles = [
-    path.join(root, "src", "bootstrap.js"),
-    path.join(root, "build", "GameWindow.exe"),
+  const relativeFiles = [
+    "src/bootstrap.js",
+    "scripts/GameWindow.cs",
+    "scripts/window-helper.js",
+    "src/shared/bootstrapResolve.js",
+    "src/shared/appPaths.js",
+    "src/shared/channelState.js",
+    "src/shared/runtimeFingerprint.js",
+    "src/shared/channelManifest.js",
   ];
-  for (const file of contentFiles) {
+  for (const rel of relativeFiles) {
+    const file = path.join(root, rel);
     if (!fs.existsSync(file)) continue;
-    inputs.push(`${path.basename(file)}:${sha256File(file)}`);
+    inputs.push(`${rel}:${sha256File(file)}`);
+  }
+  const helper = path.join(root, "build", "GameWindow.exe");
+  if (fs.existsSync(helper)) {
+    inputs.push(`build/GameWindow.exe:${sha256File(helper)}`);
   }
   return inputs;
 }
@@ -79,4 +105,5 @@ module.exports = {
   readChannelBuildMeta,
   runtimeFingerprintInputs,
   readElectronVersion,
+  lockedProductionDependencyLines,
 };

@@ -5,7 +5,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { extractZip } from "./zip-util.mjs";
 
 const require = createRequire(import.meta.url);
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -32,35 +31,8 @@ function runExe(exe, args, env) {
   });
 }
 
-function stageBundle(userData, packagedRoot, bumpBuild = 1) {
-  const packagedMeta = readChannelBuildMeta(root);
-  if (!packagedMeta) throw new Error("Missing build/channel-build.json");
-  const zipPath = path.join(root, "dist-channel", "MayhemNotes-bundle.zip");
-  const bundleRoot = path.join(userData, "code-channel", "bundles", packagedMeta.commit);
-  fs.mkdirSync(bundleRoot, { recursive: true });
-  extractZip(zipPath, bundleRoot);
-  const bundleMetaPath = path.join(bundleRoot, "build", "channel-build.json");
-  const bundleMeta = {
-    ...JSON.parse(fs.readFileSync(bundleMetaPath, "utf8")),
-    build: packagedMeta.build + bumpBuild,
-    commit: packagedMeta.commit,
-    runtimeFingerprint: packagedMeta.runtimeFingerprint,
-  };
-  fs.writeFileSync(bundleMetaPath, JSON.stringify(bundleMeta));
-  const channelRoot = path.join(userData, "code-channel");
-  fs.mkdirSync(channelRoot, { recursive: true });
-  fs.writeFileSync(
-    path.join(channelRoot, "active.json"),
-    JSON.stringify({
-      version: bundleMeta.version,
-      build: bundleMeta.build,
-      commit: bundleMeta.commit,
-      shortCommit: bundleMeta.commit.slice(0, 7),
-      runtimeFingerprint: bundleMeta.runtimeFingerprint,
-      watching: false,
-    }),
-  );
-  return { packagedMeta, bundleMeta };
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
 if (process.platform !== "win32") {
@@ -68,29 +40,71 @@ if (process.platform !== "win32") {
   process.exit(0);
 }
 
+require.cache[require.resolve("electron")] = {
+  exports: {
+    app: {
+      isPackaged: true,
+      getVersion: () => JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version,
+      getPath: () => root,
+      relaunch: () => {},
+      exit: () => process.exit(0),
+    },
+  },
+};
+
 wirePackagedModules(root);
 verifyBareSpecifier("tesseract.js", root);
 console.log("Resolved tesseract.js from packaged node_modules.");
 
+const { stageBundleFromZip } = require(path.join(root, "src/main/codeChannel.js"));
+const packagedMeta = readChannelBuildMeta(root);
+if (!packagedMeta) throw new Error("Missing build/channel-build.json");
+const zipPath = path.join(root, "dist-channel", "MayhemNotes-bundle.zip");
+const manifest = {
+  version: packagedMeta.version,
+  build: packagedMeta.build + 1,
+  commit: packagedMeta.commit,
+  shortCommit: packagedMeta.commit.slice(0, 7),
+  runtimeFingerprint: packagedMeta.runtimeFingerprint,
+};
+
 const exe = findPackagedExe();
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "mayhem-channel-smoke-"));
+const pendingPath = path.join(userData, "code-channel", "pending.json");
+const markerPath = path.join(userData, "channel-bundle-marker.json");
 const screenshot = path.join(userData, "bundle-ok.png");
-stageBundle(userData, root);
+
+await stageBundleFromZip(userData, zipPath, manifest);
+if (!fs.existsSync(pendingPath)) {
+  throw new Error("stageBundleFromZip did not create pending.json");
+}
+if (fs.existsSync(path.join(userData, "code-channel", "active.json"))) {
+  throw new Error("pending bundle must not activate before restart");
+}
+if (!fs.existsSync(path.join(userData, "code-channel", "bundles", manifest.commit))) {
+  throw new Error("stageBundleFromZip did not install the bundle directory");
+}
+
 runExe(exe, ["--sim-desktop", "overlay", "--screenshot", screenshot], {
   MAYHEM_USER_DATA: userData,
 });
 if (!fs.existsSync(screenshot) || fs.statSync(screenshot).size < 10000) {
   throw new Error("Bundle boot smoke test did not produce a screenshot.");
 }
-console.log("Bundle boot smoke test passed.");
+if (!fs.existsSync(markerPath)) {
+  throw new Error("Bundled app code did not write channel-bundle-marker.json");
+}
+const marker = readJson(markerPath);
+if (marker.build !== manifest.build) {
+  throw new Error(`Bundle marker build ${marker.build} != ${manifest.build}`);
+}
+console.log("Bundle staging and boot smoke test passed.");
 
-const activePath = path.join(userData, "code-channel", "active.json");
-const { bundleMeta } = stageBundle(userData, root);
 const brokenMain = path.join(
   userData,
   "code-channel",
   "bundles",
-  bundleMeta.commit,
+  manifest.commit,
   "src",
   "main",
   "main.js",
@@ -102,9 +116,10 @@ const failuresFile = path.join(userData, "code-channel", "boot-failures.json");
 if (!fs.existsSync(rolledBackFile) && !fs.existsSync(failuresFile)) {
   throw new Error("Bootstrap did not record a failed bundle boot or rollback.");
 }
+const activePath = path.join(userData, "code-channel", "active.json");
 if (fs.existsSync(activePath)) {
-  const active = JSON.parse(fs.readFileSync(activePath, "utf8"));
-  if (active && active.commit === bundleMeta.commit) {
+  const active = readJson(activePath);
+  if (active && active.commit === manifest.commit) {
     throw new Error("Broken bundle was not rolled back.");
   }
 }

@@ -34,10 +34,10 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - run: node scripts/window-helper.js
       - name: Stamp channel build metadata
         shell: bash
         run: node scripts/write-channel-build.mjs "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
-      - run: node scripts/window-helper.js
       - run: npm run build:desktop
       - run: npm run tessdata
       - run: node scripts/pack-channel-bundle.mjs

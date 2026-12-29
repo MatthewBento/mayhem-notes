@@ -192,13 +192,11 @@ function createUpdater(options = {}) {
       if (portableOuter) {
         if (path.resolve(portableOuter) === path.resolve(file)) throw Error("Update path collision");
         await require("./portableCheck").launch(portableOuter, ["--watch-start", token]);
-      }
-      codeChannel.clearActiveBundle(userDataDir);
-      if (portableOuter) {
-        await require("./portableCheck").launch(portableOuter, ["--watch-start", token]);
-        await require("./portableCheck").launch(file, ["--confirm-start", token]);
+        codeChannel.clearActiveBundle(userDataDir);
+        app.relaunch({ execPath: file, args: ["--confirm-start", token] });
       } else {
-        await require("./portableCheck").launch(file, []);
+        codeChannel.clearActiveBundle(userDataDir);
+        app.relaunch({ execPath: file, args: [] });
       }
       app.quit();
       return snapshot();

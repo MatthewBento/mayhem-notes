@@ -96,6 +96,35 @@ function bundleIsCompatible(userData, packaged) {
   return isNewerChannelBuild(installBuildRecord(bundleMeta), packagedMeta);
 }
 
+function portableLaunchExe() {
+  return process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+}
+
+function syncPortableLaunch(userData) {
+  const file = path.join(channelDir(userData), "portable-launch.json");
+  const current = portableLaunchExe();
+  const prior = readJson(file);
+  if (prior && prior.exe && path.resolve(String(prior.exe)) !== path.resolve(current)) {
+    clearActiveBundle(userData);
+  }
+}
+
+function recordPortableLaunch(userData) {
+  const record = packagedBuildRecord();
+  writeJson(path.join(channelDir(userData), "portable-launch.json"), {
+    exe: portableLaunchExe(),
+    version: record.version,
+    build: record.build,
+    commit: record.commit,
+    at: Date.now(),
+  });
+}
+
+function writeBundleMarker(userData) {
+  if (appRoot() === packagedRoot()) return;
+  writeJson(path.join(userData, "channel-bundle-marker.json"), runningBuildRecord());
+}
+
 function pruneLocalBundles(userData, keepCommits = new Set()) {
   const bundlesRoot = path.join(channelDir(userData), "bundles");
   if (!fs.existsSync(bundlesRoot)) return;
@@ -116,4 +145,8 @@ module.exports = {
   readJson,
   writeJson,
   pruneLocalBundles,
+  syncPortableLaunch,
+  recordPortableLaunch,
+  writeBundleMarker,
+  portableLaunchExe,
 };
