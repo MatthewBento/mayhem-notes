@@ -12,7 +12,12 @@ const {
   readSummonerByRiotId,
   lcuRequest,
 } = require("./lcu");
-const { interpretLiveData, trustLiveClientForPhase, shouldFetchLiveClient } = require("../shared/liveClient");
+const {
+  interpretLiveData,
+  trustLiveClientForPhase,
+  shouldFetchLiveClient,
+  INACTIVE_GAMEFLOW_PHASES,
+} = require("../shared/liveClient");
 const {
   interpretRoster,
   interpretChampSelectRoster,
@@ -116,16 +121,6 @@ function createLiveMatch(options = {}) {
   let lastGameSettledScope = "";
   let lastGameRetryCount = 0;
   let lastGameNextRetryAt = 0;
-
-  const PRE_CHAMP_SELECT_PHASES = new Set([
-    "None",
-    "Lobby",
-    "Matchmaking",
-    "ReadyCheck",
-    "EndOfGame",
-    "TerminatedInError",
-    "WaitingForStats",
-  ]);
 
   function setCatalog(next) {
     catalog = next || catalog;
@@ -670,6 +665,7 @@ function createLiveMatch(options = {}) {
   }
 
   function rebuildRosterFromCache() {
+    if (!matchKey) return lastRoster;
     rememberSessionIdentities(lastSession);
     if (lastSession?.phase === "ChampSelect" && champSelectSessionActive(lastSelectSession)) {
       const champByNumeric = { ...(lastLookups.champsByNumeric || {}) };
@@ -949,6 +945,7 @@ function createLiveMatch(options = {}) {
   }
 
   async function resolveChampionBuild(live, snapshot, mode) {
+    const key = matchKey;
     if (!buildMatchesActiveSnapshot(snapshot)) {
       return championBuild;
     }
@@ -956,6 +953,7 @@ function createLiveMatch(options = {}) {
     lastBuildSnapshot = snapshot;
     lastBuildMode = mode;
     const lookups = options.userDataDir ? await champLookups() : lastLookups;
+    if (key !== matchKey) return championBuild;
     let championId = "";
     let championName = "";
     let numericId = 0;
@@ -1000,6 +998,7 @@ function createLiveMatch(options = {}) {
       mode: mode.buildMode,
       role,
     });
+    if (key !== matchKey) return championBuild;
     const externalBuilds = filterLiveBuilds(mode.modeKey, (loaded && loaded.builds) || []);
     const items = loaded && loaded.items
       ? { ...loaded.items, starter: uniqueStarterItems(loaded.items.starter || []) }
@@ -1199,12 +1198,7 @@ function createLiveMatch(options = {}) {
     });
     const previousPhase = lastSession && lastSession.phase;
     const nextPhase = session && session.phase;
-    if (
-      nextPhase === "ChampSelect" &&
-      previousPhase &&
-      PRE_CHAMP_SELECT_PHASES.has(previousPhase) &&
-      previousPhase !== "ChampSelect"
-    ) {
+    if (nextPhase === "ChampSelect" && INACTIVE_GAMEFLOW_PHASES.has(previousPhase)) {
       clearChampSelectCaches();
     }
     const inChampSelect = Boolean(session && session.phase === "ChampSelect" && selectSession);
@@ -1342,6 +1336,9 @@ function createLiveMatch(options = {}) {
     }
 
     resetMatch("");
+    lastBuildLive = live;
+    lastBuildSnapshot = null;
+    lastBuildMode = modeInfo;
     championBuild = null;
     champSelect = null;
     benchOptions = [];

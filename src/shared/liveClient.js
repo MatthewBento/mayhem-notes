@@ -109,23 +109,24 @@ function interpretLiveData(payload) {
   };
 }
 
-/** LCU phases where the Live Client can still report the previous match. */
-const STALE_LIVE_CLIENT_PHASES = new Set([
+/** A fresh gameflow phase here rules out both champ select and live play. */
+const INACTIVE_GAMEFLOW_PHASES = new Set([
   "None",
   "Lobby",
   "Matchmaking",
   "ReadyCheck",
-  "ChampSelect",
+  "WaitingForStats",
   "EndOfGame",
   "TerminatedInError",
   "PreEndOfGame",
 ]);
 
+const STALE_LIVE_CLIENT_PHASES = new Set([...INACTIVE_GAMEFLOW_PHASES, "ChampSelect"]);
+
 const ACTIVE_LIVE_CLIENT_PHASES = new Set([
   "InProgress",
   "Reconnect",
   "GameStart",
-  "WaitingForStats",
 ]);
 
 /**
@@ -162,6 +163,7 @@ function shouldFetchLiveClient(session, champSelect) {
 }
 
 module.exports = {
+  INACTIVE_GAMEFLOW_PHASES,
   MAYHEM_MODE,
   interpretLiveData,
   samePlayer,
