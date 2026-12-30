@@ -339,6 +339,11 @@ function notesForOffer() {
     page,
     comparedPatch: stats.comparedPatch,
   }).map((note, index) => {
+    const slot = lastOcrSlots[index];
+    if (slot?.ability && slot.augmentId === session.offerIds[index]) {
+      const context = "Empower " + (live.abilityNames?.[slot.ability] || slot.ability);
+      return { ...note, name: slot.name, ability: slot.ability, context, lines: [context] };
+    }
     const next = note.found || session.offerIds[index]
       ? note
       : {
@@ -361,7 +366,7 @@ function notesForOffer() {
   const graded = gradeOffer(current ? notes : notes.map(n => ({ ...n, tier: "" })), championName, stats.stale ? null : grades);
   if(!graded.some(n=>n.grade))return graded;
   const result=companion.adjust(graded,{build:visibleChampionBuild(),live,pairs:synergyPayload()?.callouts,history:matchRecorder?.list()});
-  if(live.inGame&&!session.manual&&result.length===3&&result.every(n=>n.augmentId&&n.grade)){
+  if(live.inGame&&!session.manual&&result.length>=3&&result.every(n=>n.augmentId&&n.grade)){
     const best=result.find(n=>n.best);
     for(const n of result)if(!session.taken.includes(n.augmentId))choices.set(n.augmentId,
       {name:n.name,grade:n.grade,alternative:best&&best!==n?best.name:"",reason:n.context||""});
@@ -433,7 +438,7 @@ function sceneBlock(notes) {
   const level = live.level || 7;
   const pick = level >= 15 ? "Fourth pick" : level >= 11 ? "Third pick" : level >= 7 ? "Second pick" : "First pick";
   const rarities = notes.map((note) => note.rarity).filter(Boolean);
-  const same = rarities.length === 3 && rarities.every((rarity) => rarity === rarities[0]);
+  const same = rarities.length === notes.length && rarities.every((rarity) => rarity === rarities[0]);
   return {
     title: "Select an augment",
     subtitle: same ? `${pick} · ${rarities[0]}` : pick,
@@ -1146,7 +1151,7 @@ async function refreshOcr() {
     cardFrame = result.frame || null;
     lastOcrSlots = result.slots;
     const found = result.slots.map((slot) => slot.augmentId).filter(Boolean);
-    retryRead = result.present && found.length < 3;
+    retryRead = result.present && found.length < result.slots.length;
     if(retryRead)metrics.partial++;
     if (!result.present || found.length === 0) {
       session.offerIds = ["", "", ""];
@@ -1154,7 +1159,7 @@ async function refreshOcr() {
       ocrNote = "No card titles on screen";
     } else if (result.confident) {
       session.offerIds = result.slots.map((slot) => slot.augmentId || "");
-      ocrNote = `Read ${found.length} of 3 card titles`;
+      ocrNote = `Read ${found.length} of ${result.slots.length} card titles`;
       if (cardFrame && !rimWatch) {
         const watcher = watchCards(cardFrame, () => {
           if (rimWatch !== watcher || session.manual) return;
@@ -1165,16 +1170,19 @@ async function refreshOcr() {
           const queued = pendingTitles;
           pendingTitles |= changed;
           if (!queued && !ocrBusy) scheduleOcr();
-        });
+        }, result.watchRegions);
         rimWatch = watcher;
+        // The watcher takes its initial sample after OCR finishes.
+        if (watcher && !result.unchanged) retryRead = true;
         watcher?.once("close", () => {
           if (rimWatch === watcher) rimWatch = null;
         });
       }
     } else {
       session.offerIds = ["", "", ""];
-      ocrNote = `Read ${found.length} of 3 card titles`;
+      ocrNote = `Read ${found.length} of ${result.slots.length} card titles`;
     }
+    if (result.retryTitles) retryRead = true;
   } catch (error) {
     ocrNote = "Card reading isn't available";
     metrics.errors++;
@@ -1782,6 +1790,14 @@ function loadSrChampSelectFixture() {
   clientConnected = true;
 }
 
+function offerEntries(names) {
+  const entries = Array.isArray(names) ? names.slice(0, 4) : [];
+  if (entries.length < 2) {
+    while (entries.length < 3) entries.push("");
+  }
+  return entries;
+}
+
 function loadFixture(name) {
   const file = path.join(__dirname, "..", "..", "fixtures", `${name}.json`);
   const fixture = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -1791,8 +1807,7 @@ function loadFixture(name) {
     .map((entry) => resolveTyped(entry))
     .filter(Boolean)
     .map((entry) => entry.augmentId);
-  const offer = (fixture.offer || []).slice(0, 3);
-  while (offer.length < 3) offer.push("");
+  const offer = offerEntries(fixture.offer);
   session.offerIds = offer.map((entry) => {
     const match = resolveTyped(entry);
     return match ? match.augmentId : "";
@@ -2019,9 +2034,16 @@ function registerIpc() {
     await shell.openExternal(url);
     return true;
   });
+  ipcMain.handle("pick-champion", async (event, key, id) => {
+    if (!desktop || event.sender !== desktop.webContents || !liveMatch || simDesktop || live.inGame) {
+      return { ok: false, message: "Open a live Mayhem lobby to pick." };
+    }
+    const result = await liveMatch.pickChampion(key, id);
+    void refreshLive().catch(error => log("Lobby refresh failed: " + error.message));
+    return result;
+  });
   ipcMain.handle("set-offer", (_event, names) => {
-    const list = Array.isArray(names) ? names.slice(0, 3) : [];
-    while (list.length < 3) list.push("");
+    const list = offerEntries(names);
     session.offerIds = list.map((name) => {
       const match = resolveTyped(name);
       return match ? match.augmentId : "";

@@ -40,7 +40,7 @@ function gradeOffer(notes, champion, grades) {
     return row;
   });
   const ranked = result.filter(n => n.grade);
-  if (ranked.length === 3 && new Set(ranked.map(n => normalizeName(n.name))).size === 3) {
+  if (ranked.length >= 3 && ranked.length === result.length && new Set(ranked.map(n => normalizeName(n.name))).size === result.length) {
     const sources = new Set(ranked.filter(n => !["S+", "Avoid"].includes(n.grade)).map(n => n.gradeSource));
     const best = Math.min(...ranked.map(n => order.indexOf(n.grade)));
     const top = ranked.filter(n => n.grade === order[best]);

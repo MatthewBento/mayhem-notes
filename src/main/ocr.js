@@ -132,7 +132,7 @@ async function readOfferFromImage(image, catalog, nudge, options = {}) {
   const detectedFrame = cardFrames(bitmap, size.width, size.height, previous?.frame);
   const frame = stableFrame(previous?.frame, detectedFrame);
   if (!frame) {
-    // Hover may temporarily break the three-rim detector. The native watcher
+    // Hover may temporarily break the rim detector. The native watcher
     // can still dismiss the entire offer during this short grace period.
     if (options.watching && previous && !missedFrame) {
       missedFrame = true;
@@ -148,7 +148,7 @@ async function readOfferFromImage(image, catalog, nudge, options = {}) {
   let hashes = titleHashes(bitmap, size.width, regions);
   const changed = changedSlots(hashes, reuse?.hashes, reuse?.slots, options.mask);
   if (!changed.length && fingerprintsMatch(lastFingerprint, hashes.join(":"))) {
-    return { ...reuse, unchanged: true };
+    return { ...reuse, unchanged: true, retryTitles: false };
   }
   const worker = await getWorker();
   const readings = reuse ? reuse.readings.slice() : [];
@@ -156,7 +156,7 @@ async function readOfferFromImage(image, catalog, nudge, options = {}) {
   changed.forEach((index,i)=>{ readings[index] = fresh[i]; });
   let detected = resolveScan(readings, catalog);
   if (!detected.confident && !reuse) {
-    const compactRegions = titleRegions(nudge).map(r =>
+    const compactRegions = titleRegions(nudge, regions.length).map(r =>
       scaleRegion({ ...r, y: r.y - 87, height: 36 }, size.width, size.height));
     const fallback = await scanRegions(worker, image, compactRegions);
     const compact = resolveScan(fallback, catalog);
@@ -168,8 +168,16 @@ async function readOfferFromImage(image, catalog, nudge, options = {}) {
     }
   }
   const fingerprint = hashes.join(":");
+  // Both layouts have equal title crops on one row. The helper works
+  // in client pixels, while the capture may have been downscaled.
+  const watchRegions = regions.map(r => ({
+    x: r.x / size.width, y: r.y / size.height,
+    width: r.width / size.width, height: r.height / size.height,
+  }));
+  // A native change can arrive before desktop capture sees the new title.
+  const retryTitles = slotsStillMatchMask(detected.slots, reuse?.slots, options.mask);
   const result = {
-    dimensions, regions, hashes, readings,
+    dimensions, regions, hashes, readings, watchRegions, retryTitles,
     ...detected,
     frame,
     fingerprint,
@@ -179,6 +187,11 @@ async function readOfferFromImage(image, catalog, nudge, options = {}) {
   lastFingerprint = fingerprint;
   lastResult = detected.confident ? result : null;
   return result;
+}
+
+function slotsStillMatchMask(slots, previous, mask) {
+  return slots.some((slot, i) => (mask & (1 << i)) && slot.augmentId &&
+    slot.augmentId === previous?.[i]?.augmentId);
 }
 
 async function readOfferFromScreen(catalog, nudge, bounds, mask = 0, watching = false) {

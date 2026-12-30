@@ -40,7 +40,7 @@ function renderNotes(notes, visible, championName) {
 
     const grade = document.createElement("strong");
     grade.className = "grade";
-    const letter = note.grade==="S++"||note.grade==="S+"?note.grade:displayGrade(note);
+    const letter = note.ability || (note.grade==="S++"||note.grade==="S+"?note.grade:displayGrade(note));
     if(letter.length>1)grade.style.fontSize="14px";
     grade.dataset.grade = note.grade || "";
     grade.dataset.tone = note.best ? "gold" : gradeTone(note.grade);
@@ -166,7 +166,7 @@ function placeNotes(frame, nudge) {
   });
   notesEl.style.left = anchor.left + "px";
   notesEl.style.top = anchor.top + "px";
-  notesEl.style.gap = "0px";
+  notesEl.style.gap = "18px";
   notesEl.style.setProperty("--pitch", anchor.pitch + "px");
 }
 

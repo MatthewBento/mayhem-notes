@@ -1,0 +1,149 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createLiveMatch } = require("../src/main/liveMatch");
+const { cardFrames } = require("../src/shared/cardFrames");
+const { resolveScan } = require("../src/shared/offerScan");
+const { gradeOffer } = require("../src/shared/augmentGrades");
+const { adjust } = require("../src/main/companion");
+const { readChampionOffer, createChampionPicker } = require("../src/main/championOffer");
+
+test("a centered pair and a four-card row have separate, symmetric crops", () => {
+  for (const count of [2, 4]) {
+    const w = 1920, h = 1080;
+    const bitmap = Buffer.alloc(w * h * 4);
+    for (let i = 0; i < count; i++) {
+      const x = w / 2 + (i - (count - 1) / 2) * 276;
+      bitmap.fill(255, (101 * w + x - 114) * 4, (101 * w + x + 114) * 4);
+    }
+    const frame = cardFrames(bitmap, w, h);
+    assert.equal(frame.regions.length, count);
+    assert.ok(Math.abs(frame.center * w - w / 2) < 2);
+  }
+});
+
+test("spell upgrade rims and titles match the offset Zilean layout", () => {
+  const width = 2100, height = 1206;
+  const bitmap = Buffer.alloc(width * height * 4);
+  const centers = [605, 1095, 1585];
+  for (const x of centers) {
+    const mid = 168 * width + x;
+    bitmap.fill(255, (mid - 190) * 4, (mid - 24) * 4);
+    bitmap.fill(255, (mid + 24) * 4, (mid + 190) * 4);
+  }
+  const frame = cardFrames(bitmap, width, height);
+  assert.equal(frame.regions.length, 3);
+  frame.regions.forEach((r, i) => {
+    assert.ok(Math.abs(r.x + r.width / 2 - centers[i]) < 3);
+    assert.ok(r.y < 490 && r.y + r.height > 510);
+  });
+  const scan = names => resolveScan(names.map(text => ({ text, confidence: 98 })), []);
+  assert.deepEqual(scan(["HEAVY", "POWER", "THRASH"]).slots.map(s => s.ability), ["Q", "W", "E"]);
+  assert.equal(scan(["HEAVY", "", "THRASH"]).slots[1].augmentId, "");
+  assert.equal(scan(["POWER", "THRASH", "HEAVY"]).confident, false);
+});
+
+test("a fourth graded choice can win, but a missing fourth grade prevents comparisons", () => {
+  for (const tier of ["S", ""]) {
+    const notes = ["C", "D", "B", tier].map((tier, i) => ({ name: "Card" + i, tier, found: true }));
+    const graded = gradeOffer(notes, "Zilean");
+    for (const result of [graded, adjust(graded)]) {
+      assert.deepEqual(result.filter(n => n.best).map(n => n.name), tier ? ["Card3"] : []);
+    }
+  }
+});
+
+const flow = { phase: "ChampSelect", gameData: { gameId: 900, queue: { gameMode: "KIWI" } } };
+function lobby() {
+  return {
+    localPlayerCellId: 2, myTeam: [{ cellId: 1 }, { cellId: 2 }],
+    benchChampions: [{ championId: 81 }],
+    actions: [[{ id: 4, type: "pick", actorCellId: 2, isInProgress: true, completed: false }]],
+  };
+}
+
+test("only the active local Mayhem action with a limited offer is eligible", async () => {
+  const select = lobby();
+  const read = (session, ids = [26, 202]) => readChampionOffer(flow, session, async (method, path) => {
+    assert.equal(method, "GET");
+    assert.equal(path, "/lol-champ-select/v1/pickable-champion-ids");
+    return ids;
+  });
+  assert.deepEqual((await read(select)).ids, [26, 202]);
+  for (const ids of [[81, 202], [26, 26], [26], [26, 202, 81, 7], [26, -1]]) {
+    assert.equal(await read(select, ids), null);
+  }
+  assert.equal(await read({ ...select, localPlayerCellId: 1 }), null);
+  assert.equal(await read({ ...select, gameId: 901 }), null);
+  assert.equal(await readChampionOffer({ ...flow, phase: "GameStart" }, select), null);
+  assert.equal(await readChampionOffer({ phase: "ChampSelect", gameData: { gameId: 900 } }, select), null);
+  select.actions[0][0].completed = true;
+  assert.equal(await read(select), null);
+});
+
+test("live poll exposes named options, locks through the client, and clears completed offers", async () => {
+  const select = lobby();
+  const writes = [];
+  const match = createLiveMatch({
+    findClientAuth: async () => ({}),
+    readRegion: async () => ({}),
+    readGameflow: async () => flow,
+    readChampSelect: async () => select,
+    fetchLivePayload: async () => null,
+    readRankedStats: async () => null,
+    readMatchHistory: async () => null,
+    readSummonerByRiotId: async () => null,
+    createShopSync: () => () => {},
+    lcuRequest: async (_, method, path, body) => {
+      if (method === "GET") return [26, 202];
+      writes.push({ method, path, body });
+      select.actions[0][0].completed = true;
+    },
+  });
+  const { champSelect, roster } = await match.poll();
+  assert.equal(roster.champSelect, true);
+  assert.deepEqual(champSelect.offer.champions.map(c => c.name), ["Zilean", "Jhin"]);
+  assert.equal((await match.pickChampion(champSelect.offer.key, 26)).ok, true);
+  assert.deepEqual(writes, [{ method: "PATCH", path: "/lol-champ-select/v1/session/actions/4",
+    body: { championId: 26, completed: true } }]);
+  assert.equal((await match.poll()).champSelect.offer, undefined);
+});
+
+test("click revalidates the live offer and submits one lock-in even on double click", async () => {
+  const select = { ...lobby(), championChoices: [26, 202] };
+  const initial = await readChampionOffer(flow, select);
+  const view = { key: initial.key, champions: initial.ids.map(numericId => ({ numericId })) };
+  const writes = [];
+  const pick = createChampionPicker(() => view, async () => ({
+    offer: await readChampionOffer(flow, select),
+    request: async (...args) => writes.push(args),
+  }));
+  assert.equal((await pick(view.key, 81)).ok, false);
+  select.championChoices = [26, 7];
+  assert.equal((await pick(view.key, 26)).ok, false);
+  select.championChoices = [26, 202];
+  const results = await Promise.all([pick(view.key, 202), pick(view.key, 26)]);
+  assert.deepEqual(results.map(r => r.ok), [true, false]);
+  assert.equal((await pick(view.key, 26)).ok, false);
+  assert.deepEqual(writes, [["PATCH", "/lol-champ-select/v1/session/actions/4", { championId: 202, completed: true }]]);
+});
+
+test("the local player's two options survive reordering and allow only one lock per action", async () => {
+  const select = lobby();
+  const player = select.myTeam[1];
+  select.pickableChampionIds = [1, 2, 3, 4];
+  player.pickableChampionIds = [26, 202];
+  let offer = await readChampionOffer(flow, select);
+  const view = () => ({ key: offer.key, champions: offer.ids.map(numericId => ({ numericId })) });
+  let writes = 0;
+  const pick = createChampionPicker(view, async () => ({
+    offer: await readChampionOffer(flow, select),
+    request: async () => { writes++; },
+  }));
+  player.pickableChampionIds.reverse();
+  assert.equal((await pick(offer.key, 26)).ok, true);
+  player.pickableChampionIds = [26, 7];
+  offer = await readChampionOffer(flow, select);
+  assert.equal((await pick(offer.key, 7)).ok, false);
+  assert.equal(writes, 1);
+});

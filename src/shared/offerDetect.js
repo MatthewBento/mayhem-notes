@@ -44,7 +44,7 @@ function regionFingerprint(bitmap, width, height, regions) {
 // Keep the original spacing and title crops through hover and reroll animations.
 // Reacquire after a resize or a materially different card layout.
 function stableFrame(previous, current) {
-  if (!previous || !current) return current;
+  if (!previous || !current || previous.regions?.length !== current.regions?.length) return current;
   return ["center","pitch","top"].every(k=>Math.abs(previous[k]-current[k]) < 0.025)
     ? previous : current;
 }
@@ -72,13 +72,13 @@ function fingerprintsMatch(previous, next) {
   return Boolean(previous) && previous === next;
 }
 
-function emptySlots() {
-  return [0, 1, 2].map(() => ({ text: "", augmentId: "", name: "", confidence: 0 }));
+function emptySlots(count = 3) {
+  return Array.from({length: count}, () => ({ text: "", augmentId: "", name: "", confidence: 0 }));
 }
 
 function emptyOffer(frame = null) {
   return {
-    slots: emptySlots(),
+    slots: emptySlots(frame?.regions?.length),
     confident: false,
     frame,
     present: Boolean(frame),

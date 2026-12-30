@@ -6,10 +6,10 @@ const NOTE_WIDTH = 250;
 const NOTE_GAP = 26;
 const NOTE_TOP = 168;
 
-function titleRegions(nudge = { x: 0, y: 0 }) {
-  const total = NOTE_WIDTH * 3 + NOTE_GAP * 2;
+function titleRegions(nudge = { x: 0, y: 0 }, count = 3) {
+  const total = NOTE_WIDTH * count + NOTE_GAP * (count - 1);
   const start = (DESIGN_WIDTH - total) / 2;
-  return [0, 1, 2].map((index) => ({
+  return Array.from({ length: count }, (_, index) => ({
     x: Math.round(start + index * (NOTE_WIDTH + NOTE_GAP) + (nudge.x || 0)),
     y: Math.round(318 + (nudge.y || 0)),
     width: NOTE_WIDTH,

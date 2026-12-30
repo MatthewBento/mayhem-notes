@@ -367,6 +367,9 @@ export default function App() {
               <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{ui.importPlan.message}</p>
             ) : null}
 
+            {roster.champSelect && ui.champSelect?.offer && (
+              <ChampionOffer key={ui.champSelect.offer.key} offer={ui.champSelect.offer} />
+            )}
             <BenchStrip
               roster={roster}
               mode={ui.mode}
@@ -1015,6 +1018,43 @@ function playerAccent(player, blockSide, yourSide) {
   if (player && player.you) return "accent-you";
   if (blockSide === yourSide) return "accent-ally";
   return "accent-enemy";
+}
+
+function ChampionOffer({ offer }) {
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  async function pick(champion) {
+    if (pending) return;
+    setPending(true);
+    setMessage("Picking " + (champion.name || "#" + champion.numericId) + "...");
+    try {
+      const result = await window.mayhem.pickChampion(offer.key, champion.numericId);
+      setMessage(result.message);
+      setPending(result.ok);
+    } catch {
+      setMessage("Check your pick in League.");
+      setPending(false);
+    }
+  }
+  return (
+    <section className="bench-strip" aria-label="Champion choices">
+      <header className="bench-strip-head">
+        <div className="kicker">Choose your champion</div>
+        <span className="champ-meta" role="status">{message || "Click to lock in your pick"}</span>
+      </header>
+      <div className="bench-row">
+        {offer.champions.map(champion => (
+          <button type="button" className="bench-card" key={champion.numericId}
+            disabled={pending} onClick={() => pick(champion)}>
+            <span className="bench-card-main">
+              <Icon src={portraitUrl(champion.championId)} name={champion.name} className="portrait" />
+              <span className="bench-name">Pick {champion.name || "#" + champion.numericId}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function BenchStrip({ roster, mode, options }) {

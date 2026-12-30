@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld("mayhem", {
   desktopReady: () => ipcRenderer.send("desktop-ready"),
   desktopBoot: () => ipcRenderer.send("desktop-boot"),
   setDesktopTab: (tab) => ipcRenderer.send("desktop-tab", tab),
+  pickChampion: (key, id) => ipcRenderer.invoke("pick-champion", key, id),
   setOffer: (names) => ipcRenderer.invoke("set-offer", names),
   markTaken: (name) => ipcRenderer.invoke("mark-taken", name),
   removeTaken: (augmentId) => ipcRenderer.invoke("remove-taken", augmentId),
