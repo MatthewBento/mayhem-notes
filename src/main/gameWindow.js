@@ -147,14 +147,16 @@ async function applyClickThrough(nativeHandle) {
   return true;
 }
 
-function watchCards(frame, onGone, onChanged) {
+function watchCards(frame, onGone, onChanged, regions) {
   if (process.platform !== "win32" || !fs.existsSync(helperPath())) return null;
-  const args = [frame.center, frame.pitch, frame.top].map((n) => String(Math.round(n * 10000)));
+  const args = [frame.center, frame.pitch, frame.top,
+    ...regions.map(r => r.x), regions[0].width, regions[0].y, regions[0].height]
+    .map(n => String(Math.round(n * 10000)));
   const child = execFile(helperPath(), ["watch", ...args], { windowsHide: true, timeout: 75000 });
   child.on("error", () => {}); // Periodic screen checks remain available.
   readline.createInterface({ input: child.stdout }).on("line", (line) => {
     if (line === "gone") onGone();
-    else if (/^changed [1-7]$/.test(line)) onChanged(Number(line.slice(-1)));
+    else if (/^changed ([1-9]|1[0-5])$/.test(line)) onChanged(Number(line.slice(8)));
   });
   return child;
 }

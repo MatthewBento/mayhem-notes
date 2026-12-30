@@ -48,7 +48,7 @@ function adjust(notes,{build,live={},pairs=[],history=[]}={}){
     return {...note,base,grade:scale[index],context:reasons.join(" · "),best:false};
   });
   const ranked=result.filter(n=>n.base);
-  if(ranked.length===3&&new Set(ranked.map(n=>n.name)).size===3){
+  if(ranked.length>=3&&ranked.length===result.length&&new Set(ranked.map(n=>n.name)).size===result.length){
     const best=Math.min(...ranked.map(n=>scale.indexOf(n.grade)));
     const leaders=ranked.filter(n=>scale.indexOf(n.grade)===best);
     if(leaders.length===1&&best<=3)leaders[0].best=true;

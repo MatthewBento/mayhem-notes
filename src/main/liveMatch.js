@@ -33,6 +33,7 @@ const { isHiddenPlayer, isAnonymousChampSelectPlayer, splitRiotId } = require(".
 const { attachLobbyScout } = require("../shared/lobbyScout");
 const { resolveLastGameLookupFromList } = require("../shared/lastGameLobby");
 const { createLobbyHistory, withTimeout } = require("./lobbyHistory");
+const { readChampionOffer, createChampionPicker } = require("./championOffer");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const {
   localChampionNumericId,
@@ -470,8 +471,16 @@ function createLiveMatch(options = {}) {
     return championBuild;
   }
 
+  const pickChampion = createChampionPicker(() => champSelect?.offer, async () => {
+    const auth = await findAuth();
+    if (!auth) throw new Error("League unavailable");
+    const request = requestFor(auth);
+    const [flow, select] = await Promise.all([getGameflow(auth), getChampSelect(auth)]);
+    return { offer: await readChampionOffer(flow, select, request), request };
+  });
+
   function requestFor(auth) {
-    return (method, apiPath, body) => lcuRequest(auth, method, apiPath, body);
+    return (method, apiPath, body) => (options.lcuRequest || lcuRequest)(auth, method, apiPath, body);
   }
 
   function rankPlayers(roster, session) {
@@ -1119,6 +1128,7 @@ function createLiveMatch(options = {}) {
     const pollStarted = Date.now();
     let auth = null;
     let session = null;
+    let freshSelect = null;
     let selectSession = lastSelectSession;
     let gameflowFresh = false;
     try {
@@ -1155,6 +1165,7 @@ function createLiveMatch(options = {}) {
       }
       if (champSettled.status === "fulfilled") {
         logTiming("champSelectMs", Date.now() - champStarted);
+        freshSelect = champSettled.value.session;
         selectSession = applyChampSelectResult(champSettled.value);
       } else {
         logTiming("champSelectMs", Date.now() - champStarted);
@@ -1170,6 +1181,9 @@ function createLiveMatch(options = {}) {
       selectSession = null;
     }
 
+    const offer = freshSelect && await withTimeout(
+      readChampionOffer(session, freshSelect, requestFor(auth)), 600, "Champion options timed out",
+    ).catch(() => null);
     const provisionalSession = reconcileGameflowSession({
       gameflow: session,
       gameflowFresh,
@@ -1247,6 +1261,9 @@ function createLiveMatch(options = {}) {
     }
 
     if (inChampSelect && champSelect) {
+      if (offer && modeInfo.isMayhem) {
+        champSelect.offer = { key: offer.key, champions: offer.ids.map(resolveChampion) };
+      }
       const nextChampId = Number(champSelect.championNumericId) || 0;
       const championChanged = Boolean(lastChampSelectId && nextChampId && lastChampSelectId !== nextChampId);
       resetMatch(`select-${champSelect.queueId}-${nextChampId}`);
@@ -1368,6 +1385,7 @@ function createLiveMatch(options = {}) {
     currentRoster,
     currentSnapshot,
     requestFor,
+    pickChampion,
     selectBuild,
     lobbyHistory,
     localIdentity,

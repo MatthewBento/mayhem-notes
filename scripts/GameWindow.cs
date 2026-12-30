@@ -27,17 +27,16 @@ class GameWindow {
     }
 
     // Compare just the light title lettering. Never forward pixels or pointer events.
-    static int[] TitleHashes(Bitmap titles, int center, int pitch) {
+    static int[] TitleHashes(Bitmap titles, int[] left, int width) {
         var rect = new Rectangle(0, 0, titles.Width, titles.Height);
         var data = titles.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly,
             System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         try {
-            int[] hashes = new int[3];
-            for (int slot = 0; slot < 3; slot++) {
-                int x = center + (slot-1)*pitch;
+            int[] hashes = new int[left.Length];
+            for (int slot = 0; slot < left.Length; slot++) {
                 int hash = 17;
-                for (int y = 0; y < titles.Height; y += 2) {
-                    for (int i = x-pitch/3; i < x+pitch/3; i += 2) {
+                for (int y = 0; y < titles.Height; y++) {
+                    for (int i = left[slot]; i < left[slot] + width; i++) {
                         int rgb = Marshal.ReadInt32(data.Scan0, y*data.Stride + i*4);
                         if ((rgb & 255) > 125 && ((rgb >> 8) & 255) > 155 && ((rgb >> 16) & 255) > 155)
                             hash = unchecked(hash * 31 + y * titles.Width + i);
@@ -56,21 +55,34 @@ class GameWindow {
         int center = Int32.Parse(args[1]) * r.Width / 10000;
         int pitch = Int32.Parse(args[2]) * r.Width / 10000;
         int top = Int32.Parse(args[3]) * r.Height / 10000;
-        if (pitch < 20 || center < pitch*1.4 || center + pitch*1.4 >= r.Width) return;
+        // watch, center, pitch, top, one x per card, width, y, height
+        int count = args.Length - 7;
+        double margin = pitch * (count / 2.0 - 0.1);
+        if (pitch < 20 || center < margin || center + margin >= r.Width) return;
+        // Use the same row and columns as the successful OCR pass, including compact cards.
+        int[] left = new int[count];
+        int width = (int)Math.Round(Int32.Parse(args[4+count]) * r.Width / 10000.0);
+        int titleY = (int)Math.Round(Int32.Parse(args[5+count]) * r.Height / 10000.0);
+        int height = (int)Math.Round(Int32.Parse(args[6+count]) * r.Height / 10000.0);
+        if (width <= 0 || height <= 0 || titleY < 0 || titleY > r.Height - height) return;
+        for (int i = 0; i < count; i++) {
+            left[i] = (int)Math.Round(Int32.Parse(args[4+i]) * r.Width / 10000.0);
+            if (left[i] < 0 || left[i] > r.Width - width) return;
+        }
         int misses = 0;
         int[] previous = null;
-        using (var titles = new Bitmap(r.Width, Math.Max(4, pitch / 10)))
+        using (var titles = new Bitmap(r.Width, height))
         using (var titleDC = Graphics.FromImage(titles))
         using (var strip = new Bitmap(r.Width, Math.Max(6, r.Height / 60)))
         using (var g = Graphics.FromImage(strip)) {
             for (int tick = 0; tick < 1500 && GetForegroundWindow() == w; tick++) {
                 g.CopyFromScreen(p.X, p.Y + top - 2, 0, 0, strip.Size);
                 int visible = 0;
-                for (int card = -1; card <= 1; card++) {
-                    for (int y = 0; y < strip.Height; y += 2) {
+                for (int card = 0; card < count; card++) {
+                    for (int y = 0; y < strip.Height; y++) {
                         int bright = 0;
                         for (int k = -4; k <= 4; k++) {
-                            var c = strip.GetPixel(center + pitch*card + pitch*k/16, y);
+                            var c = strip.GetPixel(center + pitch*(2*card-count+1)/2 + pitch*k/16, y);
                             if (c.R+c.G+c.B > 490 && Math.Max(c.R, Math.Max(c.G,c.B)) > 208) bright++;
                         }
                         if (bright >= 6) { visible++; break; }
@@ -82,10 +94,10 @@ class GameWindow {
                     return;
                 }
                 if (visible >= 2 && tick % 2 == 0) {
-                    titleDC.CopyFromScreen(p.X, p.Y + top + pitch*63/100, 0, 0, titles.Size);
-                    var hashes = TitleHashes(titles, center, pitch);
+                    titleDC.CopyFromScreen(p.X, p.Y + titleY, 0, 0, titles.Size);
+                    var hashes = TitleHashes(titles, left, width);
                     int mask = 0;
-                    for (int i = 0; i < 3; i++)
+                    for (int i = 0; i < count; i++)
                         if (previous != null && hashes[i] != previous[i]) mask |= 1 << i;
                     if (mask != 0) Console.WriteLine("changed " + mask);
                     previous = hashes;
@@ -118,7 +130,6 @@ class GameWindow {
         }
         if (args.Length == 1 && args[0] == "focuswatch") {
             for (;;) {
-                var emitted = false;
                 foreach (var game in Process.GetProcessesByName("League of Legends")) {
                     var w = game.MainWindowHandle;
                     var p = new Point();
@@ -126,7 +137,6 @@ class GameWindow {
                     if (w == IntPtr.Zero || !GetClientRect(w, out r) || !ClientToScreen(w, ref p)) continue;
                     Console.WriteLine("{0} {1} {2} {3} {4}", p.X, p.Y, r.Width, r.Height,
                         !IsIconic(w) && w == GetForegroundWindow() ? 1 : 0);
-                    emitted = true;
                     break;
                 }
                 System.Threading.Thread.Sleep(200);
@@ -137,7 +147,7 @@ class GameWindow {
             var p = new Point();
             Rect r;
             if (w == IntPtr.Zero || !GetClientRect(w, out r) || !ClientToScreen(w, ref p)) continue;
-            if (args.Length == 4 && args[0] == "watch") {
+            if (args.Length >= 9 && args.Length <= 11 && args[0] == "watch") {
                 try { Watch(w, args); } catch { /* Regular OCR remains active. */ }
                 return;
             }

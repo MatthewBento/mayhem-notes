@@ -101,6 +101,7 @@ function interpretLiveData(payload) {
     items,
     inventoryKnown: Array.isArray(self?.items),
     abilities: abilityRanks(active.abilities),
+    abilityNames: Object.fromEntries(["Q", "W", "E"].map(key => [key, active.abilities?.[key]?.displayName || ""])),
     summonerName: active.summonerName || active.riotIdGameName || "",
     kills: score(scores.kills),
     deaths: score(scores.deaths),
