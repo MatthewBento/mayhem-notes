@@ -4,7 +4,7 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers;
+let PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers;
 
 async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
@@ -33,9 +33,9 @@ async function bundleJsx(input, extraExport) {
 before(async () => {
   const app = await bundleJsx(
     "src/renderer/desktop-app/App.jsx",
-    "PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers",
+    "PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers",
   );
-  ({ PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers } = app);
+  ({ PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers } = app);
 });
 
 function render(view, props) {
@@ -221,8 +221,7 @@ test("history separates performance, picks and review while keeping zero damage"
     augments: [{ name: "Example" }], items: [{ name: "Boots" }],
     review: [{ grade: "B", name: "Example", alternative: "Other", reason: "Timing" }],
   };
-  const coach = { rates: [{ label: "Jinx", wins: 2, games: 3 }] };
-  const html = render(HistoryView, { matches: [match], coach });
+  const html = render(HistoryView, { matches: [match] });
   assert.doesNotMatch(html, /Personal results|personal-rates|67%/);
   assert.match(html, /<details.*<summary.*<\/summary>.*Augment review/);
   assert.match(html, /Loss.*KDA <strong>2\/3\/4.*Damage <strong>0/);
@@ -242,7 +241,61 @@ test("history expands a timed match into team scoreboards with partial scores", 
       { championName: "Jinx", side: "enemy", kills: 4, deaths: 0, assists: 2 },
     ],
   }] });
-  assert.match(html, /<summary.*<time.*15:05.*<\/summary>.*Your team.*Lux.*You.*0\/1\/9.*Braum.*—.*Enemies.*Jinx.*4\/0\/2/);
+  assert.match(html, /<summary[\s\S]*15:05[\s\S]*Your team[\s\S]*Lux[\s\S]*You[\s\S]*0\/1\/9[\s\S]*Braum[\s\S]*—[\s\S]*Enemies[\s\S]*Jinx[\s\S]*4\/0\/2/);
+});
+
+test("history rows with a game id stay expandable even without a saved scoreboard", () => {
+  const html = render(HistoryView, { matches: [{
+    id: "match", gameId: "44001", championName: "Lux", win: true, duration: 905.8, endedAt: 1700000000000,
+    kills: 2, deaths: 1, assists: 7,
+  }] });
+  assert.match(html, /<details class="history-card win">[\s\S]*<time[\s\S]*15:05[\s\S]*<div class="history-details">/);
+});
+
+test("history scoreboard rendering includes riot ids damage bars and item icons", () => {
+  const detail = {
+    ally: {
+      win: true,
+      players: [{
+        championId: "Lux",
+        championName: "Lux",
+        riotId: "Player#NA1",
+        you: true,
+        kills: 0,
+        deaths: 1,
+        assists: 9,
+        damage: 18000,
+        damagePct: 100,
+        items: [{ id: 3089 }],
+        augments: [{ name: "Mystic Punch" }],
+      }],
+    },
+    enemy: {
+      win: false,
+      players: [{
+        championId: "Jinx",
+        championName: "Jinx",
+        riotId: "Foe#NA1",
+        kills: 4,
+        deaths: 0,
+        assists: 2,
+        damage: 9000,
+        damagePct: 50,
+        items: [{ id: 3031 }],
+        augments: [],
+      }],
+    },
+    maxDamage: 18000,
+  };
+  const html = render(HistoryScoreboard, { detail });
+  assert.match(html, /Player#NA1/);
+  assert.match(html, /Mystic Punch/);
+  assert.match(html, /0\/1\/9/);
+  assert.match(html, /18,000/);
+  assert.match(html, /Victory/);
+  assert.match(html, /Foe#NA1/);
+  assert.match(html, /4\/0\/2/);
+  assert.match(html, /history-damage-bar/);
 });
 
 test("component order preserves purchase sequence and omits an empty disclosure", () => {

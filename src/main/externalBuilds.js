@@ -328,6 +328,10 @@ function championFromNumeric(numericId) {
   return (memory.champsByNumeric && memory.champsByNumeric[Number(numericId)]) || null;
 }
 
+function cachedChampionLookup() {
+  return memory.champsByNumeric || {};
+}
+
 function championFromId(championId) {
   return (memory.champsById && memory.champsById[championId]) || null;
 }
@@ -336,6 +340,7 @@ module.exports = {
   loadExternalBuild,
   loadLookups,
   championFromNumeric,
+  cachedChampionLookup,
   championFromId,
   BROWSER_UA,
 };

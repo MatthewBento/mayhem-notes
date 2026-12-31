@@ -276,4 +276,5 @@ module.exports = {
   readMatchHistoryGame,
   readSummonerByRiotId,
   readSummonerByPuuid,
+  summonerPuuid,
 };

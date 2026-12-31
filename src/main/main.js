@@ -70,9 +70,10 @@ const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
 const { enemyCounterTips } = require("../shared/enemyCounters");
-const { findClientAuth, lcuRequest } = require("./lcu");
+const { findClientAuth, lcuRequest, readMatchHistoryGame, summonerPuuid } = require("./lcu");
+const { createHistoryGameService } = require("./historyGameService");
 const { applyRunes, applySpells, addItemSet, removeBlitzSets, removeMayhemItemSets } = require("./lcuWriter");
-const { championFromId, loadLookups } = require("./externalBuilds");
+const { championFromId, cachedChampionLookup, loadLookups } = require("./externalBuilds");
 const { attachPlans } = require("./funPlan");
 const { allowsMayhemLiveData } = require("../shared/liveGuide");
 const { skillHighlightState } = require("../shared/skillLevel");
@@ -167,6 +168,7 @@ const session = {
 let settings = normalizeSettings(DEFAULT_SETTINGS);
 let updater = null;
 let matchRecorder = null;
+let historyGameService = null;
 let updateState = null;
 let missingLive=0;
 let wasInGame = false;
@@ -198,7 +200,7 @@ function advice(notes){
   const quests=companion.questProgress(takenCards(),live,stats.catalog.byId,()=>destinyGuide?.(live,currentChampionId()));
   return {shop,quests,team:companion.team(roster,benchOptions||[],history),
     counters:live.inGame?companion.counters(roster,live,build):[],
-    rates:companion.summary(history),metrics:diagnostics(),
+    metrics:diagnostics(),
     reroll:notes.some(n=>n.reroll), gold:live.gold};
 }
 
@@ -1476,8 +1478,10 @@ function applySimDesktop() {
     if (matchRecorder) {
       matchRecorder.seed([
         {
-          id: "sim-1",
+          id: "game-991001",
+          gameId: "991001",
           endedAt: Date.now() - 3600000,
+          duration: 1320,
           championId: "Singed",
           championName: "Singed",
           gameMode: "ARAM Mayhem",
@@ -1485,13 +1489,22 @@ function applySimDesktop() {
           kills: 8,
           deaths: 3,
           assists: 14,
+          damage: 42850,
+          teamId: 100,
           items: [{ id: 3153, name: "Blade of The Ruined King" }, { id: 3071, name: "Black Cleaver" }],
           augments: [{ augmentId: "ethereal_weapon", name: "Ethereal Weapon" }, { augmentId: "tap_dancer", name: "Tap Dancer" }],
           funBuildName: "On-Hit Poison",
+          scoreboard: [
+            { championName: "Singed", side: "ally", you: true, kills: 8, deaths: 3, assists: 14 },
+            { championName: "Alistar", side: "ally", kills: 1, deaths: 6, assists: 22 },
+            { championName: "Jinx", side: "enemy", kills: 9, deaths: 7, assists: 3 },
+          ],
         },
         {
-          id: "sim-2",
+          id: "game-991002",
+          gameId: "991002",
           endedAt: Date.now() - 7200000,
+          duration: 1740,
           championId: "Jinx",
           championName: "Jinx",
           gameMode: "ARAM",
@@ -1929,6 +1942,12 @@ function registerIpc() {
     return true;
   });
   ipcMain.handle("local-report",localReport);
+  ipcMain.handle("history-game-detail", async (_event, payload) => {
+    if (!historyGameService) {
+      return { ok: false, source: "fallback", detail: null, error: "Match details are unavailable." };
+    }
+    return historyGameService.fetchGameDetail(payload || {});
+  });
   ipcMain.handle("save-settings", (_event, patch) => {
     const next = { ...settings, ...(patch || {}), nudge: patch?.nudge || settings.nudge };
     if (patch && patch.hudNudge) next.hudNudge = { ...settings.hudNudge, ...patch.hudNudge };
@@ -2126,6 +2145,23 @@ async function boot() {
   if (simLevelup) loadLevelupFixture();
   loadFunIndex();
   matchRecorder = createMatchRecorder({ userDataDir: app.getPath("userData") });
+  historyGameService = createHistoryGameService({
+    userDataDir: app.getPath("userData"),
+    readChampByNumeric: cachedChampionLookup,
+    simDesktop,
+    readAuth: findClientAuth,
+    readGame: (auth, gameId) => readMatchHistoryGame(auth, gameId),
+    readLocalPuuid: async () => {
+      const auth = await findClientAuth();
+      if (!auth) return "";
+      try {
+        const payload = await lcuRequest(auth, "GET", "/lol-summoner/v1/current-summoner");
+        return summonerPuuid(payload);
+      } catch (_error) {
+        return "";
+      }
+    },
+  });
   updater = createUpdater({
     busy:()=>Boolean(live.inGame||champSelect),
     currentVersion: app.getVersion(),
