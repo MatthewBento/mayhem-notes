@@ -34,6 +34,23 @@ test("desktop switches guide and team layouts with the width left by the rail", 
   }
 });
 
+test("two team tables have room for all four columns even at the layout breakpoint", () => {
+  const css = readRenderer("desktop-app/styles.css");
+  const split = Number(css.match(/max-width: (\d+)px\) \{\s*\.lobby-teams \{/)[1]);
+  const gutter = Number(css.match(/--gutter: clamp\([^)]*, (\d+)px\)/)[1]);
+  const gap = Number(css.match(/\.lobby-teams \{[^}]*gap: (\d+)px/)[1]);
+  const compact = Number(css.match(/@container team-panel \(max-width: (\d+)px/)[1]);
+  const grid = css.split(".scout-panel-grid {")[1].split("}")[0];
+  const widths = [...grid.match(/grid-template-columns: ([^;]+)/)[1].matchAll(/(\d+)px/g)];
+  assert.equal(widths.length, 4);
+  const columns = widths.reduce((sum, [, width]) => sum + Number(width), 0);
+  const padding = Number(grid.match(/padding: \d+px (\d+)px/)[1]);
+  const spacing = Number(grid.match(/gap: \d+px (\d+)px/)[1]);
+  assert.ok(columns + 2 * padding + 3 * spacing <= compact);
+  assert.ok((split - 2 * gutter - gap) / 2 - 2 >= compact);
+  assert.match(css, /\.scout-badge-line \{[^}]*grid-column: 1 \/ -1;[^}]*flex-wrap: wrap/);
+});
+
 test("picker labels each card and keeps mark and nudge actions available", () => {
   const html = readRenderer("picker.html");
   for (const [i, label] of ["Left", "Middle", "Right"].entries()) {

@@ -252,7 +252,7 @@ export default function App() {
   return (
     <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <aside className="sidebar" aria-label="Main navigation">
-        <div className="brand">
+        <div className="brand" role="img" aria-label="Mayhem Notes">
           <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
             <path fill="currentColor" d="M3 27 7 5l9 11 9-11 4 22-6-4-1-8-6 7-6-7-1 8Z" />
           </svg>
@@ -492,6 +492,18 @@ export default function App() {
           />
         )}
       </main>
+    </div>
+  );
+}
+
+function PageHeading({ icon: Icon, title, children }) {
+  return (
+    <div className="page-heading">
+      <Icon size={22} aria-hidden="true" />
+      <div>
+        <h1>{title}</h1>
+        {children && <p className="champ-meta">{children}</p>}
+      </div>
     </div>
   );
 }
@@ -1106,10 +1118,9 @@ function HistoryView({ matches = [], openTab }) {
   return (
     <div className="history-page">
       <header className="history-head">
-        <div>
-          <h1>Match history</h1>
-          <p className="champ-meta">{matches?.length || 0} {matches?.length === 1 ? "game" : "games"} saved on this PC</p>
-        </div>
+        <PageHeading icon={History} title="Match history">
+          {matches?.length || 0} {matches?.length === 1 ? "game" : "games"} saved on this PC
+        </PageHeading>
         {wins + losses > 0 && <div className="history-record">
           <strong>{Math.round(wins * 100 / (wins + losses))}% wins</strong>
           <span>{wins} W · {losses} L</span>
@@ -1295,12 +1306,6 @@ function canScoutPlayers(roster) {
   return Boolean(roster.inGame || roster.champSelect);
 }
 
-function playerAccent(player, blockSide, yourSide) {
-  if (player && player.you) return "accent-you";
-  if (blockSide === yourSide) return "accent-ally";
-  return "accent-enemy";
-}
-
 function ChampionOffer({ offer }) {
   const [lockingId, setLockingId] = useState(0);
   const [message, setMessage] = useState("");
@@ -1444,21 +1449,17 @@ function PlayersView({ roster }) {
             <header className="lobby-team-head">
               <h2 className="lobby-team-title">
                 <span className="lobby-team-label">{block.title}</span>
-                <span className="lobby-team-count">{block.players.length}</span>
+                <span className="lobby-team-count">{block.players.length} {block.players.length === 1 ? "player" : "players"}</span>
               </h2>
               <TeamParty block={block} duos={duos} />
             </header>
             <div className="scout-panel-grid scout-grid-head" aria-hidden="true">
               <span className="scout-h-player">Player</span>
               <span className="scout-h-rank">Rank</span>
-              <span className="scout-h-form">Form</span>
+              <span className="scout-h-form">Recent form</span>
               <span className="scout-h-links">Links</span>
             </div>
-            <FlatPlayerList
-              players={block.players}
-              blockSide={block.side}
-              yourSide={yourSide}
-            />
+            <FlatPlayerList players={block.players} />
           </section>
         ))}
       </div>
@@ -1567,7 +1568,7 @@ function flatPlayerRowKey(player) {
   return `${player.puuid || player.riotId || player.championName}-${player.championName}`;
 }
 
-function FlatPlayerList({ players, blockSide, yourSide }) {
+function FlatPlayerList({ players }) {
   const [openLinksKey, setOpenLinksKey] = useState(null);
   return (
     <ul className="scout-list">
@@ -1581,7 +1582,6 @@ function FlatPlayerList({ players, blockSide, yourSide }) {
               linksOpenUp={index >= players.length - 2}
               openLinksKey={openLinksKey}
               setOpenLinksKey={setOpenLinksKey}
-              accent={playerAccent(player, blockSide, yourSide)}
             />
           </li>
         );
@@ -1595,7 +1595,7 @@ function rankLine(label, text, tier) {
   return (
     <div className="scout-rank-line">
       <span className="scout-rank-q">{label}</span>
-      <span className={`scout-rank-value ${rankTierClass(text, tier)}`}>{display}</span>
+      <span className={`scout-rank-value ${rankTierClass(text, tier)}`} title={display}>{display}</span>
     </div>
   );
 }
@@ -1615,16 +1615,6 @@ function champRecordLine(scout, championName) {
   const recordBadge = scout.tags?.some((tag) => ["weak-champ", "specialist"].includes(tag.id));
   if (recordBadge || !scout.champion || scout.champion.games <= 0) return null;
   return `${scout.champion.wins}W–${scout.champion.losses}L on ${championName || "champ"}`;
-}
-
-const SCOUT_PLACEHOLDER = "—";
-
-function ScoutPlaceholder({ title }) {
-  return (
-    <span className="scout-placeholder" title={title || undefined} aria-hidden="true">
-      {SCOUT_PLACEHOLDER}
-    </span>
-  );
 }
 
 function formRecentDisplay(scout, form) {
@@ -1728,7 +1718,7 @@ function PlayerBadgeSlot({ scout, badges }) {
   }
   for (const line of shared) {
     chips.push(
-      <span key={line} className="scout-inline-tag scout-shared-chip" title={line}>
+      <span key={line} className="scout-inline-tag" title={line}>
         {line}
       </span>,
     );
@@ -1746,18 +1736,19 @@ function PlayerBadgeSlot({ scout, badges }) {
   }
   return (
     <div className="scout-badge-line">
-      {chips.length ? chips : <ScoutPlaceholder />}
+      {chips}
     </div>
   );
 }
 
-function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp }) {
+function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp }) {
   const scout = player.scout || {};
+  const riotId = player.riotId?.trim();
   const identity = player.hidden
     ? "Hidden · Streamer Mode"
     : player.anonymous
       ? "Anonymous"
-      : player.riotId || "Unknown";
+      : !riotId || riotId === "#" ? "Unknown" : riotId;
   const badges = playerSignalTags(scout);
   const streak = playerStreakTag(scout);
   const form = scout.form;
@@ -1768,7 +1759,7 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
     form && form.kdaGames > 0 && Number.isFinite(form.kda) ? form.kda.toFixed(1) : null;
   return (
     <article
-      className={`scout-panel-grid scout-row ${accent}${player.you ? " is-you" : ""}`}
+      className={`scout-panel-grid scout-row${player.you ? " is-you" : ""}`}
     >
       <div className="scout-cell scout-cell-player">
         <Icon
@@ -1783,18 +1774,15 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
           </div>
           <div className="scout-riot" title={identity}>{identity}</div>
           <div className="scout-record-line">
-            {champRecord ? (
+            {champRecord && (
               <span className="scout-meta-item">{champRecord}</span>
-            ) : (
-              <ScoutPlaceholder title="No recent games on this champion" />
             )}
           </div>
-          <PlayerBadgeSlot scout={scout} badges={badges} />
         </div>
       </div>
       <div className="scout-cell scout-cell-rank">
-        {rankLine("S", player.solo, player.soloTier)}
-        {rankLine("F", player.flex, player.flexTier)}
+        {rankLine("Solo", player.solo, player.soloTier)}
+        {rankLine("Flex", player.flex, player.flexTier)}
       </div>
       <div className="scout-cell scout-cell-form">
         <span
@@ -1804,24 +1792,20 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
           {recent.text}
         </span>
         <div className="scout-form-streak">
-          {streak ? (
+          {streak && (
             <span className={`form-streak ${streak.id}`} title={streak.proof}>
               {streak.label}
             </span>
-          ) : (
-            <ScoutPlaceholder title="No active win/loss streak" />
           )}
         </div>
         <div className="scout-form-kda">
-          {kdaValue ? (
+          {kdaValue && (
             <span
               className={`scout-kda-pill mono ${kdaStrengthClass(form.kda)}`}
               title={`${kdaScope} · ${kdaValue} KDA over ${form.kdaGames} games`}
             >
               {kdaScope} {kdaValue} KDA
             </span>
-          ) : (
-            <ScoutPlaceholder title="KDA sample unavailable" />
           )}
         </div>
       </div>
@@ -1832,6 +1816,7 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
         setOpenLinksKey={setOpenLinksKey}
         openUp={linksOpenUp}
       />
+      <PlayerBadgeSlot scout={scout} badges={badges} />
     </article>
   );
 }
@@ -1863,7 +1848,14 @@ function BuildsView({
   useEffect(() => {
     if (detailRef.current) detailRef.current.scrollTop = 0;
   }, [nextSelected, mode]);
-  if (!funBuilds) return <div className="waiting" role="status">Loading champions, augments and builds…</div>;
+  if (!funBuilds) {
+    return (
+      <div className="fun-builds-page">
+        <PageHeading icon={Compass} title="Fun Builds" />
+        <div className="waiting" role="status">Loading champions, augments and builds…</div>
+      </div>
+    );
+  }
   const rows = search.rows;
   const champ = [...(funBuilds.champions || []), ...(funBuilds.trapOnlyChampions || [])].find(
     (row) => row.name === (mode === "champion" ? nextSelected : selectedChampion),
@@ -1879,10 +1871,9 @@ function BuildsView({
   return (
     <div className="fun-builds-page">
       <header className="fun-builds-head">
-        <div>
-          <h1>Fun Builds</h1>
-          <p className="champ-meta">Community builds · Patch {patch}</p>
-        </div>
+        <PageHeading icon={Compass} title="Fun Builds">
+          Community builds · Patch {patch}
+        </PageHeading>
         <div className="fun-builds-toolbar">
           <div className="fun-builds-search">
             <Search size={15} />
@@ -2174,7 +2165,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
     <div className="recaps-page" onScroll={measure}>
       <header className="recaps-toolbar panel">
         <div className="recaps-toolbar-top">
-          <h1 className="recaps-title">Year in LoL</h1>
+          <PageHeading icon={Sparkles} title="Year in LoL" />
           <div className="recaps-actions">
             <button
               type="button"
@@ -2378,7 +2369,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
   const account = recapSettings(riotInput, region);
   return (
     <div className="page">
-      <h1>Settings</h1>
+      <PageHeading icon={Settings} title="Settings" />
       <nav className="settings-index" aria-label="Settings sections">
         {["Appearance", "Account", "Updates", "Imports", "Champ select", "Overlay", "Cleanup"].map(label => (
           <button key={label} type="button" onClick={() => {
