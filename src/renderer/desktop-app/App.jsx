@@ -410,7 +410,7 @@ export default function App() {
         )}
 
         {tab === "history" && (
-          <HistoryView matches={ui.matchHistory || []} coach={overlay?.coach} />
+          <HistoryView matches={ui.matchHistory || []} />
         )}
 
         {tab === "builds" && (
@@ -739,83 +739,107 @@ function SynergyPanel({ synergy, takenAugments }) {
   );
 }
 
-function HistoryView({ matches, coach }) {
-  const rows = matches || [];
-  const rates = coach?.rates || [];
+const matchDate = new Intl.DateTimeFormat(undefined, {
+  month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+});
+
+function HistoryTeam({ players, side }) {
+  const rows = players.filter(player => player.side === side);
+  if (!rows.length) return null;
+  return (
+    <section className={`history-team ${side}`}>
+      <h3>{side === "ally" ? "Your team" : "Enemies"} <span>KDA</span></h3>
+      {rows.map((player, i) => (
+        <div key={i} className={player.you ? "is-you" : ""}>
+          <span>{player.championName}{player.you && <b> · You</b>}</span>
+          <strong>{kdaLabel(player)}</strong>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function HistoryMatch({ match }) {
+  const result = match.win === true ? "win" : match.win === false ? "loss" : "";
+  const date = new Date(match.endedAt);
+  const seconds = Math.floor(match.duration);
+  const expandable = Boolean(match.scoreboard?.length || match.augments?.length || match.review?.length);
+  const Card = expandable ? "details" : "article";
+  const Row = expandable ? "summary" : "div";
+  return (
+    <Card className={`history-card ${result}`}>
+      <Row className="history-row">
+        <Icon src={portraitUrl(match.championId || match.championName)} name={match.championName} className="portrait" />
+        <span className="history-copy">
+          <span className="history-title">
+            {match.championName}
+            <span className={`history-result ${result}`}>{resultLabel(match)}</span>
+            <span className="history-mode">{match.gameMode}</span>
+          </span>
+          <span className="history-meta">
+            {match.endedAt && Number.isFinite(date.getTime()) ? <time dateTime={date.toISOString()}>{matchDate.format(date)}</time> : null}
+            {seconds > 0 && Number.isFinite(seconds) && <span>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>}
+            {match.funBuildName && <span>{match.funBuildName}</span>}
+          </span>
+        </span>
+        <span className="history-stats">
+          <span>KDA <strong>{kdaLabel(match)}</strong></span>
+          {match.damage != null && <span>Damage <strong>{match.damage.toLocaleString()}</strong></span>}
+        </span>
+        {match.items?.length ? (
+          <span className="history-items" role="group" aria-label="Items">
+            {match.items.slice(0, 6).map((item, i) => (
+              <span key={i} title={item.name} role="img" aria-label={item.name || String(item.id)}>
+                <Icon src={itemUrl(item.id)} name={item.name} />
+              </span>
+            ))}
+          </span>
+        ) : null}
+        {expandable && <ChevronRight className="history-arrow" size={16} aria-hidden="true" />}
+      </Row>
+      {expandable && (
+        <div className="history-details">
+          {match.scoreboard?.length ? (
+            <div className="history-teams">
+              <HistoryTeam players={match.scoreboard} side="ally" />
+              <HistoryTeam players={match.scoreboard} side="enemy" />
+            </div>
+          ) : null}
+          {match.augments?.length ? (
+            <ul className="history-augments" aria-label="Augments">
+              {match.augments.map((row, i) => <li key={i}>{row.name || row.augmentId}</li>)}
+            </ul>
+          ) : null}
+          {match.review?.length ? (
+            <div className="history-reviews">
+              <h3>Augment review</h3>
+              {match.review.map((r, i) => (
+                <div key={i} className="advice-row">
+                  <strong className="note-grade">{r.grade}</strong>
+                  <div>
+                    <strong>{r.name}</strong>
+                    {r.alternative && <span className="history-alternative">Passed on {r.alternative}</span>}
+                    <p>{r.reason}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function HistoryView({ matches }) {
   return (
     <div className="history-page">
       <header className="history-head">
         <h1>Match history</h1>
         <p className="champ-meta">Saved on this PC after each game.</p>
       </header>
-      {rates.length ? (
-        <details className="companion-panel history-personal">
-          <summary>Personal results · last 40 games</summary>
-          <ul className="personal-rates">
-            {rates.map((row) => (
-              <li key={row.label}>
-                <span>{row.label}</span>
-                <strong>{Math.round((row.wins / row.games) * 100)}%</strong>
-                <span>{row.wins}W · {row.games - row.wins}L</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
       <div className="history-list">
-        {rows.length ? (
-          rows.map((match) => (
-            <article className="history-card" key={match.id}>
-              <Icon
-                src={portraitUrl(match.championId || match.championName)}
-                name={match.championName}
-                className="portrait"
-              />
-              <div className="history-copy">
-                <div className="history-title">
-                  <span>{match.championName}</span>
-                  <span className="history-mode">{match.gameMode}</span>
-                  <span className={`history-result${match.win === true ? " win" : match.win === false ? " loss" : ""}`}>
-                    {resultLabel(match)}
-                  </span>
-                </div>
-                <div className="history-meta">
-                  <span>KDA <strong>{kdaLabel(match)}</strong></span>
-                  {match.damage != null && <span>Damage <strong>{match.damage.toLocaleString()}</strong></span>}
-                  {match.funBuildName && <span>{match.funBuildName}</span>}
-                </div>
-                {match.augments?.length ? (
-                  <ul className="history-augments" aria-label="Augments">
-                    {match.augments.map((row, i) => <li key={i}>{row.name || row.augmentId}</li>)}
-                  </ul>
-                ) : null}
-                {match.review?.length ? (
-                  <div className="history-reviews">
-                    {match.review.map((r, i) => (
-                      <div key={i} className="advice-row">
-                        <strong className="note-grade">{r.grade}</strong>
-                        <div>
-                          <strong>{r.name}</strong>
-                          {r.alternative && <span className="history-alternative">Passed on {r.alternative}</span>}
-                          <p>{r.reason}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              {match.items?.length ? (
-                <ul className="history-items" aria-label="Items">
-                  {match.items.slice(0, 6).map((item, i) => (
-                    <li key={i} title={item.name} aria-label={item.name || String(item.id)}>
-                      <Icon src={itemUrl(item.id)} name={item.name} />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </article>
-          ))
-        ) : (
+        {matches?.length ? matches.map(match => <HistoryMatch key={match.id} match={match} />) : (
           <div className="waiting history-empty">Your first completed game will appear here.</div>
         )}
       </div>

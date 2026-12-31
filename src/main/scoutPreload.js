@@ -8,8 +8,11 @@ ipcRenderer.on("scout",(_,model)=>{
     return el;
   };
   document.querySelector("header span").textContent=model.selecting?"CHAMP SELECT":"LOADING";
-  document.querySelector(".ally").textContent=model.neutral?"BLUE TEAM":"YOUR TEAM";
-  document.querySelector(".enemy").textContent=model.neutral?"RED TEAM":"ENEMIES";
+  document.querySelector(".head .ally").textContent=model.neutral?"BLUE TEAM":"YOUR TEAM";
+  document.querySelector(".head .enemy").textContent=model.neutral?"RED TEAM":"ENEMIES";
+  const pending=[...model.allies,...model.enemies].filter(p=>p.pending).length;
+  document.querySelector("footer b").textContent=pending
+    ? `Checking recent games · ${pending} remaining` : "— Rank unavailable · Up to 10 games";
   const rankCell=value=>{
     const [tier,lp]=value.split(/ (?=\d+ LP$)/);
     const cell=node("b",tier,"tier");
@@ -18,13 +21,14 @@ ipcRenderer.on("scout",(_,model)=>{
   };
   for (const key of ["allies","enemies"]) {
     const list=document.getElementById(key);
+    if(list.previousElementSibling) list.previousElementSibling.hidden=!model[key].length;
     list.replaceChildren();
     for(const p of model[key]){
       const row=node("div","","row");
       const name=node("strong",p.champion);
-      const record=node("b",p.record);
+      const record=node("b",p.record,p.scope?"detail":"");
       if(p.scope)record.append(node("small"," "+p.scope));
-      const call=node("b",p.label,p.tone);
+      const call=node("b",p.label,p.pending?"pending":(p.tone||"")+(p.streak?" detail":""));
       if(p.streak)call.append(node("small"," "+p.streak));
       const lastCell=node("span","—","last-game-cell");
       if(p.lastGameChamp&&p.lastGameRelation){
@@ -37,6 +41,6 @@ ipcRenderer.on("scout",(_,model)=>{
       row.append(name,node("span",p.name),lastCell,rankCell(p.rank),rankCell(p.flex),record,node("span",p.kda),call);
       list.append(row);
     }
-    if(!model[key].length) list.append(node("div","Waiting for League to reveal players…","waiting"));
+    if(!model[key].length) list.append(node("div",key==="enemies"?"Enemies · Waiting for reveal":"Waiting for players…","waiting"));
   }
 });

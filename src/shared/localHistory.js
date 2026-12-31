@@ -52,6 +52,13 @@ function normalizeLocalMatch(raw) {
     kills: asNumber(raw.kills),
     deaths: asNumber(raw.deaths),
     assists: asNumber(raw.assists),
+    scoreboard: Array.isArray(raw.scoreboard) ? raw.scoreboard
+      .filter(p => typeof p?.championName === "string" && p.championName.trim() && ["ally", "enemy"].includes(p.side))
+      .slice(0, 16)
+      .map(p => ({
+        championName: p.championName.trim(), side: p.side, you: p.you === true && p.side === "ally",
+        kills: asNumber(p.kills), deaths: asNumber(p.deaths), assists: asNumber(p.assists),
+      })) : [],
     items,
     augments,
     funBuildId: raw.funBuildId || "",
@@ -125,6 +132,7 @@ function snapshotFromLive(input = {}) {
     kills: live.kills,
     deaths: live.deaths,
     assists: live.assists,
+    scoreboard: live.scoreboard,
     items: live.items || [],
     augments: taken,
     funBuildId: build.funBuildId || "",

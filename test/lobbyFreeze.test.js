@@ -68,6 +68,35 @@ test("missing live-game history is unavailable, not an endless Loading recent ga
   assert.notEqual(roster.blue[0].scout.reason, "Loading recent games");
 });
 
+test("queued players show pending and histories advance while ranks are blocked", async () => {
+  let release;
+  const ranks = new Promise(resolve => { release = resolve; });
+  const seen = [];
+  const match = createLiveMatch({
+    fetchLivePayload: async () => null,
+    findClientAuth: async () => ({}),
+    readRegion: async () => ({ region: "NA" }),
+    readGameflow: async () => ({ phase: "ChampSelect" }),
+    readChampSelect: async () => ({
+      localPlayerCellId: 0, queueId: 2400, theirTeam: [],
+      myTeam: Array.from({ length: 5 }, (_, cellId) => ({
+        cellId, championId: 45, puuid: "id" + cellId, gameName: "Player" + cellId, tagLine: "NA1",
+      })),
+    }),
+    readRankedStats: () => ranks,
+    readMatchHistory: async (_, id) => { seen.push(id); return historyPayload; },
+  });
+  try {
+    const first = await match.poll();
+    assert.equal(first.roster.blue[4].scout.status, "pending");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(seen.includes("id4"));
+    assert.notEqual(match.currentRoster().blue[4].scout.status, "pending");
+  } finally {
+    release({ queueMap: {} });
+  }
+});
+
 test("live poll returns champ-select players before a hung history request finishes", async () => {
   const champSelect = {
     localPlayerCellId: 0,

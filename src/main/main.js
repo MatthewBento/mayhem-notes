@@ -2154,6 +2154,7 @@ async function boot() {
     log,
     onLobbyUpdate: (next) => {
       if (!next) return;
+      if (!next.live?.inGame || next.live.gameTime === 0) updateScout(next);
       if (next.live) live = next.live;
       if (next.roster) roster = next.roster;
       if (Object.prototype.hasOwnProperty.call(next, "championBuild")) championBuild = next.championBuild || null;

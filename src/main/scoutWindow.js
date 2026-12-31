@@ -4,17 +4,17 @@ const path = require("path");
 const {panelModel} = require("../shared/scoutPanel");
 const {scoutBounds} = require("./gameWindow");
 
-let win, last, revision=0, ready, saved;
-const headerHeight=38;
+let win, last, revision=0, ready, saved, locating;
+const headerHeight=30;
 
 function panelBounds(model, previous, client) {
   const display = previous || client ? screen.getDisplayMatching(previous || client)
     : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const area=display.workArea;
-  const width=Math.min(860,area.width);
-  // Match scout.html: borders, title, two team headings, footer and roster rows.
-  const teamHeight=rows=>rows.length ? rows.length*32 : 34;
-  const height=Math.min(area.height,2+headerHeight+2*31+34+teamHeight(model.allies)+teamHeight(model.enemies));
+  const width=Math.min(750,area.width);
+  // scout.html hides the column headings for teams with no revealed players.
+  const teamHeight=rows=>rows.length ? 22+rows.length*26 : 24;
+  const height=Math.min(area.height,2+headerHeight+24+teamHeight(model.allies)+teamHeight(model.enemies));
   const right=area.x+area.width-width;
   const bottom=area.y+area.height-height;
   return {width,height,
@@ -56,7 +56,11 @@ async function update(snapshot, enabled) {
   const token = ++revision;
   if (!win || win.isDestroyed()) {
     // League is only a hint for the initial monitor, even if it loses focus.
-    const client=saved ? null : await scoutBounds().catch(()=>null);
+    // Progressive lobby updates can arrive while the native helper is still running.
+    if (!saved && !locating) {
+      locating=scoutBounds().catch(()=>null).finally(()=>{ locating=null; });
+    }
+    const client=saved ? null : await locating;
     if (revision !== token) return;
     last="";
     win=new BrowserWindow({...panelBounds(model,saved,client),show:false,frame:false,focusable:false,skipTaskbar:true,

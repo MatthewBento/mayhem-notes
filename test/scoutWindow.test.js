@@ -28,16 +28,28 @@ const team = side=>Array.from({length:5},()=>({
 }));
 const select = {phase:"ChampSelect",roster:{blue:team("blue"),champSelect:true,enemiesKnown:false}};
 
-test("scout uses seven aligned single-line cells with inline details for a partial roster",()=>{
+test("scout uses eight aligned cells with compact details for a partial roster",()=>{
   const ipcRenderer = new EventEmitter();
   const element = ()=>({
     children:[], append(...nodes){this.children.push(...nodes);}, replaceChildren(){this.children=[];},
   });
   const lists = {allies:element(), enemies:element()};
+  lists.enemies.previousElementSibling=element();
+  const progress=element();
   load("scoutPreload",{ipcRenderer},{document:{
-    createElement:element, querySelector:element, getElementById:id=>lists[id],
+    createElement:element, querySelector:selector=>selector==="footer b"?progress:element(), getElementById:id=>lists[id],
   }});
+  const blue=team("blue");
+  blue[0].scout={status:"pending"};
+  blue[1].scout={status:"pending"};
+  blue[1].hidden=true;
+  ipcRenderer.emit("scout",null,panelModel({...select,roster:{...select.roster,blue}}));
+  assert.match(progress.textContent,/1 remaining/);
+  assert.equal(lists.allies.children[0].children[7].textContent,"Checking…");
+  assert.equal(lists.allies.children[1].children[7].textContent,"Hidden");
+  assert.equal(lists.enemies.previousElementSibling.hidden,true);
   ipcRenderer.emit("scout",null,panelModel(select));
+  assert.doesNotMatch(progress.textContent,/remaining/);
   assert.equal(lists.allies.children.length,5);
   assert.equal(lists.enemies.children[0].className,"waiting");
   const content = node=>node.textContent+node.children.map(content).join("");
@@ -170,9 +182,9 @@ test("scout works without client focus and retains a desktop drag through refres
   const scout = load("scoutWindow",{BrowserWindow,screen},{
     setInterval:fn=>{tick=fn;}, clearInterval:()=>{tick=null;},
   });
-  await scout.update(select,true);
+  await Promise.all([scout.update(select,true),scout.update(select,true)]);
   assert.ok(panel.visible);
-  assert.equal(panel.bounds.height,330);
+  assert.equal(panel.bounds.height,232);
   cursor={x:panel.bounds.x+20,y:panel.bounds.y+15};
   tick();
   assert.equal(panel.ignore,false);
@@ -185,7 +197,7 @@ test("scout works without client focus and retains a desktop drag through refres
   assert.equal(panel.bounds.x,-1500);
   const loading={phase:"GameStart",roster:{blue:team("blue"),red:team("red")}};
   await scout.update(loading,true);
-  assert.deepEqual(panel.bounds,{x:-1500,y:230,width:860,height:456});
+  assert.deepEqual(panel.bounds,{x:-1500,y:230,width:750,height:360});
   scout.close();
   assert.equal(tick,null);
   await scout.update(loading,true);
