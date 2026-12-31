@@ -1667,6 +1667,17 @@ summary.history-row:focus-visible { outline: 2px solid var(--color-gold); outlin
   letter-spacing: .06em;
   border-bottom: 1px solid var(--color-line);
 }
+.history-board-columns span {
+  white-space: nowrap;
+}
+.history-board-col-icon,
+.history-board-col-player {
+  display: block;
+}
+.portrait-fallback-neutral {
+  background: #2a3140;
+  color: transparent;
+}
 .history-board-row {
   padding: 5px 2px;
   border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);

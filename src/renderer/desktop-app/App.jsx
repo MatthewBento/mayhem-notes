@@ -18,6 +18,7 @@ import liveGuideApi from "../../shared/liveGuide.js";
 import searchBuilds from "../../shared/buildSearch.js";
 import updatesApi from "../../shared/updates.js";
 import localHistoryApi from "../../shared/localHistory.js";
+import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import personalNotesApi from "../../shared/personalNotes.js";
 import {
@@ -64,9 +65,9 @@ function readSidebarCollapsed() {
   }
 }
 
-function portraitUrl(championId) {
-  if (!championId) return "";
-  return `https://ddragon.leagueoflegends.com/cdn/${DDRAGON}/img/champion/${encodeURIComponent(championId)}.png`;
+function portraitUrl(championId, championName = "") {
+  const portraitId = resolveChampionPortraitId({ championId, championName });
+  return championPortraitUrl(DDRAGON, portraitId);
 }
 
 function splashUrl(championId) {
@@ -84,11 +85,18 @@ function itemIcon(item) {
   return itemUrl(item && (item.gameItemId || item.id));
 }
 
-function Icon({ src, name, className }) {
+function Icon({ src, name, className, neutral }) {
   const [failed, setFailed] = useState(!src);
   useEffect(() => setFailed(!src), [src]);
   if (failed) {
-    return <div className={`portrait-fallback ${className || ""}`}>{(name || "?").slice(0, 1)}</div>;
+    return (
+      <div
+        className={`portrait-fallback${neutral ? " portrait-fallback-neutral" : ""} ${className || ""}`}
+        aria-hidden={neutral ? "true" : undefined}
+      >
+        {neutral ? null : (name || "?").slice(0, 1)}
+      </div>
+    );
   }
   return <img className={className} alt="" src={src} onError={() => setFailed(true)} />;
 }
@@ -764,8 +772,17 @@ function HistoryBoardPlayerRow({ player }) {
   return (
     <div className={`history-board-row${player.you ? " is-you" : ""}`}>
       <Icon
-        src={portraitUrl(player.championId || player.championName)}
+        src={championPortraitUrl(
+          DDRAGON,
+          player.championPortraitId ||
+            resolveChampionPortraitId({
+              championId: player.championId,
+              championName: player.championName,
+              championNumericId: player.championNumericId,
+            }),
+        )}
         name={player.championName}
+        neutral
         className="portrait history-board-portrait"
       />
       <div className="history-board-main">
@@ -812,7 +829,8 @@ function HistoryBoardTeam({ side, team }) {
         ) : null}
       </header>
       <div className="history-board-columns" aria-hidden="true">
-        <span>Champion</span>
+        <span className="history-board-col-icon" />
+        <span className="history-board-col-player" />
         <span>KDA</span>
         <span>Damage</span>
         <span>Items</span>

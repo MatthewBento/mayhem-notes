@@ -38,6 +38,14 @@ test("shapeMatchHistoryGame builds ally and enemy scoreboards with damage bars",
   assert.deepEqual(you.augments.map((augment) => augment.name), ["Ethereal Weapon"]);
   const foe = detail.enemy.players.find((player) => player.championName === "Ahri");
   assert.equal(foe.damagePct, Math.round((26400 / 42850) * 100));
+  assert.equal(
+    detail.ally.players.find((player) => player.championName === "Jarvan IV")?.championPortraitId,
+    "JarvanIV",
+  );
+  assert.equal(
+    detail.enemy.players.find((player) => player.championName === "Lee Sin")?.championPortraitId,
+    "LeeSin",
+  );
 });
 
 test("shapeFallbackFromMatch uses saved scoreboard when League data is missing", () => {

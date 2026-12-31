@@ -2,6 +2,7 @@
 
 const { normalizeHistoryGamePayload } = require("./lastGameLobby");
 const { championFromLookup, participantForPlayer } = require("./matchHistory");
+const { resolveChampionPortraitId } = require("./championPortrait");
 
 function asNumber(value) {
   if (value == null || value === "") return null;
@@ -104,10 +105,17 @@ function normalizePlayerRow(row, options = {}) {
     })).filter((augment) => augment.augmentId || augment.name);
   }
   const items = itemIdsFromStats(stats).map((id) => ({ id, name: "" }));
+  const championPortraitId = resolveChampionPortraitId({
+    championId: champ.championId,
+    championName: champ.championName,
+    championNumericId: champ.championNumericId,
+  });
   return {
     participantId: row.participantId,
     teamId: row.participant.teamId,
     championId: champ.championId || champ.championName,
+    championNumericId: champ.championNumericId || 0,
+    championPortraitId,
     championName: champ.championName || String(row.participant.championName || "").trim(),
     riotId: row.riotId,
     kills: asNumber(stats.kills),
@@ -198,6 +206,10 @@ function shapeFallbackFromMatch(match) {
   const board = Array.isArray(match.scoreboard) ? match.scoreboard : [];
   const players = board.map((row) => ({
     championId: row.championId || row.championName || "",
+    championPortraitId: resolveChampionPortraitId({
+      championId: row.championId,
+      championName: row.championName,
+    }),
     championName: row.championName || "",
     riotId: row.riotId || "",
     kills: asNumber(row.kills),
@@ -213,6 +225,10 @@ function shapeFallbackFromMatch(match) {
   if (!players.length && match.championName) {
     players.push({
       championId: match.championId || match.championName,
+      championPortraitId: resolveChampionPortraitId({
+        championId: match.championId,
+        championName: match.championName,
+      }),
       championName: match.championName,
       riotId: "",
       kills: asNumber(match.kills),
