@@ -661,6 +661,165 @@ button.bench-card:disabled {
 .bench-tier.tier-missing { color: #6d7684; }
 .list-row.active { background: rgba(229, 184, 88, 0.08); border-radius: 10px; }
 
+.mayhem-offer {
+  margin: 12px 24px 0;
+  padding: 14px 16px 16px;
+  max-width: 1480px;
+  background: linear-gradient(180deg, #141820 0%, #12151c 100%);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+}
+.mayhem-offer-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.mayhem-offer-status {
+  margin: 0;
+  max-width: 52rem;
+  line-height: 1.45;
+  color: #8b96a8;
+}
+.mayhem-offer-status.has-message {
+  color: #c8d0dc;
+}
+.mayhem-offer-status.is-error {
+  color: #f0a8b0;
+}
+.mayhem-offer-grid {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.mayhem-offer-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mayhem-offer-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .mayhem-offer-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .mayhem-offer-grid--2,
+  .mayhem-offer-grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.mayhem-offer-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  padding: 16px 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #171b24;
+  color: #eef2f6;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.mayhem-offer-card:hover:not(:disabled) {
+  border-color: rgba(229, 184, 88, 0.45);
+  background: rgba(229, 184, 88, 0.06);
+  box-shadow: 0 0 0 1px rgba(229, 184, 88, 0.12);
+}
+.mayhem-offer-card:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.mayhem-offer-card:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+.mayhem-offer-card.is-best:not(:disabled) {
+  box-shadow: inset 0 0 0 1px rgba(229, 184, 88, 0.3);
+}
+.mayhem-offer-card.is-locking {
+  border-color: rgba(229, 184, 88, 0.55);
+}
+.mayhem-offer-portrait {
+  display: flex;
+  flex-shrink: 0;
+}
+.mayhem-offer-portrait-img,
+.mayhem-offer-portrait .portrait-fallback {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+}
+.mayhem-offer-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.mayhem-offer-name {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mayhem-offer-wr {
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mayhem-offer-wr.wr-strong { color: #5ee9b5; }
+.mayhem-offer-wr.wr-weak { color: #f0a8b0; }
+.mayhem-offer-wr.wr-neutral { color: #d5dbe3; }
+.mayhem-offer-tier {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mayhem-offer-tier.tier-s { color: #e5b858; }
+.mayhem-offer-tier.tier-a { color: #34d399; }
+.mayhem-offer-tier.tier-b { color: #38bdf8; }
+.mayhem-offer-tier.tier-c { color: #94a3b8; }
+.mayhem-offer-tier.tier-d { color: #f0a8b0; }
+.mayhem-offer-tier.tier-missing { color: #6d7684; }
+.mayhem-offer-locking {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-gold);
+  letter-spacing: 0.02em;
+}
+
+.guide-empty-muted {
+  margin: 10px 24px 0;
+  padding: 0;
+  border: 0;
+  color: #6d7684;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
 .fun-builds-page {
   flex: 1;
   min-height: 0;

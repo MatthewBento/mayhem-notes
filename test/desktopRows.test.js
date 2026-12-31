@@ -4,7 +4,7 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers;
+let PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers;
 
 async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
@@ -33,9 +33,18 @@ async function bundleJsx(input, extraExport) {
 before(async () => {
   const app = await bundleJsx(
     "src/renderer/desktop-app/App.jsx",
-    "PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers",
+    "PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers",
   );
-  ({ PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers } = app);
+  ({
+    PlayersView,
+    HistoryView,
+    HistoryScoreboard,
+    HistoryMatch,
+    BuildCard,
+    BenchStrip,
+    ChampionOffer,
+    canScoutPlayers,
+  } = app);
 });
 
 function render(view, props) {
@@ -240,6 +249,35 @@ test("bench strip shows public win rates and personal records in ARAM champ sele
   assert.match(html, /You 1W-1L/);
   assert.match(html, /No recent games/);
   assert.doesNotMatch(html, /You 0W-0L/);
+});
+
+test("Mayhem champion choice cards use equal-width grid and separate stat lines", () => {
+  const { validateChampionOfferMarkup } = require("../src/shared/championOfferView");
+  const base = (champions) => ({
+    key: "k",
+    champions: champions.map((row) => ({ ...row, numericId: row.numericId })),
+  });
+  for (const champions of [
+    [
+      { numericId: 86, championId: "Garen", name: "Garen", winRateLabel: "45.70%", tierLabel: "C" },
+      { numericId: 99, championId: "Lux", name: "Lux", winRateLabel: "49.02%", tierLabel: "B" },
+    ],
+    [
+      { numericId: 86, championId: "Garen", name: "Garen", winRateLabel: "45.70%", tierLabel: "C" },
+      { numericId: 99, championId: "Lux", name: "Lux", winRateLabel: "49.02%", tierLabel: "B" },
+      { numericId: 157, championId: "Yasuo", name: "Yasuo", winRateLabel: "47.10%", tierLabel: "B", best: true },
+    ],
+  ]) {
+    const html = render(ChampionOffer, { offer: base(champions) });
+    const check = validateChampionOfferMarkup(html);
+    assert.equal(check.ok, true, check.issues.join(", "));
+    assert.match(html, /mayhem-offer-grid--/);
+    assert.match(html, /mayhem-offer-status[^>]*>[^<]*lock in through League/);
+    assert.match(html, /mayhem-offer-wr[^>]*>45\.70% WR/);
+    assert.doesNotMatch(html, /Click to pick/i);
+    assert.equal((html.match(/mayhem-offer-card/g) || []).length, champions.length);
+    assert.doesNotMatch(html, /bench-card-main/);
+  }
 });
 
 test("live game source hides match notes and bench after champ select", () => {
