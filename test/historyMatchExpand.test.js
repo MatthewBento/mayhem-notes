@@ -3,9 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { before, after } = require("node:test");
-const { createElement } = require("react");
+const { createElement, act } = require("react");
 const { createRoot } = require("react-dom/client");
-const { act } = require("react-dom/test-utils");
 const { Window } = require("happy-dom");
 const { rolldown } = require("rolldown");
 
@@ -13,8 +12,10 @@ let HistoryMatch;
 
 const priorWindow = global.window;
 const priorDocument = global.document;
+const priorAct = global.IS_REACT_ACT_ENVIRONMENT;
 
 before(async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
   const bundle = await rolldown({
     input: "src/renderer/desktop-app/App.jsx",
     platform: "node",
@@ -34,6 +35,8 @@ before(async () => {
 });
 
 after(() => {
+  if (priorAct === undefined) delete global.IS_REACT_ACT_ENVIRONMENT;
+  else global.IS_REACT_ACT_ENVIRONMENT = priorAct;
   if (priorWindow) global.window = priorWindow;
   else delete global.window;
   if (priorDocument) global.document = priorDocument;
@@ -205,8 +208,9 @@ test("history row retries partial snapshots on reopen and keeps the saved board 
     assert.match(container.textContent, /Saved#NA1/);
     assert.equal(pending.length, 2);
 
-    await toggle(false);
-    await toggle(true);
+    await settle(() => container.querySelector(".history-retry").click());
+    assert.equal(details.open, true);
+    assert.equal(container.querySelector(".history-retry"), null);
     assert.equal(pending.length, 3);
     assert.match(container.textContent, /Saved#NA1/);
     await settle(() => pending[2].resolve({ detail: partial, source: "fallback" }));
@@ -219,6 +223,7 @@ test("history row retries partial snapshots on reopen and keeps the saved board 
     await settle(() => pending[3].resolve({ detail: full, source: "lcu" }));
     assert.match(container.textContent, /Full#NA1/);
     assert.doesNotMatch(container.textContent, /Saved#NA1/);
+    assert.equal(container.querySelector(".history-retry"), null);
 
     await toggle(false);
     await toggle(true);

@@ -3,19 +3,21 @@
 <head>
   <meta charset="utf-8">
   <title>Mayhem Notes</title>
+  <link rel="stylesheet" href="theme.css">
+  <script type="module" src="appearance.mjs"></script>
   <link rel="stylesheet" href="picker.css">
 </head>
 <body>
   <header>
-    <h1>Mayhem Notes</h1>
-    <p id="banner"></p>
+    <h1>Augment notes</h1>
+    <p id="banner" role="status"></p>
   </header>
   <section>
-    <h2>Three cards</h2>
-    <p class="help">Type the three names if the cards aren't read. Ctrl+Shift+M opens this window.</p>
-    <input id="card-0" list="augment-names" placeholder="Left card" autocomplete="off">
-    <input id="card-1" list="augment-names" placeholder="Middle card" autocomplete="off">
-    <input id="card-2" list="augment-names" placeholder="Right card" autocomplete="off">
+    <h2>Current choices</h2>
+    <p class="help">If detection misses a card, enter its name. Reopen with <kbd>Ctrl + Shift + M</kbd>.</p>
+    <label>Left<input id="card-0" list="augment-names" placeholder="Augment name" autocomplete="off"></label>
+    <label>Middle<input id="card-1" list="augment-names" placeholder="Augment name" autocomplete="off"></label>
+    <label>Right<input id="card-2" list="augment-names" placeholder="Augment name" autocomplete="off"></label>
     <datalist id="augment-names"></datalist>
     <div class="row">
       <button id="show" type="button">Show these notes</button>
@@ -24,7 +26,7 @@
   </section>
   <section id="readout"></section>
   <section>
-    <h2>Mark what you took</h2>
+    <h2>Record your pick</h2>
     <div class="row">
       <button type="button" data-mark="0">Took left</button>
       <button type="button" data-mark="1">Took middle</button>
@@ -38,8 +40,8 @@
     <p id="guide" class="help"></p>
   </section>
   <section>
-    <h2>Position</h2>
-    <p class="help">Nudge the notes if they miss the cards. Use Borderless, not exclusive fullscreen.</p>
+    <h2>Align notes</h2>
+    <p class="help">Set League to Borderless and move the notes above the cards.</p>
     <div class="row">
       <button type="button" data-nudge="0,-8">Up</button>
       <button type="button" data-nudge="0,8">Down</button>

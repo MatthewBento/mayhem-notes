@@ -206,3 +206,20 @@ test("scout works without client focus and retains a desktop drag through refres
   assert.ok(panel.destroyed);
   assert.equal(tick,null);
 });
+
+test("scout follows the saved desktop appearance without enabling page scripts", () => {
+  const dataset = {};
+  const events = new EventEmitter();
+  let saved = "rift/light";
+  const addEventListener = events.on.bind(events);
+  load("scoutPreload", { ipcRenderer: new EventEmitter() }, {
+    window: { addEventListener },
+    document: { documentElement: { dataset }, addEventListener },
+    localStorage: { getItem: key => key === "mayhem.appearance" ? saved : null },
+  });
+  events.emit("DOMContentLoaded");
+  assert.deepEqual(dataset, { theme: "rift", mode: "light" });
+  saved = null;
+  events.emit("storage");
+  assert.deepEqual(dataset, { theme: "classic", mode: "system" });
+});

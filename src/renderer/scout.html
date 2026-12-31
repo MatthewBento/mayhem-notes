@@ -1,28 +1,39 @@
-<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Lobby scouting</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="theme.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b1624;color:#eaf3fe;font:12px "Segoe UI";font-variant-numeric:tabular-nums;overflow:hidden;border:1px solid #33465d;height:100vh}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas-bg);color:var(--ink);font:12px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow:hidden;border:1px solid var(--rule);height:100vh}
 header,footer{padding:0 9px;display:flex;align-items:center;justify-content:space-between}
-header{height:30px;font-size:13px;font-weight:700;-webkit-app-region:drag;user-select:none}header span{color:#ffd182;font-size:10px;letter-spacing:1.4px}
-.row{display:grid;grid-template-columns:1fr 1.28fr .9fr 1.18fr 1.18fr .95fr .45fr 1.2fr;gap:5px;height:26px;font-size:11px;padding:0 9px;align-items:center;border-top:1px solid #1d2c3d}
+header{height:30px;font-size:13px;font-weight:700;-webkit-app-region:drag;user-select:none}header span{color:var(--brand);font-size:10px;letter-spacing:1.4px}
+.row{display:grid;grid-template-columns:1fr 1.28fr .9fr 1.18fr 1.18fr .95fr .45fr 1.2fr;gap:5px;height:26px;font-size:11px;padding:0 9px;align-items:center;border-top:1px solid var(--rule)}
 .row>*{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .row>.last-game-cell{white-space:normal;display:flex;flex-direction:column;justify-content:center;gap:0;line-height:1.05;padding:1px 0;overflow:hidden}
 .last-game-champ{font-size:10px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .last-game-rel{font-size:9px;line-height:1.1}
-.head{height:22px;background:#172b3b;color:#a4bbce;font-size:10px;font-weight:700;letter-spacing:.5px}
-small{color:#9cb1c7;font-size:11px;font-weight:400}
-.good,.ally{color:#60ead4}.threat,.enemy{color:#ff9299}.rank,.warn{color:#ffcf80}.specialist{color:#d7b2ff}
-.waiting,footer{color:#a7bacb;font-size:11px;padding:4px 9px;height:24px}
+.head{height:22px;background:var(--raised);color:var(--secondary);font-size:10px;font-weight:700;letter-spacing:.5px}
+small{color:var(--secondary);font-size:11px;font-weight:400}
+.good,.ally{color:var(--positive)}.threat,.enemy{color:var(--negative)}.rank,.warn{color:var(--amber)}.specialist{color:var(--purple)}
+.waiting,footer{color:var(--secondary);font-size:11px;padding:4px 9px;height:24px}
 .head[hidden]{display:none}
 .row small{font-size:10px}
 .row .detail{display:flex;flex-direction:column;line-height:12px}
 .detail small{overflow:hidden;text-overflow:ellipsis}
-.pending,footer b{color:#79daca;font-weight:500}
-.waiting{background:#102131}
-.tier{color:#f4d48f}
+.pending,footer b{color:var(--positive);font-weight:500}
+.waiting{background:var(--surface)}
+.tier{color:var(--amber)}
 @media(max-width:719px){.row,small{font-size:10px}.row{padding:0 5px;gap:4px}.head{font-size:9px}}
+header,footer{background:var(--surface)}
+section .row:nth-child(even){background:var(--hover)}
+#allies .row{box-shadow:inset 3px 0 var(--positive)}
+#enemies .row{box-shadow:inset 3px 0 var(--negative)}
+.row:not(.head)>:nth-child(7){font-weight:600;text-align:right}
+.row>:last-child{padding-left:4px}
+.head>:nth-child(7){text-align:right}
+.row .tier:has(small){display:flex;flex-direction:column;line-height:12px}
+header span{letter-spacing:.08em;padding:3px 7px;background:var(--wash);border-radius:5px}
 </style>
-<header>Mayhem Notes<small>⠿ Drag to move</small><span></span></header>
+<header>Lobby scouting<small>⠿ Drag to move</small><span></span></header>
 <div class="row head"><b class="ally">YOUR TEAM</b><b>PLAYER</b><b>LAST</b><b>SOLO/DUO</b><b>FLEX</b><b>RECENT</b><b>KDA</b><b>FORM</b></div><section id="allies"></section>
 <div class="row head"><b class="enemy">ENEMIES</b><b>PLAYER</b><b>LAST</b><b>SOLO/DUO</b><b>FLEX</b><b>RECENT</b><b>KDA</b><b>FORM</b></div><section id="enemies"></section>
 <footer><b>— Rank unavailable · Up to 10 games</b><span>Ctrl + Shift + L · Hide</span></footer>

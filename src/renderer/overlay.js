@@ -189,9 +189,8 @@ window.mayhem.onState(async (state) => {
   }
   const shop=document.getElementById("death-shop")||document.body.appendChild(document.createElement("div"));
   shop.id="death-shop";
-  shop.style.cssText="position:absolute;top:9%;left:50%;transform:translateX(-50%);padding:10px 16px;background:#091521ee;color:#ffda75;font:600 15px Segoe UI;border-radius:8px;pointer-events:none";
   shop.hidden=!state.shopping?.length;
-  shop.textContent="Options · "+(state.shopping||[]).join("   /   ");
+  shop.textContent="Shop · "+(state.shopping||[]).join("   /   ");
   if (!toldReady) {
     toldReady = true;
     await iconsSettled();

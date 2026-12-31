@@ -1,0 +1,36 @@
+/* The browser tracks OS changes unless the player pins a mode. */
+/* Keep scheme changes off the transparent game window itself. */
+:root:not(.game-overlay), .game-overlay :is(#notes, #death-shop) {
+  color-scheme: light dark;
+  --canvas-bg: light-dark(#f5f4ef, #0d1016);
+  --rail: light-dark(#edebe4, #10141c);
+  --surface: light-dark(#fffefa, #171c26);
+  --raised: light-dark(#eeede8, #212835);
+  --ink: light-dark(#202331, #f3f5fa);
+  --copy: light-dark(#384152, #d5dbe7);
+  --secondary: light-dark(#525c6d, #abb6c8);
+  --subtle: light-dark(#575f70, #a0acc0);
+  --rule: light-dark(#21284024, #d5def01f);
+  --brand: light-dark(#814b00, #f2c46d);
+  --companion: light-dark(#006e69, #71decd);
+  --positive: light-dark(#006653, #6fe0bf);
+  --negative: light-dark(#ab2444, #ff9daa);
+  --info: light-dark(#2056a0, #97c5ff);
+  --purple: light-dark(#6936a4, #d6b1ff);
+  --bronze: light-dark(#784929, #ddb896);
+  --amber: light-dark(#805100, #f2c46d);
+  --wash: color-mix(in srgb, var(--brand) 11%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --edge: color-mix(in srgb, var(--brand) 36%, transparent);
+  --shadow-sm: 0 2px 4px light-dark(#27233508, #0002);
+}
+:root:not(.game-overlay)[data-mode="light"], .game-overlay[data-mode="light"] :is(#notes, #death-shop) { color-scheme: light; }
+:root:not(.game-overlay)[data-mode="dark"], .game-overlay[data-mode="dark"] :is(#notes, #death-shop) { color-scheme: dark; }
+:root:not(.game-overlay)[data-theme="rift"], .game-overlay[data-theme="rift"] :is(#notes, #death-shop) {
+  --canvas-bg: light-dark(#f2f1fc, #100e20);
+  --rail: light-dark(#e7e5f8, #19152e);
+  --surface: light-dark(#ffffff, #201d37);
+  --raised: light-dark(#eeecfb, #302b4c);
+  --brand: light-dark(#5938b4, #beabff);
+  --companion: light-dark(#006758, #70f3ce);
+}

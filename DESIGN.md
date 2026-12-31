@@ -1,18 +1,33 @@
 # Mayhem Notes desktop design
 
-## Direction contract
+## Desktop
 
-THESIS: A quiet League companion that puts the current champion, build, and lobby in one scan. It refuses numbered card headers, nested generic boxes, and decorative dashboard chrome.
+The left rail keeps Live Game, Fun Builds, History, Year in LoL and Settings in the same order when collapsed. Ctrl K opens build search. Live Game shows the League connection and shortcuts between games. During play the champion, guide, players and import controls take priority.
 
-OWN-WORLD: Obsidian surfaces `#0b0d11` / `#12151c`, warm gold `#e5b858`, Inter with Plus Jakarta Sans fallback, hairline dividers, gold-outline primary actions, and a champion splash wash behind the live header.
+The main content is a CSS size container. Guide columns and team tables respond to the space left after resizing the sidebar. Keep the team and history rows aligned when values are missing.
 
-STORY: The player opens Mayhem Notes beside champ select or a live game, reads the selected build, checks real lobby records, and optionally writes a compact `MN:` item set.
+## Appearance
 
-FIRST VIEWPORT: Left rail with stacked MAYHEM NOTES mark and four icon tabs. Live header holds portrait, champion name, mode/patch/timer, Build Guide | Players toggle, and Add Item Set. Build pills sit under the header. The guide uses a tip/build/skill column and a hairline Other Fun Builds rail.
+Settings → Appearance offers Classic (gold and charcoal) and Rift (violet and mint). Both default to System and support fixed Light and Dark modes. Classic with Dark is closest to the earlier palette. It retains the updated layout.
 
-FORM: Approved Option A, Obsidian Pro Companion. The brief pinned this mockup, so the build follows that composition rather than a new visual tournament.
+Use the shared color variables in `src/renderer/theme.css`. The game overlay applies the color scheme to notes and shop suggestions so the rest of the window stays transparent. The scout preload reads the same local preference while the scout document keeps scripts disabled.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+The appearance choice lives in the renderer's `mayhem.appearance` storage entry. It requires no migration of notes, match history or account settings.
+
+## Screen behavior
+
+- Live Game links recent champions to build search. During selection, the offers retain direct picking and the bench pairs public stats with personal records. The guide groups final items and shows skill priority above the level grid.
+- Players shows pending history checks and matching columns for both teams. The floating scout separates rank from LP and keeps team markers visible down the rows.
+- Fun Builds keeps the selected champion or augment visible while reading longer guides. Clear search returns to the catalog after an empty result.
+- History filters by champion, mode, build and outcome. The overall record excludes unknown outcomes. Expanded matches keep saved stats visible while retrying League and omit team damage totals when a value is missing.
+- Year in LoL pairs the selected year with the account form. Settings shortcuts focus each section. Save account applies a complete Riot ID or clears the account when the field is empty.
+- The picker labels cards by screen position. In-game notes keep the original anchors and use a highlighted grade for the top pick. The overlay remains click-through.
+
+## Layout checks and rollback
+
+Compare 1040 × 680 and 1360 × 880 with the sidebar expanded and collapsed. Check focus order, reduced motion, both palettes, the native recap bounds and the alignment of the notes above all three cards in borderless League.
+
+To restore the previous interface, revert the single UI PR on main. Classic Dark keeps the new layouts. The earlier version ignores the appearance preference.
 
 ## Provenance
 
