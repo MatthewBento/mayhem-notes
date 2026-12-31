@@ -1110,7 +1110,7 @@ button.bench-card:disabled {
   display: grid;
   grid-template-columns: var(--scout-cols);
   gap: 4px 8px;
-  align-items: center;
+  align-items: start;
   padding: 4px 10px;
 }
 
@@ -1147,9 +1147,8 @@ button.bench-card:disabled {
 }
 
 .scout-row {
-  row-gap: 2px;
   position: relative;
-  min-height: 42px;
+  min-height: 78px;
   border-radius: 9px;
   border: 1px solid var(--color-line);
   background: #171b24;
@@ -1233,27 +1232,43 @@ button.bench-card:disabled {
   color: #b8c3d1;
 }
 
-.scout-meta-line {
-  grid-column: 1 / -1;
-  padding-left: 38px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  align-items: center;
-}
-
 .scout-meta-item {
   font-size: 10px;
   line-height: 1.25;
   color: #c5ced8;
 }
 
-.scout-badge-line {
+.scout-record-line,
+.scout-badge-line,
+.scout-form-streak,
+.scout-form-kda {
   display: flex;
+  align-items: center;
+  min-height: 16px;
+  line-height: 1.25;
+}
+
+.scout-record-line {
+  margin-top: 2px;
+}
+
+.scout-badge-line {
   flex-wrap: nowrap;
   gap: 4px;
   margin-top: 2px;
   overflow: hidden;
+}
+
+.scout-placeholder {
+  font-size: 10px;
+  font-weight: 600;
+  color: #6d7684;
+}
+
+.scout-shared-chip {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .scout-inline-tag.tone-last-game {
@@ -1403,6 +1418,9 @@ button.bench-card:disabled {
 }
 
 .scout-form-recent {
+  display: flex;
+  align-items: center;
+  min-height: 16px;
   font-size: 11px;
   font-weight: 700;
   color: #eef2f6;
@@ -1453,6 +1471,7 @@ button.bench-card:disabled {
 .scout-cell-links {
   position: relative;
   justify-self: end;
+  align-self: start;
   z-index: 1;
 }
 

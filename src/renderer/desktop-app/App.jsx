@@ -1433,8 +1433,18 @@ function playerStreakTag(scout) {
 
 function champRecordLine(scout, championName) {
   const recordBadge = scout.tags?.some((tag) => ["weak-champ", "specialist"].includes(tag.id));
-  if (recordBadge || !scout.champion || scout.champion.games <= 0) return "";
+  if (recordBadge || !scout.champion || scout.champion.games <= 0) return null;
   return `${scout.champion.wins}W–${scout.champion.losses}L on ${championName || "champ"}`;
+}
+
+const SCOUT_PLACEHOLDER = "—";
+
+function ScoutPlaceholder({ title }) {
+  return (
+    <span className="scout-placeholder" title={title || undefined} aria-hidden="true">
+      {SCOUT_PLACEHOLDER}
+    </span>
+  );
 }
 
 function formRecentDisplay(scout, form) {
@@ -1522,6 +1532,45 @@ function PlayerLinks({ player, rowKey, openLinksKey, setOpenLinksKey, openUp }) 
   );
 }
 
+function PlayerBadgeSlot({ scout, badges }) {
+  const shared = (scout.shared || []).slice(0, 2);
+  const chips = [];
+  if (scout.lastGame?.label) {
+    chips.push(
+      <span
+        key="last-game"
+        className="scout-inline-tag tone-last-game"
+        title={`Played ${scout.lastGame.championName} last game (${scout.lastGame.relation})`}
+      >
+        {scout.lastGame.label}
+      </span>,
+    );
+  }
+  for (const line of shared) {
+    chips.push(
+      <span key={line} className="scout-inline-tag scout-shared-chip" title={line}>
+        {line}
+      </span>,
+    );
+  }
+  for (const tag of badges) {
+    chips.push(
+      <span
+        key={tag.id}
+        className={`scout-inline-tag ${scoutTagToneClass(tag.tone)}`}
+        title={tag.proof}
+      >
+        {tag.label}
+      </span>,
+    );
+  }
+  return (
+    <div className="scout-badge-line">
+      {chips.length ? chips : <ScoutPlaceholder />}
+    </div>
+  );
+}
+
 function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp }) {
   const scout = player.scout || {};
   const identity = player.hidden
@@ -1534,7 +1583,6 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
   const form = scout.form;
   const recent = formRecentDisplay(scout, form);
   const champRecord = champRecordLine(scout, player.championName);
-  const shared = (scout.shared || []).slice(0, 2);
   const kdaScope = form?.scope || "All modes";
   const kdaValue =
     form && form.kdaGames > 0 && Number.isFinite(form.kda) ? form.kda.toFixed(1) : null;
@@ -1554,6 +1602,14 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
             {player.you ? <span className="you-chip">You</span> : null}
           </div>
           <div className="scout-riot" title={identity}>{identity}</div>
+          <div className="scout-record-line">
+            {champRecord ? (
+              <span className="scout-meta-item">{champRecord}</span>
+            ) : (
+              <ScoutPlaceholder title="No recent games on this champion" />
+            )}
+          </div>
+          <PlayerBadgeSlot scout={scout} badges={badges} />
         </div>
       </div>
       <div className="scout-cell scout-cell-rank">
@@ -1567,18 +1623,27 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
         >
           {recent.text}
         </span>
-        {streak ? (
-          <span className={`form-streak ${streak.id}`} title={streak.proof}>
-            {streak.label}
-          </span>
-        ) : kdaValue ? (
-          <span
-            className={`scout-kda-pill mono ${kdaStrengthClass(form.kda)}`}
-            title={`${kdaScope} · ${kdaValue} KDA over ${form.kdaGames} games`}
-          >
-            {kdaScope} {kdaValue} KDA
-          </span>
-        ) : null}
+        <div className="scout-form-streak">
+          {streak ? (
+            <span className={`form-streak ${streak.id}`} title={streak.proof}>
+              {streak.label}
+            </span>
+          ) : (
+            <ScoutPlaceholder title="No active win/loss streak" />
+          )}
+        </div>
+        <div className="scout-form-kda">
+          {kdaValue ? (
+            <span
+              className={`scout-kda-pill mono ${kdaStrengthClass(form.kda)}`}
+              title={`${kdaScope} · ${kdaValue} KDA over ${form.kdaGames} games`}
+            >
+              {kdaScope} {kdaValue} KDA
+            </span>
+          ) : (
+            <ScoutPlaceholder title="KDA sample unavailable" />
+          )}
+        </div>
       </div>
       <PlayerLinks
         player={player}
@@ -1587,33 +1652,6 @@ function PlayerRow({ player, accent, rowKey, openLinksKey, setOpenLinksKey, link
         setOpenLinksKey={setOpenLinksKey}
         openUp={linksOpenUp}
       />
-      {(champRecord || shared.length > 0 || badges.length > 0 || scout.lastGame?.label) ? (
-        <div className="scout-meta-line">
-          {champRecord ? <span className="scout-meta-item">{champRecord}</span> : null}
-          {scout.lastGame?.label ? (
-            <span
-              className="scout-inline-tag tone-last-game"
-              title={`Played ${scout.lastGame.championName} last game (${scout.lastGame.relation})`}
-            >
-              {scout.lastGame.label}
-            </span>
-          ) : null}
-          {shared.map((line) => (
-            <span key={line} className="scout-meta-item champ-meta">
-              {line}
-            </span>
-          ))}
-          {badges.map((tag) => (
-            <span
-              key={tag.id}
-              className={`scout-inline-tag ${scoutTagToneClass(tag.tone)}`}
-              title={tag.proof}
-            >
-              {tag.label}
-            </span>
-          ))}
-        </div>
-      ) : null}
     </article>
   );
 }

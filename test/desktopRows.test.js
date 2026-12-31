@@ -42,6 +42,47 @@ function render(view, props) {
   return renderToStaticMarkup(createElement(view, props));
 }
 
+function scoutRowStructureFingerprint(inner) {
+  const slots = ["scout-record-line", "scout-badge-line", "scout-form-recent", "scout-form-streak", "scout-form-kda"];
+  const slotKey = slots.map((slot) => (inner.includes(slot) ? "1" : "0")).join("");
+  const rankLines = (inner.match(/scout-rank-line/g) || []).length;
+  return `${slotKey}:${rankLines}`;
+}
+
+function scoutRowFingerprints(html) {
+  return [...html.matchAll(/<article class="[^"]*scout-row[^"]*"[^>]*>([\s\S]*?)<\/article>/g)].map(
+    ([, inner]) => scoutRowStructureFingerprint(inner),
+  );
+}
+
+test("ally and enemy player rows share the same fixed slot layout regardless of badges", () => {
+  const { attachLobbyScout } = require("../src/shared/lobbyScout");
+  const { parseNormalizedHistory } = require("../src/shared/matchHistory");
+  const highKdaGames = parseNormalizedHistory(
+    Array.from({ length: 10 }, (_, i) => ({
+      win: true,
+      kills: 12,
+      deaths: 1,
+      assists: 8,
+      championName: "Seraphine",
+      queueId: 2400,
+      gameMode: "KIWI",
+    })),
+  );
+  const blue = [
+    { championName: "Seraphine", team: "blue", puuid: "ally", riotId: "Ally#NA1" },
+    { championName: "Darius", team: "blue", puuid: "duo", riotId: "Duo#NA1" },
+  ];
+  const red = [{ championName: "Lux", team: "red", puuid: "Lux", you: true, riotId: "You#NA1" }];
+  const allyScout = attachLobbyScout({ blue, red, inGame: true }, { ally: highKdaGames, duo: highKdaGames, Lux: highKdaGames });
+  const fingerprints = scoutRowFingerprints(render(PlayersView, { roster: allyScout }));
+  assert.ok(fingerprints.length >= 2);
+  const uniform = "11111:2";
+  for (const fingerprint of fingerprints) assert.equal(fingerprint, uniform);
+  assert.match(render(PlayersView, { roster: allyScout }), /high-kda|High KDA/);
+  assert.match(render(PlayersView, { roster: allyScout }), /scout-form-streak.*scout-form-kda/);
+});
+
 test("live players show a likely duo under the correct team and keep streaks on rows", () => {
   const { attachLobbyScout } = require("../src/shared/lobbyScout");
   const blue = ["Darius", "Akshan"].map((championName) => ({ championName, team: "blue", puuid: championName }));
