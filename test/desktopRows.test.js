@@ -33,15 +33,9 @@ async function bundleJsx(input, extraExport) {
 before(async () => {
   const app = await bundleJsx(
     "src/renderer/desktop-app/App.jsx",
-<<<<<<< HEAD
-    "PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers",
+    "PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers",
   );
-  ({ PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers } = app);
-=======
-    "PlayersView, HistoryView, HistoryScoreboard, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel",
-  );
-  ({ PlayersView, HistoryView, HistoryScoreboard, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel } = app);
->>>>>>> a279502 (History: lazy LCU game detail on expand with rich scoreboards)
+  ({ PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, canScoutPlayers } = app);
 });
 
 function render(view, props) {
@@ -236,6 +230,18 @@ test("history separates performance, picks and review while keeping zero damage"
   const sparse = render(HistoryView, { matches: [{ id: "two", championName: "Lux" }] });
   assert.match(sparse, /Finished.*KDA <strong>—/);
   assert.doesNotMatch(sparse, /<details|Damage|history-augments|history-items|history-reviews|personal-rates/);
+});
+
+test("history expands a timed match into team scoreboards with partial scores", () => {
+  const html = render(HistoryView, { matches: [{
+    id: "match", championName: "Lux", win: true, duration: 905.8, endedAt: 1700000000000,
+    scoreboard: [
+      { championName: "Lux", side: "ally", you: true, kills: 0, deaths: 1, assists: 9 },
+      { championName: "Braum", side: "ally" },
+      { championName: "Jinx", side: "enemy", kills: 4, deaths: 0, assists: 2 },
+    ],
+  }] });
+  assert.match(html, /<summary[\s\S]*15:05[\s\S]*Your team[\s\S]*Lux[\s\S]*You[\s\S]*0\/1\/9[\s\S]*Braum[\s\S]*—[\s\S]*Enemies[\s\S]*Jinx[\s\S]*4\/0\/2/);
 });
 
 test("history rows with a game id stay expandable even without a saved scoreboard", () => {

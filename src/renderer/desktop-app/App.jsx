@@ -19,6 +19,7 @@ import searchBuilds from "../../shared/buildSearch.js";
 import updatesApi from "../../shared/updates.js";
 import localHistoryApi from "../../shared/localHistory.js";
 import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
+import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import personalNotesApi from "../../shared/personalNotes.js";
 import {
@@ -51,6 +52,7 @@ const { createUiState, applyDesktopPayload } = desktopStateApi;
 const { liveGuideModel, livePanels, playerCount, modePatchTimer, normalizeLiveView } = liveGuideApi;
 const { updateBannerCopy } = updatesApi;
 const { kdaLabel, resultLabel } = localHistoryApi;
+const { savedHistoryDetail, runHistoryExpandFetch } = historyExpandFetchApi;
 const { benchPersonalRecord, championDescriptorFromBenchOption } = benchPersonalRecordApi;
 
 const SIDEBAR_PREF_KEY = "mayhem-sidebar-collapsed";
@@ -869,36 +871,37 @@ function HistoryMatch({ match }) {
   const [loadState, setLoadState] = useState("idle");
   const [loadError, setLoadError] = useState("");
   const [source, setSource] = useState("");
-  const fetchedRef = useRef("");
+  const attemptRef = useRef(0);
+  const matchRowId = match.id;
+  const gameId = match.gameId ? String(match.gameId) : "";
+  const savedDetail = useMemo(() => savedHistoryDetail(match), [matchRowId, gameId, match.scoreboard]);
+  const matchRef = useRef(match);
+  matchRef.current = match;
 
   useEffect(() => {
-    if (!open || !match.gameId || detail) return undefined;
-    const fetchKey = `${match.id}:${match.gameId}`;
-    if (fetchedRef.current === fetchKey || loadState === "loading") return undefined;
-    fetchedRef.current = fetchKey;
-    let cancelled = false;
-    setLoadState("loading");
-    setLoadError("");
-    requestHistoryGameDetail(match.gameId, match).then((payload) => {
-      if (cancelled) return;
-      if (payload?.detail) {
+    runHistoryExpandFetch({
+      open,
+      gameId,
+      match: matchRef.current,
+      hasDetail: Boolean(detail),
+      fetchDetail: requestHistoryGameDetail,
+      attemptRef,
+      onLoading: () => {
+        setLoadState("loading");
+        setLoadError("");
+      },
+      onSuccess: (payload) => {
         setDetail(payload.detail);
         setSource(payload.source || "");
         setLoadState("ready");
         setLoadError(payload.error || "");
-        return;
-      }
-      setLoadState("error");
-      setLoadError(payload?.error || "Could not load match details.");
-    }).catch(() => {
-      if (cancelled) return;
-      setLoadState("error");
-      setLoadError("Could not load match details.");
+      },
+      onError: (message) => {
+        setLoadState("error");
+        setLoadError(message);
+      },
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, match, detail, loadState]);
+  }, [open, matchRowId, gameId, detail]);
 
   const fallbackNote =
     source === "fallback" || detail?.partial
@@ -913,7 +916,7 @@ function HistoryMatch({ match }) {
       onToggle={(event) => {
         const nextOpen = event.currentTarget.open;
         setOpen(nextOpen);
-        if (!nextOpen) fetchedRef.current = "";
+        if (!nextOpen) attemptRef.current += 1;
       }}
     >
       <Row className="history-row">
@@ -947,7 +950,7 @@ function HistoryMatch({ match }) {
       </Row>
       {expandable && (
         <div className="history-details">
-          {match.gameId ? (
+          {gameId ? (
             <>
               {loadState === "loading" && !detail ? (
                 <p className="history-board-status">Loading match from League client…</p>
@@ -957,8 +960,13 @@ function HistoryMatch({ match }) {
               ) : null}
               <HistoryScoreboard detail={detail} note={fallbackNote} />
             </>
+          ) : savedDetail ? (
+            <HistoryScoreboard
+              detail={savedDetail}
+              note="Showing saved snapshot from this PC. Open League to refresh full stats."
+            />
           ) : null}
-          {!match.gameId && match.augments?.length ? (
+          {!gameId && match.augments?.length ? (
             <ul className="history-augments" aria-label="Augments">
               {match.augments.map((row, i) => <li key={i}>{row.name || row.augmentId}</li>)}
             </ul>

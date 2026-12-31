@@ -1,7 +1,8 @@
 "use strict";
 
-const path = require("path");
 const { champKey } = require("./matchHistory");
+const shopChampionIds = require("../../bundled/shop.json").championIds;
+const mayhemChampionRows = require("../../bundled/arammayhem/champions.json").rows || [];
 
 const NAME_ALIASES = {
   wukong: "MonkeyKing",
@@ -25,48 +26,27 @@ const NAME_ALIASES = {
   reksai: "RekSai",
 };
 
-let maps = null;
-
-function bundledPath(file) {
-  return path.join(__dirname, "..", "..", "bundled", file);
-}
-
-function ensureMaps() {
-  if (maps) return maps;
+const maps = (() => {
   const byNumeric = {};
   const byDdragonKey = new Set();
   const byNorm = { ...NAME_ALIASES };
-
-  try {
-    const shop = require(bundledPath("shop.json"));
-    for (const [key, numeric] of Object.entries(shop.championIds || {})) {
-      byNumeric[Number(numeric)] = key;
-      byDdragonKey.add(key);
-      byNorm[champKey(key)] = key;
-    }
-  } catch (_error) {
-    /* optional in some test contexts */
+  for (const [key, numeric] of Object.entries(shopChampionIds || {})) {
+    byNumeric[Number(numeric)] = key;
+    byDdragonKey.add(key);
+    byNorm[champKey(key)] = key;
   }
-
-  try {
-    const champions = require(bundledPath("arammayhem/champions.json"));
-    for (const row of champions.rows || []) {
-      const id = String(row.championId || "").trim();
-      if (!id) continue;
-      byNorm[champKey(id)] = id;
-      const en = row.name && row.name.en;
-      if (en) byNorm[champKey(en)] = id;
-    }
-  } catch (_error) {
-    /* optional */
+  for (const row of mayhemChampionRows) {
+    const id = String(row.championId || "").trim();
+    if (!id) continue;
+    byNorm[champKey(id)] = id;
+    const en = row.name && row.name.en;
+    if (en) byNorm[champKey(en)] = id;
   }
-
-  maps = { byNumeric, byNorm, byDdragonKey };
-  return maps;
-}
+  return { byNumeric, byNorm, byDdragonKey };
+})();
 
 function resolveChampionPortraitId(input = {}) {
-  const { byNumeric, byNorm, byDdragonKey } = ensureMaps();
+  const { byNumeric, byNorm, byDdragonKey } = maps;
   const rawId = String(input.championId || "").trim();
   const numeric = Number(
     input.championNumericId ||
@@ -99,5 +79,5 @@ function championPortraitUrl(patch, portraitId) {
 module.exports = {
   resolveChampionPortraitId,
   championPortraitUrl,
-  ensureMaps,
+  maps,
 };
