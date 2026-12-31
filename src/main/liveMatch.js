@@ -100,6 +100,7 @@ function createLiveMatch(options = {}) {
   let enrichQueued = false;
   let lastLookups = { champsByNumeric: {}, champsById: {} };
   let benchOptions = [];
+  let pendingChampOffer = null;
   let champStatsIndex = null;
   let champStatsMode = "";
   let champStatsLoading = "";
@@ -194,6 +195,7 @@ function createLiveMatch(options = {}) {
   function clearChampSelectCaches() {
     lastSelectSession = null;
     lastChampSelectLobbyKey = "";
+    pendingChampOffer = null;
     confirmedLocalChampionId = 0;
     for (const key of Object.keys(ranksByPuuid)) delete ranksByPuuid[key];
     for (const key of Object.keys(rankRetryAt)) delete rankRetryAt[key];
@@ -912,6 +914,38 @@ function createLiveMatch(options = {}) {
     return benchOptions;
   }
 
+  function applyChampSelectOffer(offer) {
+    if (!offer || !champSelect || !modeInfo.isMayhem) return;
+    const modeKey = statsModeFor(modeInfo);
+    const statsIndex = champStatsMode === modeKey ? champStatsIndex : null;
+    const rows = champSelectOptions({
+      championNumericId: 0,
+      benchChampionIds: offer.ids,
+      resolveChampion,
+      statsIndex,
+    });
+    const byId = new Map(rows.map((row) => [row.numericId, row]));
+    champSelect.offer = {
+      key: offer.key,
+      actionKey: offer.actionKey,
+      champions: offer.ids.map((id) => {
+        const base = resolveChampion(id);
+        const row = byId.get(id) || {};
+        return {
+          numericId: id,
+          championId: base.championId || row.championId || "",
+          name: base.name || row.championName || "",
+          slug: base.slug || "",
+          winRate: row.winRate || "",
+          tier: row.tier || "",
+          winRateLabel: row.winRateLabel || "—",
+          tierLabel: row.tierLabel || "—",
+          best: Boolean(row.best),
+        };
+      }),
+    };
+  }
+
   function refreshChampStatsInBackground() {
     const modeKey = statsModeFor(modeInfo);
     if (!champSelect || !modeKey) {
@@ -921,6 +955,7 @@ function createLiveMatch(options = {}) {
       return;
     }
     refreshBenchOptions();
+    if (pendingChampOffer) applyChampSelectOffer(pendingChampOffer);
     if (champStatsMode === modeKey && champStatsIndex && (champStatsIndex.rows || []).length) return;
     if (champStatsLoading === modeKey) return;
     champStatsLoading = modeKey;
@@ -935,11 +970,13 @@ function createLiveMatch(options = {}) {
         champStatsMode = modeKey;
         champStatsLoading = "";
         refreshBenchOptions();
+        if (pendingChampOffer) applyChampSelectOffer(pendingChampOffer);
         notifyLobby();
       })
       .catch(() => {
         if (champStatsLoading === modeKey) champStatsLoading = "";
         refreshBenchOptions();
+        if (pendingChampOffer) applyChampSelectOffer(pendingChampOffer);
         notifyLobby();
       });
   }
@@ -1268,7 +1305,10 @@ function createLiveMatch(options = {}) {
 
     if (inChampSelect && champSelect) {
       if (offer && modeInfo.isMayhem) {
-        champSelect.offer = { key: offer.key, champions: offer.ids.map(resolveChampion) };
+        pendingChampOffer = offer;
+        applyChampSelectOffer(offer);
+      } else {
+        pendingChampOffer = null;
       }
       const nextChampId = Number(champSelect.championNumericId) || 0;
       const championChanged = Boolean(lastChampSelectId && nextChampId && lastChampSelectId !== nextChampId);

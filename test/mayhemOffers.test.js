@@ -6,7 +6,17 @@ const { cardFrames } = require("../src/shared/cardFrames");
 const { resolveScan } = require("../src/shared/offerScan");
 const { gradeOffer } = require("../src/shared/augmentGrades");
 const { adjust } = require("../src/main/companion");
-const { readChampionOffer, createChampionPicker } = require("../src/main/championOffer");
+const {
+  readChampionOffer,
+  createChampionPicker,
+  pickChampionRequest,
+} = require("../src/main/championOffer");
+const {
+  emptyChampOfferForegroundState,
+  shouldForegroundChampOffer,
+  markChampOfferForegrounded,
+  resetChampOfferForegroundState,
+} = require("../src/shared/champSelectOfferForeground");
 
 test("a centered pair and a four-card row have separate, symmetric crops", () => {
   for (const count of [2, 4]) {
@@ -61,6 +71,48 @@ function lobby() {
     actions: [[{ id: 4, type: "pick", actorCellId: 2, isInProgress: true, completed: false }]],
   };
 }
+
+test("two- and three-choice Mayhem offers are detected from session fields", async () => {
+  const select = { ...lobby(), benchChampions: [], championChoices: [26, 202] };
+  const read = (session, ids) =>
+    readChampionOffer(flow, { ...session, championChoices: ids }, async () => ids);
+  assert.deepEqual((await read(select, [26, 202])).ids, [26, 202]);
+  assert.deepEqual((await read(select, [26, 202, 7])).ids, [26, 202, 7]);
+});
+
+test("pick request builder locks the champion through the active action", () => {
+  const offer = { actionId: 4, ids: [26, 202, 81] };
+  assert.deepEqual(pickChampionRequest(offer, 81), {
+    method: "PATCH",
+    path: "/lol-champ-select/v1/session/actions/4",
+    body: { championId: 81, completed: true },
+  });
+  assert.equal(pickChampionRequest(offer, 7), null);
+  assert.equal(pickChampionRequest(null, 26), null);
+});
+
+test("foregrounding runs once per champ-select lobby while choices are showing", () => {
+  const state = emptyChampOfferForegroundState();
+  const lobby = "0:abc|1:def";
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: lobby, hasOffer: true, enabled: true }),
+    true,
+  );
+  markChampOfferForegrounded(state);
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: lobby, hasOffer: true, enabled: true }),
+    false,
+  );
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: lobby, hasOffer: true, enabled: false }),
+    false,
+  );
+  resetChampOfferForegroundState(state, "0:xyz|1:def");
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: "0:xyz|1:def", hasOffer: true, enabled: true }),
+    true,
+  );
+});
 
 test("only the active local Mayhem action with a limited offer is eligible", async () => {
   const select = lobby();
@@ -146,4 +198,91 @@ test("the local player's two options survive reordering and allow only one lock 
   offer = await readChampionOffer(flow, select);
   assert.equal((await pick(offer.key, 7)).ok, false);
   assert.equal(writes, 1);
+});
+
+test("Mayhem subset cards are read from the client and picked even when listed on the bench", async () => {
+  for (const ids of [[105, 26], [875, 111, 266]]) {
+    const select = {
+      ...lobby(),
+      allowSubsetChampionPicks: true,
+      timer: { phase: "BAN_PICK" },
+      benchEnabled: true,
+      benchChampions: [{ championId: ids[0] }, { championId: 81 }],
+      pickableChampionIds: [1, 2, 3, 4, 5],
+      actions: [[{ id: 4, type: "pick", actorCellId: 2, completed: false }]],
+    };
+    const calls = [];
+    const request = async (method, path) => {
+      calls.push([method, path]);
+      return ids;
+    };
+    const offer = await readChampionOffer(flow, select, request);
+    assert.deepEqual(offer.ids, ids);
+    assert.deepEqual(calls, [["GET", "/lol-lobby-team-builder/champ-select/v1/subset-champion-list"]]);
+    assert.deepEqual(pickChampionRequest(offer, ids[0]).body, { championId: ids[0], completed: true });
+
+    calls.length = 0;
+    assert.equal(await readChampionOffer(flow, { ...select, timer: { phase: "FINALIZATION" } }, request), null);
+    assert.equal(await readChampionOffer(flow, { ...select, timer: { phase: "PLANNING" } }, request), null);
+    select.actions[0][0].completed = true;
+    assert.equal(await readChampionOffer(flow, select, request), null);
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("Mayhem subset cards never fall back to other champions when unavailable", async () => {
+  const select = {
+    ...lobby(),
+    allowSubsetChampionPicks: true,
+    timer: { phase: "BAN_PICK" },
+    championChoices: [26, 202],
+  };
+  for (const value of [null, [], [26], [26, 26], [26, 202, 81, 7]]) {
+    assert.equal(await readChampionOffer(flow, select, async () => value), null);
+  }
+  await assert.rejects(readChampionOffer(flow, select, async () => { throw new Error("unavailable"); }));
+});
+
+test("clicking a subset choice sends no write if the action becomes inactive", async () => {
+  const select = {
+    ...lobby(),
+    allowSubsetChampionPicks: true,
+    timer: { phase: "BAN_PICK" },
+    benchChampions: [],
+  };
+  const writes = [];
+  const request = async (method, path, body) => {
+    if (method === "GET") return [26, 202];
+    writes.push({ method, path, body });
+  };
+  const initial = await readChampionOffer(flow, select, request);
+  const view = { key: initial.key, champions: initial.ids.map(numericId => ({ numericId })) };
+  const pick = createChampionPicker(() => view, async () => ({
+    offer: await readChampionOffer(flow, select, request),
+    request,
+  }));
+  select.actions[0][0].isInProgress = false;
+  assert.equal(await readChampionOffer(flow, select, request), null);
+  assert.equal((await pick(view.key, 26)).ok, false);
+  assert.deepEqual(writes, []);
+  select.actions[0][0].isInProgress = true;
+  assert.equal((await pick(view.key, 26)).ok, true);
+  assert.equal(writes.length, 1);
+});
+
+test("forced live navigation returns to champion choices from manually opened tabs", () => {
+  const { createUiState, applyDesktopPayload, bootDesktopPayload, liveDesktopPayload } = require("../src/shared/desktopState");
+  for (const manualTab of ["settings", "history", "builds", "recaps", "live"]) {
+    let ui = applyDesktopPayload(createUiState(), bootDesktopPayload({ tab: "live" }));
+    let renderedTab = manualTab;
+    const receive = payload => {
+      const current = ui;
+      ui = applyDesktopPayload(current, payload);
+      if (ui.tabChanged || (!current.booted && ui.tab)) renderedTab = ui.tab;
+    };
+    receive(liveDesktopPayload({}));
+    assert.equal(renderedTab, manualTab);
+    receive(bootDesktopPayload({ tab: "live", forceTab: true }));
+    assert.equal(renderedTab, "live");
+  }
 });

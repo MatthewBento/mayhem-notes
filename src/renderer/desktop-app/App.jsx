@@ -1188,19 +1188,35 @@ function ChampionOffer({ offer }) {
   return (
     <section className="bench-strip" aria-label="Champion choices">
       <header className="bench-strip-head">
-        <div className="kicker">Choose your champion</div>
-        <span className="champ-meta" role="status">{message || "Click to lock in your pick"}</span>
+        <div className="kicker">ARAM Mayhem champion choice</div>
+        <span className="champ-meta" role="status">{message || "Click a champion to lock in through League"}</span>
       </header>
       <div className="bench-row">
-        {offer.champions.map(champion => (
-          <button type="button" className="bench-card" key={champion.numericId}
-            disabled={pending} onClick={() => pick(champion)}>
-            <span className="bench-card-main">
-              <Icon src={portraitUrl(champion.championId)} name={champion.name} className="portrait" />
-              <span className="bench-name">Pick {champion.name || "#" + champion.numericId}</span>
-            </span>
-          </button>
-        ))}
+        {offer.champions.map((champion) => {
+          const wrLabel = champion.winRateLabel || champion.winRate || "—";
+          const tierLetter = champion.tierLabel || champion.tier || "";
+          return (
+            <button
+              type="button"
+              className={`bench-card${champion.best ? " best" : ""}`}
+              key={champion.numericId}
+              disabled={pending}
+              onClick={() => pick(champion)}
+            >
+              <span className="bench-card-main">
+                <Icon src={portraitUrl(champion.championId)} name={champion.name} className="portrait" />
+                <span className="bench-copy">
+                  <span className="bench-name">{champion.name || "#" + champion.numericId}</span>
+                  <span className="champ-meta">Click to pick</span>
+                </span>
+                <span className="bench-stats">
+                  <span className={`bench-wr mono ${benchWinRateClass(wrLabel)}`}>{wrLabel}</span>
+                  <span className={`bench-tier ${benchTierClass(tierLetter)}`}>{tierLetter || "—"}</span>
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
@@ -2288,6 +2304,20 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
             on={next.autoAddItemSets === true}
             label="Auto-add item sets"
             onToggle={() => persist({ autoAddItemSets: !(next.autoAddItemSets === true) })}
+          />
+        </div>
+      </section>
+      <section className="panel" style={{ marginTop: 12 }}>
+        <div className="kicker">Champ select</div>
+        <div className="setting-row">
+          <div>
+            <div>Bring window forward for champion choices</div>
+            <div className="champ-meta">When ARAM Mayhem offers two or three champions, show Mayhem Notes in front with your options before you pick.</div>
+          </div>
+          <Switch
+            label="Foreground on Mayhem champion choices"
+            on={next.foregroundChampSelectOffer !== false}
+            onToggle={() => persist({ foregroundChampSelectOffer: next.foregroundChampSelectOffer === false })}
           />
         </div>
       </section>
