@@ -170,13 +170,26 @@ test("history separates performance, picks and review while keeping zero damage"
   };
   const coach = { rates: [{ label: "Jinx", wins: 2, games: 3 }] };
   const html = render(HistoryView, { matches: [match], coach });
-  assert.match(html, /<strong>67%<\/strong>.*2W · 1L/);
+  assert.doesNotMatch(html, /Personal results|personal-rates|67%/);
+  assert.match(html, /<details.*<summary.*<\/summary>.*Augment review/);
   assert.match(html, /Loss.*KDA <strong>2\/3\/4.*Damage <strong>0/);
   assert.match(html, /<li>Example<\/li>.*>B<.*Passed on Other.*Timing/);
   assert.match(html, /aria-label="Boots"/);
   const sparse = render(HistoryView, { matches: [{ id: "two", championName: "Lux" }] });
   assert.match(sparse, /Finished.*KDA <strong>—/);
-  assert.doesNotMatch(sparse, /Damage|history-augments|history-items|history-reviews|personal-rates/);
+  assert.doesNotMatch(sparse, /<details|Damage|history-augments|history-items|history-reviews|personal-rates/);
+});
+
+test("history expands a timed match into team scoreboards with partial scores", () => {
+  const html = render(HistoryView, { matches: [{
+    id: "match", championName: "Lux", win: true, duration: 905.8, endedAt: 1700000000000,
+    scoreboard: [
+      { championName: "Lux", side: "ally", you: true, kills: 0, deaths: 1, assists: 9 },
+      { championName: "Braum", side: "ally" },
+      { championName: "Jinx", side: "enemy", kills: 4, deaths: 0, assists: 2 },
+    ],
+  }] });
+  assert.match(html, /<summary.*<time.*15:05.*<\/summary>.*Your team.*Lux.*You.*0\/1\/9.*Braum.*—.*Enemies.*Jinx.*4\/0\/2/);
 });
 
 test("component order preserves purchase sequence and omits an empty disclosure", () => {

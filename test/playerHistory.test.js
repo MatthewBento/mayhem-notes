@@ -7,6 +7,25 @@ const { interpretRoster, interpretGameflowRoster, matchLcuPlayer } = require("..
 const { participantForPlayer } = require("../src/shared/matchHistory");
 const { snapshotFromLive, loadLocalHistory, kdaLabel, winningAugmentSummary } = require("../src/shared/localHistory");
 
+test("local scoreboards preserve team sides and scores without account identifiers", () => {
+  const live = interpretLiveData({
+    activePlayer: { puuid: "local-id" },
+    allPlayers: [
+      { team: "CHAOS", championName: "Jinx", puuid: "local-id" },
+      { team: "ORDER", championName: "Lux", riotId: "Other#NA", scores: { kills: 0, deaths: 2, assists: 7 } },
+      null,
+    ],
+  });
+  const snapshot = snapshotFromLive({ live });
+  snapshot.scoreboard.push(null, { side: "other", championName: "Invalid" });
+  const [match] = loadLocalHistory(JSON.parse(JSON.stringify([snapshot])));
+  assert.deepEqual(match.scoreboard, [
+    { championName: "Jinx", side: "ally", you: true, kills: null, deaths: null, assists: null },
+    { championName: "Lux", side: "enemy", you: false, kills: 0, deaths: 2, assists: 7 },
+  ]);
+  assert.deepEqual(loadLocalHistory([{ championName: "Lux" }])[0].scoreboard, []);
+});
+
 test("live data and roster prefer the exact Riot ID over a shared name", () => {
   const payload = {
     activePlayer: { riotIdGameName: "Twin", riotIdTagLine: "NA1" },

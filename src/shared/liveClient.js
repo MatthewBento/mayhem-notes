@@ -106,6 +106,17 @@ function interpretLiveData(payload) {
     kills: score(scores.kills),
     deaths: score(scores.deaths),
     assists: score(scores.assists),
+    // Keep only scoreboard data for local history, without player identifiers.
+    scoreboard: self?.team ? players
+      .filter(player => player?.team && player.championName)
+      .map(player => ({
+        championName: player.championName,
+        side: player.team === self.team ? "ally" : "enemy",
+        you: player === self,
+        kills: score(player.scores?.kills),
+        deaths: score(player.scores?.deaths),
+        assists: score(player.scores?.assists),
+      })) : [],
     augments,
   };
 }

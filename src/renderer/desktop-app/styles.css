@@ -1606,56 +1606,62 @@ button.bench-card:disabled {
   letter-spacing: -0.03em;
 }
 
-.history-personal { margin: 0 0 12px; }
-
-.personal-rates {
-  margin: 10px 0 0;
-  max-height: 30vh;
-  overflow: auto;
-  color: #c5ced8;
-  font-size: 12.5px;
-  line-height: 1.6;
-}
-
-.personal-rates li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4em 6em;
-  gap: 8px;
-  padding: 6px 8px 6px 0;
-  border-top: 1px solid var(--color-line);
-  font-variant-numeric: tabular-nums;
-}
-.personal-rates strong { color: var(--color-gold); text-align: right; }
-.personal-rates span:last-child { text-align: right; }
-
 .history-list {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 8px;
+  container-type: inline-size;
+  display: grid;
+  gap: 7px;
+  flex: 0 0 auto;
 }
 
 .history-card {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: start;
-  padding: 14px 16px;
-  border-radius: 14px;
+  --accent: var(--color-muted);
   border: 1px solid var(--color-line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
   background: #12151c;
-  transition: border-color 0.16s ease, transform 0.12s ease;
+  font-variant-numeric: tabular-nums;
 }
-
-.history-card:hover {
-  border-color: rgba(229, 184, 88, 0.22);
+.history-card.win { --accent: #66dfc5; }
+.history-card.loss { --accent: #ff979d; }
+.history-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 112px 176px 16px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  list-style: none;
 }
-
-.history-card > .portrait {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+summary.history-row { cursor: pointer; }
+summary.history-row:hover, .history-card[open] { background: #191e28; }
+summary.history-row:focus-visible { outline: 2px solid var(--color-gold); outline-offset: -2px; }
+.history-arrow { grid-column: -2; grid-row: 1; color: var(--color-muted); }
+.history-card[open] .history-arrow { transform: rotate(90deg); color: var(--color-gold); }
+.history-row > .portrait { width: 38px; height: 38px; border-radius: 9px; }
+.history-stats { display: grid; gap: 3px; color: var(--color-muted); font-size: 12px; }
+.history-stats span, .history-team div, .history-team h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.history-stats strong { color: #eef2f6; }
+.history-details {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: #0f1219;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 10px 10px;
+}
+.history-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.history-details h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 5px; }
+.history-team { background: #171c25; padding: 9px; border-radius: 8px; font-size: 12px; }
+.history-team.ally h3, .history-team .is-you { color: #66dfc5; }
+.history-team.enemy h3 { color: #ff979d; }
+.history-team div { padding: 4px 0; border-top: 1px solid var(--color-line); }
+.history-team strong { white-space: nowrap; }
+@container (max-width: 680px) {
+  .history-row { grid-template-columns: 38px minmax(0, 1fr) 112px 16px; }
+  .history-items { grid-column: 2 / -2; }
 }
 
 .history-title {
@@ -1678,8 +1684,7 @@ button.bench-card:disabled {
   color: #c5ced8;
   font-size: 12px;
 }
-.history-result.win { color: var(--color-gold); background: var(--color-gold-soft); }
-.history-result.loss { color: #ffaaaa; background: rgba(255, 120, 120, 0.1); }
+.history-card .history-result { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .history-meta, .history-augments, .history-items {
   display: flex;
   flex-wrap: wrap;
@@ -1687,7 +1692,7 @@ button.bench-card:disabled {
 }
 .history-meta { margin-top: 4px; column-gap: 14px; font-variant-numeric: tabular-nums; }
 .history-meta strong, .advice-row div > strong { color: #eef2f6; }
-.history-augments { margin-top: 8px; }
+.history-augments { margin: 0; padding: 0; list-style: none; }
 .history-alternative { display: inline-block; margin-left: 8px; }
 .history-items img, .history-items .portrait-fallback {
   width: 26px;
@@ -1910,8 +1915,6 @@ button.bench-card:disabled {
 
 @media (max-width: 1100px) {
   .lobby-teams { grid-template-columns: 1fr; }
-  .history-card { grid-template-columns: 44px minmax(0, 1fr); }
-  .history-items { grid-column: 2; }
   .recaps-years { max-width: none; }
   .recaps-fields { flex-direction: column; align-items: stretch; }
   .recaps-input,

@@ -10,6 +10,7 @@ function panelModel({phase, roster, live} = {}) {
   const first = side || "blue";
   const row = p=>{
     const hidden = p.hidden || p.anonymous;
+    const pending = !hidden && p.scout?.status==="pending";
     const form = hidden ? null : p.scout?.form;
     const signal = hidden || !side ? null : p.scout?.assessment;
     const rank = value => hidden || !value ? "—" : value;
@@ -18,9 +19,10 @@ function panelModel({phase, roster, live} = {}) {
       champion:p.championName || "Picking",
       name:hidden ? "Hidden" : p.you ? "You" : p.riotId || p.gameName || "—",
       rank:rank(p.solo), flex:rank(p.flex),
-      record:form?.shortText || (p.scout?.status==="pending" ? "…" : "—"),
+      pending,
+      record:form?.shortText || (pending ? "…" : "—"),
       scope:form?.scope || "", kda:form?.kda!=null ? form.kda.toFixed(2) : "—",
-      label:signal?.label || (form ? "—" : hidden ? "Hidden" : p.scout?.status==="pending" ? "Checking…" : "Unavailable"),
+      label:signal?.label || (form ? "—" : hidden ? "Hidden" : pending ? "Checking…" : p.scout?.status==="empty" ? "No games" : "Unavailable"),
       tone:signal?.tone || "", streak:hidden ? "" : streak?.proof || "",
       lastGame:hidden ? "" : p.scout?.lastGame?.label || "",
       lastGameChamp:hidden ? "" : p.scout?.lastGame?.championName || "",

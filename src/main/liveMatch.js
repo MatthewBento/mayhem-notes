@@ -524,6 +524,7 @@ function createLiveMatch(options = {}) {
           if (payload) {
             ranksByPuuid[puuid] = parseRankedStats(payload);
             delete rankRetryAt[puuid];
+            lastRoster = decorateRoster(rebuildRosterFromCache());
           } else {
             rankRetryAt[puuid] = Date.now() + 4000;
           }
@@ -625,7 +626,14 @@ function createLiveMatch(options = {}) {
       roster = { ...roster, champSelect: false, loading: true, status: "Loading" };
     }
     rememberRosterIdentities(roster);
-    return attachLobbyScout(roster, lobbyHistory.snapshot(), scoutOptions());
+    const scout = scoutOptions();
+    // Include players waiting for a worker, before their requests are in flight.
+    if (enriching) {
+      for (const player of [...(roster.blue || []), ...(roster.red || [])]) {
+        if (player.puuid && !player.hidden && !player.anonymous) scout.pendingPuuids.add(player.puuid);
+      }
+    }
+    return attachLobbyScout(roster, lobbyHistory.snapshot(), scout);
   }
 
   async function scoutRoster(auth, roster) {
@@ -756,6 +764,7 @@ function createLiveMatch(options = {}) {
       return;
     }
     enriching = true;
+    decorateRoster(roster);
     Promise.resolve()
       .then(async () => {
         rememberSessionIdentities(lastSession);
@@ -763,20 +772,17 @@ function createLiveMatch(options = {}) {
         lastRoster = decorateRoster(rebuildRosterFromCache());
         notifyLobby();
         refreshLastGame(auth);
-        await refreshRanks(auth, lastRoster, lastSession);
-        lastRoster = decorateRoster(rebuildRosterFromCache());
-        notifyLobby();
-        await scoutRoster(auth, lastRoster);
-        lastRoster = decorateRoster(rebuildRosterFromCache());
-        notifyLobby();
+        await Promise.allSettled([
+          refreshRanks(auth, lastRoster, lastSession),
+          scoutRoster(auth, lastRoster),
+        ]);
       })
-      .catch(() => {
-        lastRoster = decorateRoster(rebuildRosterFromCache() || roster);
-        notifyLobby();
-      })
+      .catch(() => { /* Keep the available roster if identity resolution fails. */ })
       .finally(() => {
         enriching = false;
         resolvingIds = false;
+        lastRoster = decorateRoster(rebuildRosterFromCache());
+        notifyLobby();
         if (enrichQueued) {
           enrichQueued = false;
           startEnrich(auth, lastRoster);
