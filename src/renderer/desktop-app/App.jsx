@@ -1123,6 +1123,45 @@ function PlayersView({ roster }) {
   );
 }
 
+function teamGroups(ids, pairs) {
+  // On a five-player side we can check every subset. Each new member
+  // needs repeat games with everyone already in the group.
+  const candidates = [];
+  function extend(members, start, games) {
+    if (members.length >= 2) candidates.push({ members, games });
+    if (members.length === 5) return;
+    for (let i = start; i < ids.length; i++) {
+      const links = members.map((j) => pairs.get(`${j}-${i}`));
+      if (links.every(Boolean)) {
+        extend([...members, i], i + 1, games + links.reduce((sum, link) => sum + link.games, 0));
+      }
+    }
+  }
+  extend([], 0, 0);
+
+  // A five-player team fits at most two groups. Break size ties by
+  // how many players we can cover, then by combined pair history.
+  candidates.sort((a, b) => b.members.length - a.members.length || b.games - a.games);
+  const overlaps = (a, b) => a.members.some((i) => b.members.includes(i));
+  let best = [];
+  let bestGames = 0;
+  for (const group of candidates) {
+    if (group.members.length < candidates[0].members.length) break;
+    const partner = candidates.find((other) => !overlaps(group, other));
+    const choice = partner ? [group, partner] : [group];
+    const games = group.games + (partner?.games ?? 0);
+    if (choice.length > best.length || (choice.length === best.length && games > bestGames)) {
+      best = choice;
+      bestGames = games;
+    }
+  }
+  return best.map((group) => ({
+    ...group,
+    ambiguous: candidates.some((other) => other !== group &&
+      other.members.length === group.members.length && overlaps(group, other)),
+  }));
+}
+
 function TeamParty({ block, duos }) {
   const ids = block.players.map((player) => player.puuid);
   const pairs = new Map();
@@ -1131,32 +1170,42 @@ function TeamParty({ block, duos }) {
     const a = ids.indexOf(duo.firstPuuid);
     const b = ids.indexOf(duo.secondPuuid);
     if (a < 0 || b < 0 || a === b) continue;
-    pairs.set([a, b].sort().join("-"), duo);
+    const key = `${Math.min(a, b)}-${Math.max(a, b)}`;
+    if (!pairs.has(key) || pairs.get(key).games < duo.games) pairs.set(key, duo);
   }
 
-  // Pair history cannot establish that the five queued together today.
-  const fullTeam = ids.length === 5 && pairs.size === 10;
   const pending = block.players.some((player) => player.scout?.status === "pending");
   if (!pairs.size) {
     return (
       <div className="duo-callout-bar">
-        Five-stack unknown · {pending ? "Checking history…" : "No repeat pairs found in available history"}
+        {pending ? "Checking history…" : "No repeat pairs found in available history"}
       </div>
     );
   }
 
   const rows = [...pairs.values()];
-  const first = rows[0];
+  const groups = teamGroups(ids, pairs);
+  const groupedPairs = groups.reduce((sum, { members }) => sum + members.length * (members.length - 1) / 2, 0);
+  const labels = { 2: "duo", 3: "trio", 4: "four-stack", 5: "five-stack" };
   return (
     <details className="duo-callout-bar">
       <summary>
-        <strong>{fullTeam ? "Likely five-stack" : "Five-stack unknown"}</strong>
-        {" · "}
-        {fullTeam ? "All 10 pairs played together 3+ times" : pairs.size === 1
-          ? `Likely duo · ${first.first} + ${first.second} (${first.games} games)`
-          : `${pairs.size} repeat pairs`}
+        {groups.map(({ members, ambiguous, games }) => {
+          const size = members.length;
+          const names = members.map((i) => block.players[i].championName || block.players[i].riotId || "Picking");
+          return (
+            <span className="party-group" key={members.join("-")}>
+              <strong>{ambiguous ? "Possible" : "Likely"} {labels[size]}</strong>
+              {" · "}
+              {size === 5 ? "All 10 pairs played together 3+ times" : names.join(" + ")}
+              {size === 2 && ` (${games} games)`}
+            </span>
+          );
+        })}
+        {pairs.size > groupedPairs && <span> · {pairs.size} repeat pairs total</span>}
+        {pending && <span> · Checking history…</span>}
       </summary>
-      <p>Recent games as teammates. Current parties are unconfirmed.</p>
+      <p>Each pair played 3+ games as teammates, possibly in different matches. Current parties are unconfirmed.</p>
       <ul>
         {rows.map(({ first, second, games, firstPuuid, secondPuuid }) => (
           <li key={`${firstPuuid}-${secondPuuid}`}>
