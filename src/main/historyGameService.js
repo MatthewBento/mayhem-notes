@@ -63,8 +63,25 @@ function createHistoryGameService(options = {}) {
       return fallback();
     }
 
+    let champByNumeric = bundledChampByNumeric;
+    let championsLoaded = false;
+    const loadChampions = async () => {
+      if (!championsLoaded) {
+        championsLoaded = true;
+        try {
+          champByNumeric = { ...bundledChampByNumeric, ...(await readChampByNumeric()) };
+        } catch (_error) {
+          champByNumeric = bundledChampByNumeric;
+        }
+      }
+      return champByNumeric;
+    };
+    const shape = async (payload) =>
+      shapeMatchHistoryGame(payload, { gameId, localHint: hint, champByNumeric: await loadChampions() });
+
     let raw = userDataDir ? getCachedGame(userDataDir, gameId) : null;
-    if (userDataDir && !isValidHistoryGame(raw)) {
+    let detail = raw && isValidHistoryGame(raw) ? await shape(raw) : null;
+    if (userDataDir && !detail) {
       const games = readStore(userDataDir);
       if (games && Object.prototype.hasOwnProperty.call(games, gameId)) {
         deleteCachedGame(userDataDir, gameId);
@@ -75,7 +92,10 @@ function createHistoryGameService(options = {}) {
 
     if (!raw && simDesktop) {
       raw = await loadSimFixture(gameId);
-      if (raw) source = "sim";
+      if (raw) {
+        source = "sim";
+        detail = await shape(raw);
+      }
     }
 
     if (!raw) {
@@ -93,18 +113,12 @@ function createHistoryGameService(options = {}) {
         result.error = "Could not load this game from the League client.";
         return result;
       }
-      if (userDataDir && isValidHistoryGame(raw)) {
+      detail = isValidHistoryGame(raw) ? await shape(raw) : null;
+      if (userDataDir && detail) {
         putCachedGame(userDataDir, gameId, raw);
       }
     }
 
-    let champByNumeric = bundledChampByNumeric;
-    try {
-      champByNumeric = { ...bundledChampByNumeric, ...(await readChampByNumeric()) };
-    } catch (_error) {
-      champByNumeric = bundledChampByNumeric;
-    }
-    const detail = shapeMatchHistoryGame(raw, { gameId, localHint: hint, champByNumeric });
     if (!detail) {
       const result = fallback();
       result.error = result.detail ? "" : "Match data was incomplete.";

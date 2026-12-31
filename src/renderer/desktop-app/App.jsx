@@ -875,7 +875,7 @@ function HistoryMatch({ match }) {
   const loadedRef = useRef(null);
   const matchRowId = match.id;
   const gameId = match.gameId ? String(match.gameId) : "";
-  const savedDetail = useMemo(() => savedHistoryDetail(match), [matchRowId, gameId, match.scoreboard]);
+  const savedDetail = useMemo(() => savedHistoryDetail(match), [matchRowId, gameId, match.scoreboard, match.damage, match.items, match.augments]);
   const matchRef = useRef(match);
   matchRef.current = match;
 

@@ -55,14 +55,36 @@ function riotIdFromIdentity(identity) {
 
 function isValidHistoryGame(payload) {
   const game = normalizeHistoryGamePayload(payload);
-  return Boolean(
-    game &&
-      Array.isArray(game.participants) &&
-      game.participants.length &&
-      game.participants.every(
-        (participant) => participant && typeof participant === "object" && !Array.isArray(participant),
-      ),
-  );
+  if (!game || !Array.isArray(game.participants) || !game.participants.length) return false;
+  const participantIds = new Set();
+  for (const participant of game.participants) {
+    if (!participant || typeof participant !== "object" || Array.isArray(participant)) return false;
+    const teamId = asNumber(participant.teamId);
+    if (teamId == null || teamId <= 0) return false;
+    const championId = participant.championId;
+    const numericChampion = asNumber(championId);
+    const hasChampion =
+      (numericChampion != null && numericChampion > 0) ||
+      (numericChampion == null && typeof championId === "string" && championId.trim() !== "") ||
+      (typeof participant.championName === "string" && participant.championName.trim() !== "");
+    if (!hasChampion) return false;
+    const stats = participant.stats || participant;
+    if (typeof stats !== "object" || Array.isArray(stats)) return false;
+    if (!["win", "kills", "deaths", "assists", "totalDamageDealtToChampions", "TOTAL_DAMAGE_DEALT_TO_CHAMPIONS", "totalDamageDealt"]
+      .some((key) => stats[key] != null)) return false;
+    const id = String(participant.participantId ?? "").trim();
+    if (id) {
+      if (participantIds.has(id)) return false;
+      participantIds.add(id);
+    }
+  }
+  if (Array.isArray(game.participantIdentities)) {
+    for (const identity of game.participantIdentities) {
+      const id = String(identity?.participantId ?? "").trim();
+      if (id && !participantIds.has(id)) return false;
+    }
+  }
+  return true;
 }
 
 function participantChampionKey(participant, champByNumeric) {
@@ -257,8 +279,12 @@ function shapeFallbackFromMatch(match) {
     kills: asNumber(row.kills),
     deaths: asNumber(row.deaths),
     assists: asNumber(row.assists),
-    damage: asNumber(row.damage),
-    items: Array.isArray(row.items) ? row.items : [],
+    damage:
+      row.you === true && asNumber(row.damage) == null ? asNumber(match.damage) : asNumber(row.damage),
+    items:
+      row.you === true && (!Array.isArray(row.items) || row.items.length === 0)
+        ? Array.isArray(match.items) ? match.items : []
+        : Array.isArray(row.items) ? row.items : [],
     augments: row.you ? localAugments : [],
     you: row.you === true,
     side: row.side === "enemy" ? "enemy" : "ally",
