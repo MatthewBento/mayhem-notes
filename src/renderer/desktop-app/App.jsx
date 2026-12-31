@@ -21,6 +21,7 @@ import localHistoryApi from "../../shared/localHistory.js";
 import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
 import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
+import championOfferViewApi from "../../shared/championOfferView.js";
 import personalNotesApi from "../../shared/personalNotes.js";
 import {
   YEARIN_RECAP_YEARS,
@@ -54,6 +55,12 @@ const { updateBannerCopy } = updatesApi;
 const { kdaLabel, resultLabel } = localHistoryApi;
 const { savedHistoryDetail, runHistoryExpandFetch } = historyExpandFetchApi;
 const { benchPersonalRecord, championDescriptorFromBenchOption } = benchPersonalRecordApi;
+const {
+  benchWinRateClass: offerWinRateClass,
+  formatOfferWinRateParts,
+  formatOfferTier,
+  offerGridCountClass,
+} = championOfferViewApi;
 
 const SIDEBAR_PREF_KEY = "mayhem-sidebar-collapsed";
 
@@ -575,13 +582,18 @@ function GuideView({
     />
   ) : null;
 
+  const compactEmpty = Boolean(roster && roster.champSelect);
+  const emptyMessage = build?.message || "No verified build available for this champion.";
+  const emptyNode = compactEmpty ? (
+    <p className="guide-empty-muted">{emptyMessage}</p>
+  ) : (
+    <div className="waiting">{emptyMessage}</div>
+  );
   if (!build || !build.ok) {
-    if (!showPersonalNote) {
-      return <div className="waiting">{build?.message || "No verified build available for this champion."}</div>;
-    }
+    if (!showPersonalNote) return emptyNode;
     return (
       <div className="guide-layout">
-        <div className="waiting">{build?.message || "No verified build available for this champion."}</div>
+        {emptyNode}
         <aside className="guide-aside">{personalNote}</aside>
       </div>
     );
@@ -1170,50 +1182,78 @@ function playerAccent(player, blockSide, yourSide) {
 }
 
 function ChampionOffer({ offer }) {
-  const [pending, setPending] = useState(false);
+  const [lockingId, setLockingId] = useState(0);
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+  const defaultHint = "Click a champion to lock in through League";
   async function pick(champion) {
-    if (pending) return;
-    setPending(true);
-    setMessage("Picking " + (champion.name || "#" + champion.numericId) + "...");
+    if (lockingId) return;
+    const id = champion.numericId;
+    setLockingId(id);
+    setIsError(false);
+    setMessage("");
     try {
-      const result = await window.mayhem.pickChampion(offer.key, champion.numericId);
+      const result = await window.mayhem.pickChampion(offer.key, id);
       setMessage(result.message);
-      setPending(result.ok);
+      setIsError(!result.ok);
+      if (!result.ok) setLockingId(0);
     } catch {
       setMessage("Check your pick in League.");
-      setPending(false);
+      setIsError(true);
+      setLockingId(0);
     }
   }
+  const gridClass = offerGridCountClass(offer.champions.length);
   return (
-    <section className="bench-strip" aria-label="Champion choices">
-      <header className="bench-strip-head">
+    <section className="mayhem-offer" aria-label="Champion choices">
+      <header className="mayhem-offer-head">
         <div className="kicker">ARAM Mayhem champion choice</div>
-        <span className="champ-meta" role="status">{message || "Click a champion to lock in through League"}</span>
+        <p
+          className={`mayhem-offer-status champ-meta${isError ? " is-error" : ""}${message ? " has-message" : ""}`}
+          role="status"
+        >
+          {message || defaultHint}
+        </p>
       </header>
-      <div className="bench-row">
+      <div className={`mayhem-offer-grid ${gridClass}`}>
         {offer.champions.map((champion) => {
           const wrLabel = champion.winRateLabel || champion.winRate || "—";
           const tierLetter = champion.tierLabel || champion.tier || "";
+          const locking = lockingId === champion.numericId;
+          const disabled = Boolean(lockingId);
+          const tierLine = formatOfferTier(tierLetter);
+          const wrParts = formatOfferWinRateParts(wrLabel);
           return (
             <button
               type="button"
-              className={`bench-card${champion.best ? " best" : ""}`}
+              className={`mayhem-offer-card${champion.best ? " is-best" : ""}${locking ? " is-locking" : ""}`}
               key={champion.numericId}
-              disabled={pending}
+              disabled={disabled}
+              aria-busy={locking || undefined}
               onClick={() => pick(champion)}
             >
-              <span className="bench-card-main">
-                <Icon src={portraitUrl(champion.championId)} name={champion.name} className="portrait" />
-                <span className="bench-copy">
-                  <span className="bench-name">{champion.name || "#" + champion.numericId}</span>
-                  <span className="champ-meta">Click to pick</span>
-                </span>
-                <span className="bench-stats">
-                  <span className={`bench-wr mono ${benchWinRateClass(wrLabel)}`}>{wrLabel}</span>
-                  <span className={`bench-tier ${benchTierClass(tierLetter)}`}>{tierLetter || "—"}</span>
-                </span>
+              <span className="mayhem-offer-portrait">
+                <Icon
+                  src={portraitUrl(champion.championId)}
+                  name={champion.name}
+                  className="mayhem-offer-portrait-img"
+                />
               </span>
+              <span className="mayhem-offer-body">
+                <span className="mayhem-offer-name">{champion.name || "#" + champion.numericId}</span>
+                <span className={`mayhem-offer-wr mono ${offerWinRateClass(wrLabel)}`}>
+                  <span className="mayhem-offer-wr-value">{wrParts.percent}</span>
+                  {wrParts.showSuffix ? (
+                    <span className="mayhem-offer-wr-suffix" aria-hidden="true">
+                      {" WR"}
+                    </span>
+                  ) : null}
+                </span>
+                {tierLine ? (
+                  <span className={`mayhem-offer-tier ${benchTierClass(tierLetter)}`}>{tierLine}</span>
+                ) : null}
+              </span>
+              {locking ? <span className="mayhem-offer-locking">Locking…</span> : null}
             </button>
           );
         })}
