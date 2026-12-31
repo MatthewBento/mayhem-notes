@@ -73,7 +73,7 @@ const { enemyCounterTips } = require("../shared/enemyCounters");
 const { findClientAuth, lcuRequest, readMatchHistoryGame, summonerPuuid } = require("./lcu");
 const { createHistoryGameService } = require("./historyGameService");
 const { applyRunes, applySpells, addItemSet, removeBlitzSets, removeMayhemItemSets } = require("./lcuWriter");
-const { championFromId, loadLookups } = require("./externalBuilds");
+const { championFromId, cachedChampionLookup, loadLookups } = require("./externalBuilds");
 const { attachPlans } = require("./funPlan");
 const { allowsMayhemLiveData } = require("../shared/liveGuide");
 const { skillHighlightState } = require("../shared/skillLevel");
@@ -2147,6 +2147,7 @@ async function boot() {
   matchRecorder = createMatchRecorder({ userDataDir: app.getPath("userData") });
   historyGameService = createHistoryGameService({
     userDataDir: app.getPath("userData"),
+    readChampByNumeric: cachedChampionLookup,
     simDesktop,
     readAuth: findClientAuth,
     readGame: (auth, gameId) => readMatchHistoryGame(auth, gameId),

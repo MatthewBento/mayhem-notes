@@ -872,6 +872,7 @@ function HistoryMatch({ match }) {
   const [loadError, setLoadError] = useState("");
   const [source, setSource] = useState("");
   const attemptRef = useRef(0);
+  const loadedRef = useRef(null);
   const matchRowId = match.id;
   const gameId = match.gameId ? String(match.gameId) : "";
   const savedDetail = useMemo(() => savedHistoryDetail(match), [matchRowId, gameId, match.scoreboard]);
@@ -883,7 +884,10 @@ function HistoryMatch({ match }) {
       open,
       gameId,
       match: matchRef.current,
-      hasDetail: Boolean(detail),
+      hasDetail: Boolean(loadedRef.current?.detail),
+      partial: Boolean(
+        loadedRef.current?.detail?.partial || loadedRef.current?.source === "fallback",
+      ),
       fetchDetail: requestHistoryGameDetail,
       attemptRef,
       onLoading: () => {
@@ -891,6 +895,7 @@ function HistoryMatch({ match }) {
         setLoadError("");
       },
       onSuccess: (payload) => {
+        loadedRef.current = payload;
         setDetail(payload.detail);
         setSource(payload.source || "");
         setLoadState("ready");
@@ -901,7 +906,7 @@ function HistoryMatch({ match }) {
         setLoadError(message);
       },
     });
-  }, [open, matchRowId, gameId, detail]);
+  }, [open, matchRowId, gameId]);
 
   const fallbackNote =
     source === "fallback" || detail?.partial
@@ -952,13 +957,13 @@ function HistoryMatch({ match }) {
         <div className="history-details">
           {gameId ? (
             <>
-              {loadState === "loading" && !detail ? (
+              {loadState === "loading" && !detail && !savedDetail ? (
                 <p className="history-board-status">Loading match from League client…</p>
               ) : null}
               {loadState === "error" && !detail ? (
                 <p className="history-board-status error">{loadError}</p>
               ) : null}
-              <HistoryScoreboard detail={detail} note={fallbackNote} />
+              <HistoryScoreboard detail={detail || savedDetail} note={fallbackNote} />
             </>
           ) : savedDetail ? (
             <HistoryScoreboard

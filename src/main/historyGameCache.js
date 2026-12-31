@@ -51,8 +51,18 @@ function putCachedGame(userDataDir, gameId, payload) {
   writeStore(userDataDir, games);
 }
 
+function deleteCachedGame(userDataDir, gameId) {
+  const id = String(gameId || "").trim();
+  if (!id) return;
+  const games = readStore(userDataDir);
+  if (!games || !Object.prototype.hasOwnProperty.call(games, id)) return;
+  delete games[id];
+  writeStore(userDataDir, games);
+}
+
 module.exports = {
   CACHE_LIMIT,
+  deleteCachedGame,
   getCachedGame,
   putCachedGame,
   readStore,

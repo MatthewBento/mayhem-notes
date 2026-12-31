@@ -45,6 +45,18 @@ const maps = (() => {
   return { byNumeric, byNorm, byDdragonKey };
 })();
 
+const bundledChampByNumeric = (() => {
+  const names = new Map(
+    mayhemChampionRows.map((row) => [String(row.championId || "").trim(), row.name?.en || ""]),
+  );
+  return Object.fromEntries(
+    Object.entries(shopChampionIds || {}).map(([key, numeric]) => [
+      Number(numeric),
+      { championId: key, name: names.get(key) || key },
+    ]),
+  );
+})();
+
 function resolveChampionPortraitId(input = {}) {
   const { byNumeric, byNorm, byDdragonKey } = maps;
   const rawId = String(input.championId || "").trim();
@@ -77,6 +89,7 @@ function championPortraitUrl(patch, portraitId) {
 }
 
 module.exports = {
+  bundledChampByNumeric,
   resolveChampionPortraitId,
   championPortraitUrl,
   maps,

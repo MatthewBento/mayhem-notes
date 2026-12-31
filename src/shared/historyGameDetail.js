@@ -1,8 +1,8 @@
 "use strict";
 
 const { normalizeHistoryGamePayload } = require("./lastGameLobby");
-const { championFromLookup, participantForPlayer } = require("./matchHistory");
-const { resolveChampionPortraitId } = require("./championPortrait");
+const { championFromLookup, champKey } = require("./matchHistory");
+const { resolveChampionPortraitId, bundledChampByNumeric } = require("./championPortrait");
 
 function asNumber(value) {
   if (value == null || value === "") return null;
@@ -53,26 +53,79 @@ function riotIdFromIdentity(identity) {
   return riotId || gameName || "";
 }
 
-function sameScore(a, b) {
-  return a?.kills === b?.kills && a?.deaths === b?.deaths && a?.assists === b?.assists;
+function isValidHistoryGame(payload) {
+  const game = normalizeHistoryGamePayload(payload);
+  return Boolean(
+    game &&
+      Array.isArray(game.participants) &&
+      game.participants.length &&
+      game.participants.every(
+        (participant) => participant && typeof participant === "object" && !Array.isArray(participant),
+      ),
+  );
 }
 
-function resolveLocalParticipant(game, localHint = {}) {
+function participantChampionKey(participant, champByNumeric) {
+  const champ = championFromLookup(participant.championId, participant.championName, champByNumeric);
+  return (
+    resolveChampionPortraitId({
+      championId: champ.championId,
+      championName: champ.championName,
+      championNumericId: champ.championNumericId,
+    }) || champKey(champ.championName || champ.championId)
+  );
+}
+
+function resolveLocalParticipant(game, localHint = {}, champByNumeric = bundledChampByNumeric) {
+  const participants = Array.isArray(game.participants) ? game.participants : [];
   const puuid = String(localHint.puuid || "").trim();
   if (puuid) {
-    const hit = participantForPlayer(game, puuid);
-    if (hit) return hit;
+    const identities = Array.isArray(game.participantIdentities) ? game.participantIdentities : [];
+    const matchedIds = new Set(
+      identities
+        .filter((identity) => identity?.player && String(identity.player.puuid || "").trim() === puuid)
+        .map((identity) => String(identity.participantId ?? "").trim())
+        .filter(Boolean),
+    );
+    const byPuuid = participants.filter((participant) => {
+      const id = String(participant.participantId ?? "").trim();
+      return (id && matchedIds.has(id)) || String(participant.puuid || "").trim() === puuid;
+    });
+    if (byPuuid.length === 1) return byPuuid[0];
+    if (byPuuid.length > 1) return null;
   }
-  const championName = String(localHint.championName || "").trim().toLowerCase();
-  if (!championName) return null;
-  const participants = Array.isArray(game.participants) ? game.participants : [];
-  const candidates = participants.filter(
-    (row) => String(row?.championName || "").trim().toLowerCase() === championName,
+
+  const hintName = String(localHint.championName || "").trim();
+  const hintId = String(localHint.championId || "").trim();
+  const wanted =
+    (hintName && resolveChampionPortraitId({ championName: hintName })) ||
+    (hintId && resolveChampionPortraitId({ championId: hintId })) ||
+    champKey(hintName || hintId);
+  if (!wanted) return null;
+
+  let candidates = participants.filter(
+    (participant) => participantChampionKey(participant, champByNumeric) === wanted,
   );
   if (candidates.length === 1) return candidates[0];
-  return (
-    candidates.find((row) => sameScore(row.stats || row, localHint)) || candidates[0] || null
-  );
+  if (!candidates.length) return null;
+
+  const teamId = asNumber(localHint.teamId);
+  if (teamId != null) {
+    candidates = candidates.filter((participant) => asNumber(participant.teamId) === teamId);
+    if (candidates.length === 1) return candidates[0];
+  }
+
+  const scoreKeys = ["kills", "deaths", "assists"];
+  if (scoreKeys.every((key) => asNumber(localHint[key]) != null)) {
+    candidates = candidates.filter((participant) => {
+      const stats = participant.stats || participant;
+      return scoreKeys.every(
+        (key) => asNumber(stats[key]) != null && asNumber(stats[key]) === asNumber(localHint[key]),
+      );
+    });
+    if (candidates.length === 1) return candidates[0];
+  }
+  return null;
 }
 
 function teamWin(participants, teamId) {
@@ -130,48 +183,37 @@ function normalizePlayerRow(row, options = {}) {
 }
 
 function shapeMatchHistoryGame(payload, options = {}) {
+  if (!isValidHistoryGame(payload)) return null;
   const game = normalizeHistoryGamePayload(payload);
-  if (!game || !Array.isArray(game.participants) || !game.participants.length) return null;
-  const localParticipant = resolveLocalParticipant(game, options.localHint || {});
-  const localTeamId =
-    localParticipant?.teamId != null
-      ? Number(localParticipant.teamId)
-      : options.localHint?.teamId != null
-        ? Number(options.localHint.teamId)
-        : null;
+  const champByNumeric = options.champByNumeric || bundledChampByNumeric;
+  const localParticipant = resolveLocalParticipant(game, options.localHint || {}, champByNumeric);
+  if (!localParticipant) return null;
+  const localTeamId = asNumber(localParticipant.teamId);
+  if (localTeamId == null || game.participants.some((participant) => asNumber(participant.teamId) == null)) {
+    return null;
+  }
   const identities = Array.isArray(game.participantIdentities) ? game.participantIdentities : [];
   const identityByParticipantId = new Map(
-    identities.map((identity) => [String(identity.participantId ?? "").trim(), identity]),
+    identities
+      .filter(Boolean)
+      .map((identity) => [String(identity.participantId ?? "").trim(), identity]),
   );
   const rows = [];
   for (const participant of game.participants) {
     const participantId = String(participant.participantId ?? "").trim();
     const identity = identityByParticipantId.get(participantId);
-    const teamId = participant.teamId;
-    let side = "ally";
-    if (localTeamId != null && teamId != null) {
-      side = Number(teamId) === localTeamId ? "ally" : "enemy";
-    }
-    let you = localParticipant ? participant === localParticipant : false;
-    if (!you && options.localHint?.championName) {
-      const name = String(participant.championName || "").trim().toLowerCase();
-      const hint = String(options.localHint.championName).trim().toLowerCase();
-      if (name && name === hint && sameScore(participant.stats || participant, options.localHint)) {
-        you = true;
-      }
-    }
     rows.push({
       participant,
       participantId,
       riotId: riotIdFromIdentity(identity),
-      you,
-      side,
+      you: participant === localParticipant,
+      side: asNumber(participant.teamId) === localTeamId ? "ally" : "enemy",
     });
   }
   rows.sort((a, b) => Number(a.participantId) - Number(b.participantId));
   const players = rows.map((row) =>
     normalizePlayerRow(row, {
-      champByNumeric: options.champByNumeric,
+      champByNumeric,
       localAugments: row.you ? options.localHint?.augments : null,
     }),
   );
@@ -269,6 +311,7 @@ function shapeFallbackFromMatch(match) {
 function localHintFromMatch(match) {
   if (!match || typeof match !== "object") return {};
   return {
+    championId: match.championId,
     championName: match.championName,
     kills: match.kills,
     deaths: match.deaths,
@@ -282,6 +325,7 @@ function localHintFromMatch(match) {
 
 module.exports = {
   asNumber,
+  isValidHistoryGame,
   itemIdsFromStats,
   augmentsFromParticipant,
   shapeMatchHistoryGame,

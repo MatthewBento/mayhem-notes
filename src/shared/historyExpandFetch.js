@@ -12,13 +12,14 @@ function runHistoryExpandFetch({
   gameId,
   match,
   hasDetail,
+  partial,
   fetchDetail,
   attemptRef,
   onLoading,
   onSuccess,
   onError,
 }) {
-  if (!open || hasDetail || !gameId) return;
+  if (!open || (hasDetail && !partial) || !gameId) return;
 
   const attempt = ++attemptRef.current;
   onLoading();

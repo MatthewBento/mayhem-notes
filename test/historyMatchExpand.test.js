@@ -133,3 +133,100 @@ test("history row loads after open, ignores stale responses when closed, and ret
     root.unmount();
   });
 });
+test("history row retries partial snapshots on reopen and keeps the saved board meanwhile", async () => {
+  const window = new Window();
+  global.window = window;
+  global.document = window.document;
+
+  const player = (championName, riotId, you = false) => ({
+    championPortraitId: championName,
+    championName,
+    riotId,
+    you,
+    kills: 2,
+    deaths: 1,
+    assists: 7,
+    damage: 100,
+    damagePct: 100,
+    items: [],
+    augments: [],
+  });
+  const partial = {
+    partial: true,
+    ally: { win: true, players: [player("Lux", "Saved#NA1", true)] },
+    enemy: { win: false, players: [] },
+  };
+  const full = {
+    ally: { win: true, players: [player("Lux", "Full#NA1", true)] },
+    enemy: { win: false, players: [] },
+  };
+  const pending = [];
+  global.window.mayhem = {
+    fetchHistoryGame: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+  };
+
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const match = {
+    id: "row-partial",
+    gameId: "44002",
+    championId: "Lux",
+    championName: "Lux",
+    win: true,
+    scoreboard: [{ championName: "Lux", riotId: "", side: "ally", you: true }],
+  };
+  const settle = async (fn) => {
+    await act(async () => {
+      if (fn) fn();
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    });
+  };
+
+  try {
+    await act(async () => {
+      root.render(createElement(HistoryMatch, { match }));
+    });
+    const details = container.querySelector("details");
+    const toggle = (open) => settle(() => toggleDetails(window, details, open));
+
+    await toggle(true);
+    assert.equal(pending.length, 1);
+    assert.ok(container.querySelector(".history-scoreboard"));
+    await settle(() => pending[0].resolve({ detail: partial, source: "fallback" }));
+    assert.match(container.textContent, /Saved#NA1/);
+    assert.equal(pending.length, 1);
+
+    await toggle(false);
+    await toggle(true);
+    assert.equal(pending.length, 2);
+    assert.match(container.textContent, /Saved#NA1/);
+    await settle(() => pending[1].reject(new Error("offline")));
+    assert.match(container.textContent, /Saved#NA1/);
+    assert.equal(pending.length, 2);
+
+    await toggle(false);
+    await toggle(true);
+    assert.equal(pending.length, 3);
+    assert.match(container.textContent, /Saved#NA1/);
+    await settle(() => pending[2].resolve({ detail: partial, source: "fallback" }));
+    assert.equal(pending.length, 3);
+
+    await toggle(false);
+    await toggle(true);
+    assert.equal(pending.length, 4);
+    assert.match(container.textContent, /Saved#NA1/);
+    await settle(() => pending[3].resolve({ detail: full, source: "lcu" }));
+    assert.match(container.textContent, /Full#NA1/);
+    assert.doesNotMatch(container.textContent, /Saved#NA1/);
+
+    await toggle(false);
+    await toggle(true);
+    assert.equal(pending.length, 4);
+    assert.match(container.textContent, /Full#NA1/);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+  }
+});

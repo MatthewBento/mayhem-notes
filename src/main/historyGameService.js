@@ -2,12 +2,14 @@
 
 const fs = require("fs");
 const path = require("path");
-const { getCachedGame, putCachedGame } = require("./historyGameCache");
+const { getCachedGame, putCachedGame, deleteCachedGame, readStore } = require("./historyGameCache");
 const {
+  isValidHistoryGame,
   shapeMatchHistoryGame,
   shapeFallbackFromMatch,
   localHintFromMatch,
 } = require("../shared/historyGameDetail");
+const { bundledChampByNumeric } = require("../shared/championPortrait");
 
 function simFixturePath(gameId) {
   const root = path.join(__dirname, "..", "..");
@@ -35,6 +37,7 @@ function createHistoryGameService(options = {}) {
     readAuth = async () => null,
     readGame = async () => null,
     readLocalPuuid = async () => "",
+    readChampByNumeric = () => bundledChampByNumeric,
   } = options;
 
   async function fetchGameDetail(input = {}) {
@@ -61,6 +64,13 @@ function createHistoryGameService(options = {}) {
     }
 
     let raw = userDataDir ? getCachedGame(userDataDir, gameId) : null;
+    if (userDataDir && !isValidHistoryGame(raw)) {
+      const games = readStore(userDataDir);
+      if (games && Object.prototype.hasOwnProperty.call(games, gameId)) {
+        deleteCachedGame(userDataDir, gameId);
+      }
+      raw = null;
+    }
     let source = raw ? "cache" : "";
 
     if (!raw && simDesktop) {
@@ -77,16 +87,24 @@ function createHistoryGameService(options = {}) {
       }
       try {
         raw = await readGame(auth, gameId);
-        if (raw && userDataDir) putCachedGame(userDataDir, gameId, raw);
         source = "lcu";
       } catch (_error) {
         const result = fallback();
         result.error = "Could not load this game from the League client.";
         return result;
       }
+      if (userDataDir && isValidHistoryGame(raw)) {
+        putCachedGame(userDataDir, gameId, raw);
+      }
     }
 
-    const detail = shapeMatchHistoryGame(raw, { gameId, localHint: hint });
+    let champByNumeric = bundledChampByNumeric;
+    try {
+      champByNumeric = { ...bundledChampByNumeric, ...(await readChampByNumeric()) };
+    } catch (_error) {
+      champByNumeric = bundledChampByNumeric;
+    }
+    const detail = shapeMatchHistoryGame(raw, { gameId, localHint: hint, champByNumeric });
     if (!detail) {
       const result = fallback();
       result.error = result.detail ? "" : "Match data was incomplete.";
