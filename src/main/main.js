@@ -55,6 +55,13 @@ const {
 } = require("../shared/funBuilds");
 const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
 const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shared/settings");
+const { champSelectLobbyKey } = require("../shared/champSelectSync");
+const {
+  emptyChampOfferForegroundState,
+  resetChampOfferForegroundState,
+  shouldForegroundChampOffer,
+  markChampOfferForegrounded,
+} = require("../shared/champSelectOfferForeground");
 const { createYearInLolView } = require("./yearInLolView");
 const {
   resolveYearInAccount,
@@ -137,6 +144,7 @@ let championBuild = null;
 let clientConnected = false;
 let champSelect = null;
 let benchOptions = [];
+let champOfferForeground = emptyChampOfferForegroundState();
 let funIndex = null;
 let itemsByName = {};
 let liveView = "guide";
@@ -823,6 +831,20 @@ function createDesktop(show, tab) {
   });
 }
 
+function focusDesktopForChampOffer() {
+  createDesktop(true);
+  if (!desktop || desktop.isDestroyed()) return;
+  if (desktop.isMinimized()) desktop.restore();
+  desktop.show();
+  if (process.platform === "win32") {
+    desktop.setAlwaysOnTop(true, "screen-saver");
+    desktop.focus();
+    desktop.setAlwaysOnTop(false);
+  } else {
+    desktop.focus();
+  }
+}
+
 function createTray() {
   const iconPath = path.join(__dirname, "..", "renderer", "mayhem-tray.png");
   const image = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
@@ -1053,6 +1075,28 @@ async function pollLive() {
       clientConnected = Boolean(next.clientConnected);
       champSelect = next.champSelect || null;
       benchOptions = next.benchOptions || [];
+      if (next.phase !== "ChampSelect") {
+        resetChampOfferForegroundState(champOfferForeground, "");
+      } else if (
+        champSelect &&
+        champSelect.offer &&
+        champSelect.offer.champions &&
+        champSelect.offer.champions.length >= 2 &&
+        next.mode &&
+        next.mode.isMayhem
+      ) {
+        const lobbyKey = champSelectLobbyKey(champSelect);
+        if (
+          shouldForegroundChampOffer(champOfferForeground, {
+            lobbyKey,
+            hasOffer: true,
+            enabled: settings.foregroundChampSelectOffer !== false,
+          })
+        ) {
+          markChampOfferForegrounded(champOfferForeground);
+          focusDesktopForChampOffer();
+        }
+      }
       if (liveMatch.currentRoster) roster = liveMatch.currentRoster() || roster;
       if (newGame || newChampion || champSelectSwap || (liveNext.inGame && !wasInGame && next.gameId && lastGameId && next.gameId!==lastGameId)) resetGame(liveNext.championName);
       lastGameId = next.gameId || lastGameId;

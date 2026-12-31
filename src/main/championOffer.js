@@ -45,8 +45,9 @@ function createChampionPicker(currentOffer, refreshOffer) {
     try {
       const { offer, request } = await refreshOffer();
       if (offer?.key !== key || submitted === offer.actionKey || !offer.ids.includes(id) || currentOffer()?.key !== key) return expired;
-      await request("PATCH", "/lol-champ-select/v1/session/actions/" + offer.actionId,
-        { championId: id, completed: true });
+      const pick = pickChampionRequest(offer, id);
+      if (!pick) return expired;
+      await request(pick.method, pick.path, pick.body);
       submitted = offer.actionKey;
       return { ok: true, message: "Pick sent to League." };
     } catch {
@@ -57,4 +58,15 @@ function createChampionPicker(currentOffer, refreshOffer) {
   };
 }
 
-module.exports = { readChampionOffer, createChampionPicker };
+function pickChampionRequest(offer, championId) {
+  if (!offer || !Number.isSafeInteger(offer.actionId) || offer.actionId < 0) return null;
+  const id = Number(championId) || 0;
+  if (!Number.isSafeInteger(id) || id <= 0 || !Array.isArray(offer.ids) || !offer.ids.includes(id)) return null;
+  return {
+    method: "PATCH",
+    path: "/lol-champ-select/v1/session/actions/" + offer.actionId,
+    body: { championId: id, completed: true },
+  };
+}
+
+module.exports = { readChampionOffer, createChampionPicker, pickChampionRequest };

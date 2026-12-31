@@ -6,7 +6,17 @@ const { cardFrames } = require("../src/shared/cardFrames");
 const { resolveScan } = require("../src/shared/offerScan");
 const { gradeOffer } = require("../src/shared/augmentGrades");
 const { adjust } = require("../src/main/companion");
-const { readChampionOffer, createChampionPicker } = require("../src/main/championOffer");
+const {
+  readChampionOffer,
+  createChampionPicker,
+  pickChampionRequest,
+} = require("../src/main/championOffer");
+const {
+  emptyChampOfferForegroundState,
+  shouldForegroundChampOffer,
+  markChampOfferForegrounded,
+  resetChampOfferForegroundState,
+} = require("../src/shared/champSelectOfferForeground");
 
 test("a centered pair and a four-card row have separate, symmetric crops", () => {
   for (const count of [2, 4]) {
@@ -61,6 +71,48 @@ function lobby() {
     actions: [[{ id: 4, type: "pick", actorCellId: 2, isInProgress: true, completed: false }]],
   };
 }
+
+test("two- and three-choice Mayhem offers are detected from session fields", async () => {
+  const select = { ...lobby(), benchChampions: [], championChoices: [26, 202] };
+  const read = (session, ids) =>
+    readChampionOffer(flow, { ...session, championChoices: ids }, async () => ids);
+  assert.deepEqual((await read(select, [26, 202])).ids, [26, 202]);
+  assert.deepEqual((await read(select, [26, 202, 7])).ids, [26, 202, 7]);
+});
+
+test("pick request builder locks the champion through the active action", () => {
+  const offer = { actionId: 4, ids: [26, 202, 81] };
+  assert.deepEqual(pickChampionRequest(offer, 81), {
+    method: "PATCH",
+    path: "/lol-champ-select/v1/session/actions/4",
+    body: { championId: 81, completed: true },
+  });
+  assert.equal(pickChampionRequest(offer, 7), null);
+  assert.equal(pickChampionRequest(null, 26), null);
+});
+
+test("foregrounding runs once per champ-select lobby while choices are showing", () => {
+  const state = emptyChampOfferForegroundState();
+  const lobby = "0:abc|1:def";
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: lobby, hasOffer: true, enabled: true }),
+    true,
+  );
+  markChampOfferForegrounded(state);
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: lobby, hasOffer: true, enabled: true }),
+    false,
+  );
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: lobby, hasOffer: true, enabled: false }),
+    false,
+  );
+  resetChampOfferForegroundState(state, "0:xyz|1:def");
+  assert.equal(
+    shouldForegroundChampOffer(state, { lobbyKey: "0:xyz|1:def", hasOffer: true, enabled: true }),
+    true,
+  );
+});
 
 test("only the active local Mayhem action with a limited offer is eligible", async () => {
   const select = lobby();
