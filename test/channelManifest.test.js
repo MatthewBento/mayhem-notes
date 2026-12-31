@@ -40,6 +40,9 @@ test("channel manifest parsing and ordering never downgrade", () => {
   assert.equal(isNewerChannelBuild({ version: "0.6.7", build: 99 }, { version: "0.6.8", build: 1 }), false);
   const interpreted = interpretChannelManifest(sampleManifest, { version: "0.6.8", build: 10 }, "portable", "a".repeat(64));
   assert.equal(interpreted.available, true);
+  assert.equal(interpreted.message, "Mayhem Notes 0.6.8 is out.");
+  const current = interpretChannelManifest(sampleManifest, { version: "0.6.8", build: 12 }, "portable");
+  assert.equal(current.message, "You're on the latest build (0.6.8).");
   assert.equal(interpreted.updateMode, undefined);
   assert.equal(interpreted.canBundle, true);
   assert.equal(interpretChannelManifest(sampleManifest, { version: "0.6.8", build: 12 }, "portable", "a".repeat(64)).available, false);
@@ -49,5 +52,5 @@ test("channel manifest parsing and ordering never downgrade", () => {
   );
   const bad = interpretChannelManifest(null, { version: "0.6.8", build: 1 }, "portable", "a".repeat(64));
   assert.equal(bad.ok, false);
-  assert.equal(buildLabel({ version: "0.6.8", build: 12, commit: "abc1234" }), "0.6.8 · #12 · abc1234");
+  assert.equal(buildLabel({ version: "0.6.8", build: 12, commit: "abc1234" }), "0.6.8");
 });

@@ -165,7 +165,6 @@ export default function App() {
   const [shopStatus, setShopStatus] = useState("");
   const [importStatus, setImportStatus] = useState("");
   const [itemSetStatus, setItemSetStatus] = useState("");
-  const [updateStatus, setUpdateStatus] = useState("");
   const searchRef = useRef(null);
   const readyRef = useRef(false);
 
@@ -310,13 +309,7 @@ export default function App() {
       </aside>
 
       <main key={tab} className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
-        <UpdateBanner
-          update={ui.update}
-          onInstall={async () => {
-            const result = await window.mayhem?.installUpdate();
-            setUpdateStatus(result?.message || "");
-          }}
-        />
+        {tab !== "settings" && <UpdateBanner update={ui.update} />}
         {tab === "live" && (
           <section>
             <header className="live-hero">
@@ -487,8 +480,6 @@ export default function App() {
             setItemSetStatus={setItemSetStatus}
             update={ui.update}
             appVersion={ui.appVersion}
-            updateStatus={updateStatus}
-            setUpdateStatus={setUpdateStatus}
           />
         )}
       </main>
@@ -553,17 +544,17 @@ function LiveStart({ connected, openTab, matches = [], findBuild }) {
   );
 }
 
-function UpdateBanner({ update, onInstall }) {
+function UpdateBanner({ update, className = "update-banner" }) {
   const copy = updateBannerCopy(update);
   if (!copy) return null;
   return (
-    <div className="update-banner">
+    <div className={className}>
       <div>
         <div className="update-title">{copy.title}</div>
         <div className="champ-meta">{copy.detail}</div>
       </div>
       {copy.action ? (
-        <button type="button" className="btn-gold" onClick={onInstall}>
+        <button type="button" className="btn-gold" onClick={() => window.mayhem.installUpdate()}>
           {copy.action}
         </button>
       ) : null}
@@ -2356,7 +2347,7 @@ function recapSettings(input, region) {
   return { gameName: parsed?.gameName || "", tagLine: parsed?.tagLine || "", region };
 }
 
-function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion, updateStatus, setUpdateStatus }) {
+function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion }) {
   const next = settings || {};
   const [draft, setDraft] = useState(null);
   const [accountStatus, setAccountStatus] = useState("");
@@ -2437,7 +2428,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
           <h2 className="kicker">Updates</h2>
           <div className="setting-row">
             <div>
-              <div>Mayhem Notes {update?.buildLabel || appVersion || update?.currentVersion || ""}</div>
+              <div>Mayhem Notes {update?.currentVersion || appVersion || ""}</div>
               <div className="champ-meta">
                 {update?.message || "Checks for updates at startup."}
               </div>
@@ -2445,46 +2436,13 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
             <button
               type="button"
               className="btn-gold"
-              onClick={async () => {
-                const result = await window.mayhem.checkUpdates();
-                setUpdateStatus(result?.message || "");
-              }}
+              disabled={update?.checking || update?.status === "downloading"}
+              onClick={() => window.mayhem.checkUpdates()}
             >
               Check for updates
             </button>
           </div>
-          {update?.available ? (
-            <div className="setting-row">
-              <div>
-                <div>
-                  Mayhem Notes {update.latestVersion}
-                  {update.shortCommit ? ` (${update.shortCommit})` : ""} is ready
-                </div>
-                <div className="champ-meta">
-                  {update.updateMode === "bundle"
-                    ? "Download the app update, then restart when you're free."
-                    : update.kind === "portable"
-                      ? "Download the new portable version."
-                      : "Download and run the installer."}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn-gold"
-                onClick={async () => {
-                  const result = await window.mayhem.installUpdate();
-                  setUpdateStatus(result?.message || "");
-                }}
-              >
-                {update.updateMode === "bundle"
-                  ? "Download update"
-                  : update.kind === "portable"
-                    ? "Download update"
-                    : "Download and install"}
-              </button>
-            </div>
-          ) : null}
-          {updateStatus ? <p className="champ-meta">{updateStatus}</p> : null}
+          <UpdateBanner update={update} className="setting-row" />
         </section>
         <section className="panel" id="imports" tabIndex={-1}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
