@@ -73,6 +73,32 @@ function scoutRowFingerprints(html) {
   );
 }
 
+test("sparse players keep both queue labels without empty stat markers or partial Riot IDs", () => {
+  const roster = {
+    inGame: true,
+    blue: [{ team: "blue", championName: "Mel", riotId: "#", scout: { status: "pending" } }],
+    red: [{ team: "red", championName: "Lux", hidden: true, riotId: "Private#NA1" }],
+  };
+  const html = render(PlayersView, { roster });
+  assert.match(html, /Mel.*Unknown.*Loading/);
+  assert.match(html, /Lux.*Hidden.*Streamer Mode/);
+  assert.doesNotMatch(html, /Private|>#<|scout-placeholder/);
+  for (const queue of ["Solo", "Flex"]) {
+    assert.equal(html.split(">" + queue + "</span>").length - 1, 2);
+  }
+  assert.deepEqual(scoutRowFingerprints(html), ["11111:2", "11111:2"]);
+});
+
+test("player signals share a row below the four data columns", () => {
+  const scout = { shared: ["Played together", "Faced before"], lastGame: { label: "Last: Lux" } };
+  const html = render(PlayersView, { roster: {
+    inGame: true,
+    blue: [{ team: "blue", championName: "Mel", scout }],
+    red: [],
+  } });
+  assert.match(html, /scout-cell-links.*scout-badge-line.*Last: Lux.*Played together.*Faced before/);
+});
+
 test("ally and enemy player rows share the same fixed slot layout regardless of badges", () => {
   const { attachLobbyScout } = require("../src/shared/lobbyScout");
   const { parseNormalizedHistory } = require("../src/shared/matchHistory");
@@ -500,11 +526,13 @@ test("navigation and theme changes survive sidebar toggles and tab switches", as
     await act(async () => root.render(createElement(App)));
     await click(".sidebar-toggle");
     assert.equal(view.document.documentElement.dataset.sidebar, "collapsed");
+    assert.equal(container.querySelector(".brand").getAttribute("aria-label"), "Mayhem Notes");
     for (const tab of ["builds", "history", "recaps", "live", "settings"]) {
       await click('[data-tab="' + tab + '"]');
       assert.equal(container.querySelectorAll('[aria-current="page"]').length, 1);
       assert.equal(container.querySelector('[aria-current="page"]').dataset.tab, tab);
       assert.ok(container.querySelector("main.view-" + tab));
+      if (tab !== "live") assert.ok(container.querySelector(".page-heading h1")?.textContent);
     }
     await click(".theme-options button:last-child");
     await click(".appearance .seg-btn:last-child");
