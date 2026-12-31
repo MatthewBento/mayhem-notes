@@ -11,15 +11,21 @@ async function readChampionOffer(gameflow, session, request) {
   if (!Number.isInteger(cell) || cell < 0) return null;
   const player = session.myTeam?.find(p => p.cellId === cell);
   if (!player) return null;
+  const subset = session.allowSubsetChampionPicks === true;
+  const timerPhase = session.timer?.phase;
+  if (subset && timerPhase && timerPhase !== "BAN_PICK") return null;
   const picks = session.actions?.flat().filter(a => a?.actorCellId === cell &&
-    a.type === "pick" && a.isInProgress === true && a.completed === false);
+    a.type === "pick" && (subset && timerPhase === "BAN_PICK" ? a.completed !== true :
+      a.isInProgress === true && a.completed === false));
   if (picks?.length !== 1) return null;
   const action = picks[0];
   if (!Number.isSafeInteger(action.id) || action.id < 0) return null;
 
   // Only a small, local choice set qualifies. Never substitute the shared
   // bench, a teammate's cards, or the full list of owned champions.
-  const rows = action.championChoices ?? player.championChoices ??
+  const rows = subset
+    ? await request("GET", "/lol-lobby-team-builder/champ-select/v1/subset-champion-list")
+    : action.championChoices ?? player.championChoices ??
     action.pickableChampionIds ?? player.pickableChampionIds ??
     session.championChoices ?? session.pickableChampionIds ??
     await request("GET", "/lol-champ-select/v1/pickable-champion-ids");
@@ -27,7 +33,7 @@ async function readChampionOffer(gameflow, session, request) {
   if (rows.some(row => row?.cellId != null && row.cellId !== cell)) return null;
   const ids = rows.map(row => row?.championId ?? row);
   if (new Set(ids).size !== ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0 ||
-    session.benchChampions?.some(b => b.championId === id))) return null;
+    (!subset && session.benchChampions?.some(b => b.championId === id)))) return null;
   const actionKey = [game, cell, action.id].join("-");
   const key = [actionKey, ...ids.slice().sort((a, b) => a - b)].join("-");
   return { key, actionKey, actionId: action.id, ids };

@@ -55,7 +55,6 @@ const {
 } = require("../shared/funBuilds");
 const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
 const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shared/settings");
-const { champSelectLobbyKey } = require("../shared/champSelectSync");
 const {
   emptyChampOfferForegroundState,
   resetChampOfferForegroundState,
@@ -832,16 +831,24 @@ function createDesktop(show, tab) {
 }
 
 function focusDesktopForChampOffer() {
-  createDesktop(true);
-  if (!desktop || desktop.isDestroyed()) return;
-  if (desktop.isMinimized()) desktop.restore();
-  desktop.show();
-  if (process.platform === "win32") {
-    desktop.setAlwaysOnTop(true, "screen-saver");
-    desktop.focus();
-    desktop.setAlwaysOnTop(false);
-  } else {
-    desktop.focus();
+  try {
+    createDesktop(true, "live");
+    if (yearInLolView) yearInLolView.setVisible(false);
+    if (!desktop || desktop.isDestroyed()) return;
+    if (desktop.isMinimized()) desktop.restore();
+    desktop.show();
+    if (process.platform === "win32") {
+      try {
+        desktop.setAlwaysOnTop(true, "screen-saver");
+        desktop.focus();
+      } finally {
+        desktop.setAlwaysOnTop(false);
+      }
+    } else {
+      desktop.focus();
+    }
+  } catch (error) {
+    log("Champ select foreground: " + error.message);
   }
 }
 
@@ -1075,7 +1082,9 @@ async function pollLive() {
       clientConnected = Boolean(next.clientConnected);
       champSelect = next.champSelect || null;
       benchOptions = next.benchOptions || [];
-      if (next.phase !== "ChampSelect") {
+      if (!next.phase) {
+        // A transient failed poll must not bring the same lobby forward again.
+      } else if (next.phase !== "ChampSelect") {
         resetChampOfferForegroundState(champOfferForeground, "");
       } else if (
         champSelect &&
@@ -1085,7 +1094,7 @@ async function pollLive() {
         next.mode &&
         next.mode.isMayhem
       ) {
-        const lobbyKey = champSelectLobbyKey(champSelect);
+        const lobbyKey = champSelect.offer.actionKey || champSelect.offer.key;
         if (
           shouldForegroundChampOffer(champOfferForeground, {
             lobbyKey,

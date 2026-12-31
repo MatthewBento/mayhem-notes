@@ -199,3 +199,46 @@ test("the local player's two options survive reordering and allow only one lock 
   assert.equal((await pick(offer.key, 7)).ok, false);
   assert.equal(writes, 1);
 });
+
+test("Mayhem subset cards are read from the client and picked even when listed on the bench", async () => {
+  for (const ids of [[105, 26], [875, 111, 266]]) {
+    const select = {
+      ...lobby(),
+      allowSubsetChampionPicks: true,
+      timer: { phase: "BAN_PICK" },
+      benchEnabled: true,
+      benchChampions: [{ championId: ids[0] }, { championId: 81 }],
+      pickableChampionIds: [1, 2, 3, 4, 5],
+      actions: [[{ id: 4, type: "pick", actorCellId: 2, completed: false }]],
+    };
+    const calls = [];
+    const request = async (method, path) => {
+      calls.push([method, path]);
+      return ids;
+    };
+    const offer = await readChampionOffer(flow, select, request);
+    assert.deepEqual(offer.ids, ids);
+    assert.deepEqual(calls, [["GET", "/lol-lobby-team-builder/champ-select/v1/subset-champion-list"]]);
+    assert.deepEqual(pickChampionRequest(offer, ids[0]).body, { championId: ids[0], completed: true });
+
+    calls.length = 0;
+    assert.equal(await readChampionOffer(flow, { ...select, timer: { phase: "FINALIZATION" } }, request), null);
+    assert.equal(await readChampionOffer(flow, { ...select, timer: { phase: "PLANNING" } }, request), null);
+    select.actions[0][0].completed = true;
+    assert.equal(await readChampionOffer(flow, select, request), null);
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("Mayhem subset cards never fall back to other champions when unavailable", async () => {
+  const select = {
+    ...lobby(),
+    allowSubsetChampionPicks: true,
+    timer: { phase: "BAN_PICK" },
+    championChoices: [26, 202],
+  };
+  for (const value of [null, [], [26], [26, 26], [26, 202, 81, 7]]) {
+    assert.equal(await readChampionOffer(flow, select, async () => value), null);
+  }
+  await assert.rejects(readChampionOffer(flow, select, async () => { throw new Error("unavailable"); }));
+});
