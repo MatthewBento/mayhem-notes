@@ -71,6 +71,7 @@ const {
 const { splitRiotId } = require("../shared/profiles");
 const { importPlan, combineImportResults, importFailureMessage } = require("../shared/runeImport");
 const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
+const { updateActivity } = require("../shared/updates");
 const { createUpdater } = require("./updater");
 const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
@@ -618,7 +619,12 @@ function ensureYearInLolView() {
   return yearInLolView;
 }
 
+function currentUpdateActivity() {
+  return updateActivity(live.inGame, liveMatch?.currentSnapshot().phase);
+}
+
 function desktopPayload(kind) {
+  const update = updateState && { ...updateState, activity: currentUpdateActivity() };
   const patch = desktopPatch();
   const build = visibleChampionBuild();
   const mode = desktopMode();
@@ -643,7 +649,7 @@ function desktopPayload(kind) {
       champSelect,
       benchOptions,
       mode,
-      update: updateState,
+      update,
       matchHistory: matchRecorder ? matchRecorder.list() : [],
       synergy: synergyPayload(),
       takenAugments: takenCards(),
@@ -665,7 +671,7 @@ function desktopPayload(kind) {
     champSelect,
     benchOptions,
     mode,
-    update: updateState,
+    update,
     matchHistory: matchRecorder ? matchRecorder.list() : [],
     synergy: synergyPayload(),
     takenAugments: takenCards(),
@@ -2035,7 +2041,6 @@ function registerIpc() {
   });
   ipcMain.handle("install-update", async () => {
     if (!updater) return updateState;
-    if(live.inGame||champSelect)return {...updateState,message:"Wait until after the game to install."};
     updateState = await updater.downloadAndInstall();
     sendState();
     return updateState;
@@ -2216,7 +2221,7 @@ async function boot() {
     },
   });
   updater = createUpdater({
-    busy:()=>Boolean(live.inGame||champSelect),
+    busy: currentUpdateActivity,
     currentVersion: app.getVersion(),
     userDataDir: app.getPath("userData"),
     onChange: (next) => {

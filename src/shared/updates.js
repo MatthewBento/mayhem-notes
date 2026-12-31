@@ -76,42 +76,45 @@ function interpretRelease(release, currentVersion, kind) {
   };
 }
 
+function updateActivity(inGame, phase) {
+  if (inGame || ["GameStart", "InProgress", "Reconnect"].includes(phase)) return "a match";
+  return phase === "ChampSelect" ? "champion select" : "";
+}
+
 function updateBannerCopy(update) {
-  if (!update || !update.available) return null;
-  const version = update.latestVersion || "";
-  const tag = update.shortCommit ? `${version} (${update.shortCommit})` : version;
-  if (update.status === "downloading") {
+  if (!update?.available) return null;
+  const name = `Mayhem Notes ${update.latestVersion}`;
+  if (update.checking || update.status === "downloading") {
     return {
-      title: `Downloading Mayhem Notes ${tag}`,
+      title: update.checking ? "Checking for updates..." : `Updating to ${name}`,
       detail: update.progress ? `${Math.round(update.progress)}%` : update.message || "This stays in the background.",
       action: "",
     };
   }
-  if (update.updateMode === "bundle") {
+  const downloaded = update.status === "downloaded";
+  const bundle = update.updateMode === "bundle";
+  const portable = update.kind === "portable";
+  const title = downloaded ? `${name} is ready` : `${name} is available`;
+  if (update.activity) {
     return {
-      title: `Mayhem Notes ${tag} is ready`,
-      detail: update.status === "downloaded" ? "Restart when you're free." : "A small app update is available.",
-      action: update.status === "downloaded" ? "Restart now" : "Download update",
+      title,
+      detail: downloaded
+        ? `Installation is paused during ${update.activity}.`
+        : `You can download now. Installation is paused during ${update.activity}.`,
+      action: downloaded ? "" : "Download update",
     };
   }
-  if (update.kind === "portable") {
+  if (downloaded) {
     return {
-      title: `Mayhem Notes ${tag} is ready`,
-      detail: "Download the new portable build and switch over.",
-      action: update.status === "downloaded" ? "Switch now" : "Download update",
-    };
-  }
-  if (update.status === "downloaded") {
-    return {
-      title: `Mayhem Notes ${tag} is ready`,
-      detail: "Run the installer when you're free.",
-      action: "Open installer",
+      title,
+      detail: bundle || portable ? "Restart to use the update." : "Run the installer when you're free.",
+      action: bundle ? "Restart now" : portable ? "Switch now" : "Open installer",
     };
   }
   return {
-    title: `Mayhem Notes ${tag} is ready`,
-    detail: "Download the installer when you're free.",
-    action: "Download and install",
+    title,
+    detail: bundle || portable ? "The app will restart after the download." : "The installer will open after the download.",
+    action: bundle || portable ? "Download update" : "Download and install",
   };
 }
 
@@ -125,5 +128,6 @@ module.exports = {
   assetNameFor,
   pickReleaseAsset,
   interpretRelease,
+  updateActivity,
   updateBannerCopy,
 };

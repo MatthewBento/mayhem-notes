@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const https = require("node:https");
 const { Readable, Writable } = require("node:stream");
-const { updateBannerCopy } = require("../src/shared/updates");
+const { updateActivity, updateBannerCopy } = require("../src/shared/updates");
 const { CHANNEL_MANIFEST_URL } = require("../src/shared/channelManifest");
 const portableCheck = require("../src/main/portableCheck");
 
@@ -19,13 +19,13 @@ test("portable update banner hides actions while checking the download", () => {
   assert.equal(copy.detail, "Testing update");
 });
 
-function mockUpdater(t) {
+function mockUpdater(t, isPackaged = false) {
   const electron = require.resolve("electron");
   const previous = require.cache[electron];
   require.cache[electron] = {
     exports: {
       app: {
-        isPackaged: false,
+        isPackaged,
         getVersion: () => "1.0.0",
         getPath: () => "mock-user-data",
       },
@@ -153,7 +153,7 @@ test("update redirects open one destination, serialize installs and recover from
   assert.equal((await updater.check()).localFile, "");
 });
 
-test("bundle update banner shows restart copy", () => {
+test("bundle update banner hides the commit", () => {
   const copy = updateBannerCopy({
     available: true,
     latestVersion: "0.6.8",
@@ -162,5 +162,74 @@ test("bundle update banner shows restart copy", () => {
     kind: "portable",
   });
   assert.match(copy.action, /Download update/);
-  assert.match(copy.title, /abc1234/);
+  assert.equal(copy.title, "Mayhem Notes 0.6.8 is available");
+});
+
+test("only active League phases defer installation and downloads remain available", () => {
+  const offer = { available: true, kind: "portable", latestVersion: "0.6.10" };
+  assert.equal(updateActivity(true, ""), "a match");
+  for (const phase of ["ChampSelect", "GameStart", "InProgress", "Reconnect"]) {
+    const activity = updateActivity(false, phase);
+    const copy = updateBannerCopy({ ...offer, activity });
+    assert.equal(copy.action, "Download update");
+    assert.match(copy.detail, phase === "ChampSelect" ? /champion select/ : /match/);
+    assert.equal(updateBannerCopy({ ...offer, activity, status: "downloaded" }).action, "");
+  }
+  for (const phase of ["", "Lobby", "None", "EndOfGame"]) {
+    const activity = updateActivity(false, phase);
+    const copy = updateBannerCopy({ ...offer, activity, status: "downloaded" });
+    assert.equal(copy.action, "Switch now");
+    assert.doesNotMatch(copy.detail, /paused/);
+  }
+});
+
+test("a deferred bundle restarts once idle without downloading again", async t => {
+  const { createUpdater, channel } = mockUpdater(t);
+  const codeChannel = require("../src/main/codeChannel");
+  channel.build = 2;
+  t.mock.method(codeChannel, "runningBuildRecord", () => ({ version: channel.version, build: 1 }));
+  t.mock.method(codeChannel, "packagedRuntimeFingerprint", () => channel.runtimeFingerprint);
+  let busy = true;
+  const stage = t.mock.method(codeChannel, "stageBundle", async () => { busy = false; });
+  const restart = t.mock.method(codeChannel, "relaunchApp", () => {});
+  const updater = createUpdater({ busy: () => busy });
+  await updater.check();
+  assert.equal((await updater.downloadAndInstall()).status, "downloaded");
+  assert.equal(restart.mock.callCount(), 0, "ending a match during download must not trigger a restart");
+  busy = true;
+  assert.equal((await updater.check()).status, "downloaded");
+  await updater.downloadAndInstall();
+  assert.equal(restart.mock.callCount(), 0);
+  busy = false;
+  await updater.downloadAndInstall();
+  assert.equal(stage.mock.callCount(), 1);
+  assert.equal(restart.mock.callCount(), 1);
+});
+
+test("a cached setup download waits for idle even on a repeated install request", async t => {
+  t.mock.method(require("../src/shared/updates"), "detectInstallKind", () => "setup");
+  const { createUpdater, channel, urls } = mockUpdater(t, true);
+  const codeChannel = require("../src/main/codeChannel");
+  channel.version = "1.1.0";
+  channel.setup = { ...channel.portable, name: "MayhemNotes-Setup-1.1.0.exe" };
+  t.mock.method(codeChannel, "runningBuildRecord", () => ({ version: "1.0.0", build: 1 }));
+  t.mock.method(codeChannel, "packagedRuntimeFingerprint", () => "");
+  t.mock.method(codeChannel, "clearActiveBundle", () => {});
+  const launch = t.mock.method(codeChannel, "launchInstaller", () => {});
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "mayhem-setup-"));
+  t.after(() => fs.rmSync(userDataDir, { recursive: true, force: true }));
+  let busy = false;
+  const updater = createUpdater({ userDataDir, busy: () => busy });
+  await updater.check();
+  const pending = updater.downloadAndInstall();
+  busy = true;
+  const downloaded = await pending;
+  assert.equal(downloaded.status, "downloaded");
+  await updater.downloadAndInstall();
+  assert.equal(launch.mock.callCount(), 0);
+  busy = false;
+  await Promise.all([updater.downloadAndInstall(), updater.downloadAndInstall()]);
+  assert.equal(launch.mock.callCount(), 1);
+  assert.equal(launch.mock.calls[0].arguments[0], downloaded.localFile);
+  assert.equal(urls.filter(url => url === "/file").length, 1);
 });

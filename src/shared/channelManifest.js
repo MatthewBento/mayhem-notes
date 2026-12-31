@@ -100,17 +100,13 @@ function interpretChannelManifest(manifest, current, kind, localRuntimeFingerpri
     manifest: parsed,
     kind: kind || "setup",
     message: available
-      ? `Mayhem Notes ${parsed.version} (${parsed.shortCommit}) is out.`
-      : `You're on the latest build (${installed.version}${installed.build ? ` #${installed.build}` : ""}).`,
+      ? `Mayhem Notes ${parsed.version} is out.`
+      : `You're on the latest build (${installed.version}).`,
   };
 }
 
 function buildLabel(record) {
-  const row = installBuildRecord(record);
-  const parts = [row.version];
-  if (row.build) parts.push(`#${row.build}`);
-  if (row.commit) parts.push(row.commit.slice(0, 7));
-  return parts.join(" · ");
+  return installBuildRecord(record).version;
 }
 
 module.exports = {

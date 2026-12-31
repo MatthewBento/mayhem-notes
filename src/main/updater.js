@@ -127,6 +127,7 @@ function createUpdater(options = {}) {
     if (state.checking || state.status === "downloading") return snapshot();
     setState({ checking: true, message: "Checking for updates…" });
     try {
+      const previousCommit = activeManifest?.commit;
       const interpreted = await checkChannel();
       if (!interpreted.ok) {
         return setState({
@@ -155,13 +156,13 @@ function createUpdater(options = {}) {
           {
             latestVersion: state.latestVersion,
             latestBuild: state.latestBuild,
-            commit: activeManifest && activeManifest.commit,
+            commit: previousCommit,
             downloadUrl: state.downloadUrl,
           },
           {
             latestVersion: offer.latestVersion,
-            latestBuild: offer.latestBuild,
-            commit: activeManifest && activeManifest.commit,
+            latestBuild: offer.latestBuild || 0,
+            commit: activeManifest?.commit,
             downloadUrl: offer.downloadUrl,
           },
         ) && state.updateMode === offer.updateMode;
@@ -179,7 +180,7 @@ function createUpdater(options = {}) {
         pageUrl: offer.pageUrl || "",
         assetName: offer.assetName || "",
         status: !offer.available ? "idle" : ready ? "downloaded" : "available",
-        message: offer.message,
+        message: ready ? "Update downloaded." : offer.message,
       });
       return snapshot();
     } catch (error) {
@@ -192,12 +193,12 @@ function createUpdater(options = {}) {
     }
   }
 
-  async function switchPortable(file) {
+  async function switchPortable(file, defer) {
     try {
       setState({ status: "downloading", message: "Testing update in a separate profile…" });
       await require("./portableCheck").probe(file, path.dirname(file));
       if (!app.isPackaged) return setState({ status: "downloaded", message: "Portable startup test passed." });
-      if (options.busy?.()) return setState({ status: "downloaded", message: "Wait until after the game to switch." });
+      if (defer || options.busy?.()) return setState({ status: "downloaded", message: "Update downloaded." });
       const portableOuter = process.env.PORTABLE_EXECUTABLE_FILE;
       const token = require("crypto").randomBytes(16).toString("hex");
       if (portableOuter) {
@@ -220,18 +221,19 @@ function createUpdater(options = {}) {
     }
   }
 
-  async function installBundle(generation) {
+  async function installBundle(generation, defer) {
     if (!activeManifest || !activeManifest.bundle) {
       return setState({ status: "error", message: "No code bundle is available for this update." });
     }
-    setState({ status: "downloading", message: "Downloading app update…", progress: 0 });
+    const staged = state.status === "downloaded";
+    setState({ status: "downloading", message: staged ? "Restarting..." : "Downloading app update…", progress: 0 });
     try {
-      await codeChannel.stageBundle(userDataDir, activeManifest.bundle, activeManifest);
+      if (!staged) await codeChannel.stageBundle(userDataDir, activeManifest.bundle, activeManifest);
       if (generation !== downloadGeneration) return snapshot();
-      if (options.busy?.()) {
+      if (defer || options.busy?.()) {
         return setState({
           status: "downloaded",
-          message: "Update downloaded. Wait until after the game to restart.",
+          message: "Update downloaded.",
         });
       }
       codeChannel.relaunchApp();
@@ -253,7 +255,12 @@ function createUpdater(options = {}) {
   }
 
   async function downloadVerifiedExe(generation) {
-    if (state.localFile && fs.existsSync(state.localFile)) return state.localFile;
+    if (state.localFile && fs.existsSync(state.localFile)) {
+      const file = state.localFile;
+      setState({ status: "downloading", message: "Checking downloaded update…" });
+      const expected = expectedExeDigest();
+      if (!expected || (await codeChannel.sha256File(file)) === expected) return file;
+    }
     if (!state.downloadUrl) {
       if (state.pageUrl) await shell.openExternal(state.pageUrl);
       throw new Error("Opened the update page.");
@@ -275,28 +282,17 @@ function createUpdater(options = {}) {
     return dest;
   }
 
-  async function installFullExe() {
-    const generation = ++downloadGeneration;
+  async function installFullExe(generation, defer) {
     try {
-      if (kind === "portable" || kind === "dev" || !app.isPackaged) {
-        const dest =
-          state.localFile && fs.existsSync(state.localFile)
-            ? state.localFile
-            : await downloadVerifiedExe(generation);
-        if (!dest) return snapshot();
-        return switchPortable(dest);
-      }
-      if (state.status === "downloaded" && state.localFile && fs.existsSync(state.localFile)) {
-        codeChannel.clearActiveBundle(userDataDir);
-        codeChannel.launchInstaller(state.localFile);
-        return snapshot();
-      }
       const dest = await downloadVerifiedExe(generation);
       if (!dest) return snapshot();
-      if (options.busy?.()) {
+      if (kind === "portable" || kind === "dev" || !app.isPackaged) {
+        return switchPortable(dest, defer);
+      }
+      if (defer || options.busy?.()) {
         return setState({
           status: "downloaded",
-          message: "Update downloaded. Wait until after the game to install.",
+          message: "Update downloaded.",
         });
       }
       codeChannel.clearActiveBundle(userDataDir);
@@ -314,11 +310,13 @@ function createUpdater(options = {}) {
 
   async function downloadAndInstall() {
     if (!state.available || state.checking || state.status === "downloading") return snapshot();
+    const defer = Boolean(options.busy?.());
+    if (state.status === "downloaded" && defer) return snapshot();
     const generation = ++downloadGeneration;
     if (state.updateMode === "bundle" && activeManifest && activeManifest.bundle) {
-      return installBundle(generation);
+      return installBundle(generation, defer);
     }
-    return installFullExe();
+    return installFullExe(generation, defer);
   }
 
   return { snapshot, check, downloadAndInstall, kind };
