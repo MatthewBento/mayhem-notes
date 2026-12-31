@@ -15,7 +15,7 @@ async function readChampionOffer(gameflow, session, request) {
   const timerPhase = session.timer?.phase;
   if (subset && timerPhase && timerPhase !== "BAN_PICK") return null;
   const picks = session.actions?.flat().filter(a => a?.actorCellId === cell &&
-    a.type === "pick" && (subset && timerPhase === "BAN_PICK" ? a.completed !== true :
+    a.type === "pick" && (subset && timerPhase === "BAN_PICK" ? a.completed !== true && a.isInProgress !== false :
       a.isInProgress === true && a.completed === false));
   if (picks?.length !== 1) return null;
   const action = picks[0];

@@ -242,3 +242,47 @@ test("Mayhem subset cards never fall back to other champions when unavailable", 
   }
   await assert.rejects(readChampionOffer(flow, select, async () => { throw new Error("unavailable"); }));
 });
+
+test("clicking a subset choice sends no write if the action becomes inactive", async () => {
+  const select = {
+    ...lobby(),
+    allowSubsetChampionPicks: true,
+    timer: { phase: "BAN_PICK" },
+    benchChampions: [],
+  };
+  const writes = [];
+  const request = async (method, path, body) => {
+    if (method === "GET") return [26, 202];
+    writes.push({ method, path, body });
+  };
+  const initial = await readChampionOffer(flow, select, request);
+  const view = { key: initial.key, champions: initial.ids.map(numericId => ({ numericId })) };
+  const pick = createChampionPicker(() => view, async () => ({
+    offer: await readChampionOffer(flow, select, request),
+    request,
+  }));
+  select.actions[0][0].isInProgress = false;
+  assert.equal(await readChampionOffer(flow, select, request), null);
+  assert.equal((await pick(view.key, 26)).ok, false);
+  assert.deepEqual(writes, []);
+  select.actions[0][0].isInProgress = true;
+  assert.equal((await pick(view.key, 26)).ok, true);
+  assert.equal(writes.length, 1);
+});
+
+test("forced live navigation returns to champion choices from manually opened tabs", () => {
+  const { createUiState, applyDesktopPayload, bootDesktopPayload, liveDesktopPayload } = require("../src/shared/desktopState");
+  for (const manualTab of ["settings", "history", "builds", "recaps", "live"]) {
+    let ui = applyDesktopPayload(createUiState(), bootDesktopPayload({ tab: "live" }));
+    let renderedTab = manualTab;
+    const receive = payload => {
+      const current = ui;
+      ui = applyDesktopPayload(current, payload);
+      if (ui.tabChanged || (!current.booted && ui.tab)) renderedTab = ui.tab;
+    };
+    receive(liveDesktopPayload({}));
+    assert.equal(renderedTab, manualTab);
+    receive(bootDesktopPayload({ tab: "live", forceTab: true }));
+    assert.equal(renderedTab, "live");
+  }
+});

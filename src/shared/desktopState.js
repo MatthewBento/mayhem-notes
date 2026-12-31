@@ -180,7 +180,9 @@ function applyDesktopPayload(ui, payload) {
   const forceTab = Boolean(payload && payload.forceTab && payload.tab);
   const bootTab = !current.booted && payload && payload.tab;
   if (forceTab || bootTab) {
-    next.tabChanged = next.tab !== payload.tab;
+    // Manual navigation only changes the renderer's local tab, so an explicit
+    // navigation request must always reach the renderer.
+    next.tabChanged = forceTab || next.tab !== payload.tab;
     next.tab = payload.tab;
   }
 
