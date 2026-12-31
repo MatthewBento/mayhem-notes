@@ -1089,8 +1089,9 @@ button.bench-card:disabled {
   line-height: 1.45;
 }
 
-.duo-callout-bar summary { cursor: pointer; }
-.duo-callout-bar strong { color: #e8d8ff; }
+.duo-callout-bar summary { cursor: pointer; overflow-wrap: anywhere; }
+.party-group + .party-group::before { content: "\A"; white-space: pre; }
+.duo-callout-bar strong { color: #e8d8ff; font-size: 12px; white-space: nowrap; }
 .duo-callout-bar p { margin: 5px 0; }
 .duo-callout-bar ul {
   display: grid;

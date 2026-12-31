@@ -49,7 +49,7 @@ test("live players show a likely duo under the correct team and keep streaks on 
   const games = Array.from({ length: 4 }, (_, i) => ({ gameId: i + 1, teamId: 100, win: false }));
   const roster = attachLobbyScout({ blue, red, inGame: true }, { Darius: games, Akshan: games, Lux: games });
   const html = render(PlayersView, { roster });
-  assert.match(html, /Enemy Team.*Five-stack unknown.*Likely duo.*Darius \+ Akshan \(4 games\)/);
+  assert.match(html, /Enemy Team.*Likely duo.*Darius \+ Akshan \(4 games\)/);
   assert.match(html, /Your Team.*Enemy Team/);
   assert.match(html, /scout-grid-head/);
   assert.doesNotMatch(html, /has-duo|Duo:|Likely five-stack/);
@@ -69,7 +69,7 @@ test("only ten distinct repeat pairs on the same five-player team suggest a five
     Object.fromEntries(red.map(({ puuid }) => [puuid, games])),
   );
   const html = render(PlayersView, { roster });
-  assert.match(html, /Your Team.*Five-stack unknown.*Enemy Team.*<details class="duo-callout-bar"><summary>.*Likely five-stack.*All 10 pairs/);
+  assert.match(html, /Your Team.*No repeat pairs.*Enemy Team.*<details class="duo-callout-bar"><summary>.*Likely five-stack.*All 10 pairs/);
   assert.match(html, /Current parties are unconfirmed/);
   assert.equal(html.match(/duo-pair-mark/g).length, 10);
   for (const [row] of html.matchAll(/<article.*?<\/article>/g)) {
@@ -86,8 +86,30 @@ test("only ten distinct repeat pairs on the same five-player team suggest a five
     { ...missing, games: 2 },
   );
   const partial = render(PlayersView, { roster });
-  assert.match(partial, /Enemy Team.*Five-stack unknown.*9 repeat pairs/);
+  assert.match(partial, /Enemy Team.*Possible four-stack.*9 repeat pairs/);
   assert.doesNotMatch(partial, /Likely five-stack/);
+});
+
+test("team summaries separate groups and keep overlapping links as pair evidence", () => {
+  const blue = ["Lux", "Garen", "Ashe", "Kindred", "Vex"].map((championName) => ({
+    team: "blue", championName, puuid: championName,
+  }));
+  function summary(links) {
+    const duos = links.map(([a, b, games = 3]) => ({
+      side: "blue", games, first: blue[a].championName, second: blue[b].championName,
+      firstPuuid: blue[a].puuid, secondPuuid: blue[b].puuid,
+    }));
+    const html = render(PlayersView, { roster: { blue, red: [], inGame: true, scout: { duos } } });
+    assert.equal(html.match(/duo-pair-mark/g).length, links.length);
+    return html.match(/<summary>(.*?)<\/summary>/)[1].replace(/<[^>]*>/g, "");
+  }
+  const trio = [[0, 1], [0, 2], [1, 2]];
+  const split = summary([...trio, [3, 4, 6]]);
+  assert.match(split, /Likely trio · Lux \+ Garen \+ Ashe.*Likely duo · Kindred \+ Vex/);
+  assert.equal(summary([...trio, [0, 3], [1, 3], [2, 3]]), "Likely four-stack · Lux + Garen + Ashe + Kindred");
+  assert.equal(summary([[0, 1], [1, 2, 7]]), "Possible duo · Garen + Ashe (7 games) · 2 repeat pairs total");
+  assert.equal(summary([[0, 1], [3, 4]]).match(/Likely duo/g).length, 2);
+  assert.match(summary([[0, 1], [1, 2, 9], [2, 3]]), /Possible duo · Lux \+ Garen.*Possible duo · Ashe \+ Kindred/);
 });
 
 test("live players show last-game rematch tags without breaking compact rows", () => {
