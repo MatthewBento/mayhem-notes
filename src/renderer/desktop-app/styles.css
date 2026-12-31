@@ -774,14 +774,35 @@ button.bench-card:disabled {
   white-space: nowrap;
 }
 .mayhem-offer-wr {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0;
+  max-width: 100%;
   font-weight: 700;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  white-space: normal;
+}
+.mayhem-offer-wr-value {
   white-space: nowrap;
+}
+.mayhem-offer-wr-suffix {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .mayhem-offer-grid--3 .mayhem-offer-wr-suffix {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .mayhem-offer-grid--2 .mayhem-offer-wr-suffix,
+  .mayhem-offer-grid--3 .mayhem-offer-wr-suffix {
+    display: none;
+  }
 }
 .mayhem-offer-wr.wr-strong { color: #5ee9b5; }
 .mayhem-offer-wr.wr-weak { color: #f0a8b0; }

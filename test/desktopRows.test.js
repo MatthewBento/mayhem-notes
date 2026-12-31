@@ -273,7 +273,8 @@ test("Mayhem champion choice cards use equal-width grid and separate stat lines"
     assert.equal(check.ok, true, check.issues.join(", "));
     assert.match(html, /mayhem-offer-grid--/);
     assert.match(html, /mayhem-offer-status[^>]*>[^<]*lock in through League/);
-    assert.match(html, /mayhem-offer-wr[^>]*>45\.70% WR/);
+    assert.match(html, /mayhem-offer-wr-value[^>]*>45\.7%</);
+    assert.match(html, /mayhem-offer-wr-suffix[^>]*> WR</);
     assert.doesNotMatch(html, /Click to pick/i);
     assert.equal((html.match(/mayhem-offer-card/g) || []).length, champions.length);
     assert.doesNotMatch(html, /bench-card-main/);

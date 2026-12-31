@@ -57,7 +57,7 @@ const { savedHistoryDetail, runHistoryExpandFetch } = historyExpandFetchApi;
 const { benchPersonalRecord, championDescriptorFromBenchOption } = benchPersonalRecordApi;
 const {
   benchWinRateClass: offerWinRateClass,
-  formatOfferWinRate,
+  formatOfferWinRateParts,
   formatOfferTier,
   offerGridCountClass,
 } = championOfferViewApi;
@@ -1222,6 +1222,7 @@ function ChampionOffer({ offer }) {
           const locking = lockingId === champion.numericId;
           const disabled = Boolean(lockingId);
           const tierLine = formatOfferTier(tierLetter);
+          const wrParts = formatOfferWinRateParts(wrLabel);
           return (
             <button
               type="button"
@@ -1241,7 +1242,12 @@ function ChampionOffer({ offer }) {
               <span className="mayhem-offer-body">
                 <span className="mayhem-offer-name">{champion.name || "#" + champion.numericId}</span>
                 <span className={`mayhem-offer-wr mono ${offerWinRateClass(wrLabel)}`}>
-                  {formatOfferWinRate(wrLabel)}
+                  <span className="mayhem-offer-wr-value">{wrParts.percent}</span>
+                  {wrParts.showSuffix ? (
+                    <span className="mayhem-offer-wr-suffix" aria-hidden="true">
+                      {" WR"}
+                    </span>
+                  ) : null}
                 </span>
                 {tierLine ? (
                   <span className={`mayhem-offer-tier ${benchTierClass(tierLetter)}`}>{tierLine}</span>

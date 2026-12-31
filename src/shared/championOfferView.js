@@ -13,13 +13,24 @@ function benchWinRateClass(label) {
   return "wr-neutral";
 }
 
-function formatOfferWinRate(label) {
+function formatOfferWinRateParts(label) {
   const raw = String(label || "").trim();
-  if (!raw || raw === "—") return "WR unavailable";
+  if (!raw || raw === "—") {
+    return { percent: "WR unavailable", showSuffix: false };
+  }
   const value = parseWinRatePercent(raw);
-  if (value == null) return raw.toLowerCase().includes("wr") ? raw : `${raw} WR`;
-  const display = raw.includes("%") ? raw.replace(/\s*%$/, "").trim() : value.toFixed(value % 1 === 0 ? 0 : 1);
-  return `${display}% WR`;
+  if (value == null) {
+    const fallback = raw.toLowerCase().includes("wr") ? raw : `${raw} WR`;
+    return { percent: fallback, showSuffix: false };
+  }
+  const rounded = (Math.round(value * 10) / 10).toFixed(1);
+  return { percent: `${rounded}%`, showSuffix: true };
+}
+
+function formatOfferWinRate(label) {
+  const parts = formatOfferWinRateParts(label);
+  if (!parts.showSuffix) return parts.percent;
+  return `${parts.percent} WR`;
 }
 
 function formatOfferTier(tier) {
@@ -60,6 +71,7 @@ module.exports = {
   parseWinRatePercent,
   benchWinRateClass,
   formatOfferWinRate,
+  formatOfferWinRateParts,
   formatOfferTier,
   offerGridCountClass,
   validateChampionOfferMarkup,
