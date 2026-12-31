@@ -1,5 +1,17 @@
 "use strict";
 const {ipcRenderer} = require("electron");
+// The sandboxed scout page keeps scripts disabled in its content policy.
+document.addEventListener?.("DOMContentLoaded", () => {
+  function syncAppearance() {
+    let value;
+    try { value = localStorage.getItem("mayhem.appearance"); } catch { return; }
+    const [theme, mode] = (value || "").split("/");
+    document.documentElement.dataset.theme = theme === "rift" ? "rift" : "classic";
+    document.documentElement.dataset.mode = ["dark", "light"].includes(mode) ? mode : "system";
+  }
+  syncAppearance();
+  window.addEventListener("storage", syncAppearance);
+});
 ipcRenderer.on("scout",(_,model)=>{
   const node=(tag,text,cls="")=>{
     const el=document.createElement(tag);

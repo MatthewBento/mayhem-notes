@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Binoculars,
+  Check,
+  Monitor,
+  Moon,
+  Sun,
   Box,
   ChevronRight,
   Compass,
@@ -13,6 +17,7 @@ import {
   Settings,
   Sparkles,
 } from "lucide-react";
+import { setAppearance } from "../appearance.mjs";
 import desktopStateApi from "../../shared/desktopState.js";
 import liveGuideApi from "../../shared/liveGuide.js";
 import searchBuilds from "../../shared/buildSearch.js";
@@ -252,9 +257,7 @@ export default function App() {
             <path fill="currentColor" d="M3 27 7 5l9 11 9-11 4 22-6-4-1-8-6 7-6-7-1 8Z" />
           </svg>
           <div className="brand-name">
-            MAYHEM
-            <br />
-            NOTES
+            Mayhem <span>Notes</span>
           </div>
         </div>
         <nav className="nav">
@@ -269,6 +272,7 @@ export default function App() {
               key={id}
               type="button"
               className={`nav-btn${tab === id ? " active" : ""}`}
+              aria-current={tab === id ? "page" : undefined}
               data-tab={id}
               title={label}
               aria-label={label}
@@ -276,19 +280,24 @@ export default function App() {
             >
               <IconCmp size={18} strokeWidth={1.8} aria-hidden="true" />
               <span className="nav-label">{label}</span>
+              {id === "builds" && !sidebarCollapsed && <kbd>Ctrl K</kbd>}
             </button>
           ))}
         </nav>
         <button
           type="button"
           className="sidebar-toggle"
+          aria-expanded={!sidebarCollapsed}
           onClick={toggleSidebar}
           aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <><PanelLeftClose size={18} /> Collapse</>}
         </button>
-        <div className="sidebar-foot">
+        <div className="sidebar-foot" hidden={sidebarCollapsed}>
+          <div className="client-state" data-connected={!!ui.clientConnected}>
+            {ui.clientConnected ? "League connected" : "Waiting for League"}
+          </div>
           <button
             type="button"
             className="credit"
@@ -300,7 +309,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
+      <main key={tab} className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
         <UpdateBanner
           update={ui.update}
           onInstall={async () => {
@@ -315,7 +324,7 @@ export default function App() {
                 <div className="live-hero-splash" style={{ backgroundImage: `url("${splashUrl(champId)}")` }} />
               ) : null}
               <div className="live-hero-fade" />
-              <Icon src={portraitUrl(champId)} name={champName} className="portrait" />
+              {champId ? <Icon src={portraitUrl(champId)} name={champName} className="portrait" /> : null}
               <div className="hero-copy">
                 <h1 className="champ-title" id="live-champ-name">
                   {champName}
@@ -332,14 +341,16 @@ export default function App() {
                   <button
                     type="button"
                     className={`seg-btn${liveView === "guide" ? " active" : ""}`}
+                    aria-pressed={liveView === "guide"}
                     data-live-view="guide"
                     onClick={() => chooseLiveView("guide")}
                   >
-                    Build Guide
+                    Build guide
                   </button>
                   <button
                     type="button"
                     className={`seg-btn${liveView === "players" ? " active" : ""}`}
+                    aria-pressed={liveView === "players"}
                     data-live-view="players"
                     onClick={() => chooseLiveView("players")}
                   >
@@ -372,14 +383,14 @@ export default function App() {
                     }}
                   >
                     <Box size={15} />
-                    Add Item Set
+                    Add item set
                   </button>
                 ) : null}
               </div>
             </header>
 
-            {shopStatus ? <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{shopStatus}</p> : null}
-            {importStatus ? <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{importStatus}</p> : null}
+            {shopStatus ? <p className="live-feedback" role="status">{shopStatus}</p> : null}
+            {importStatus ? <p className="live-feedback" role="status">{importStatus}</p> : null}
             {panels.showGuide && roster.champSelect && ui.importPlan && !ui.importPlan.canImport && ui.importPlan.message ? (
               <p className="champ-meta" style={{ padding: "10px 24px 0" }}>{ui.importPlan.message}</p>
             ) : null}
@@ -396,7 +407,12 @@ export default function App() {
             {panels.showGuide && (
               <div id="live-guide">
                 {roster.waiting && !build?.ok ? (
-                  <div className="waiting">Start a match to see your build guide here.</div>
+                  <LiveStart connected={ui.clientConnected} openTab={openTab} matches={ui.matchHistory}
+                    findBuild={(name) => {
+                      setQuery(name);
+                      setUi(current => ({ ...current, buildMode: "champion", selectedChampion: name }));
+                      openTab("builds");
+                    }} />
                 ) : (
                   <GuideView
                     key={champId || champName || "guide"}
@@ -408,6 +424,7 @@ export default function App() {
                     takenAugments={ui.takenAugments}
                     counterTips={ui.counterTips}
                     mode={ui.mode}
+                    browseBuilds={() => openTab("builds")}
                     championNumericId={Number(ui.champSelect?.championNumericId) || 0}
                   />
                 )}
@@ -419,7 +436,10 @@ export default function App() {
                 {canScoutPlayers(roster) ? (
                   <PlayersView roster={roster} />
                 ) : (
-                  <div className="waiting">{roster.message || "Start a match to scout players."}</div>
+                  <div className="waiting">
+                    <p role="status">{roster.message || "Players appear when League reveals the lobby."}</p>
+                    <button type="button" className="btn-gold" onClick={() => chooseLiveView("guide")}>Back to build guide</button>
+                  </div>
                 )}
               </div>
             )}
@@ -427,7 +447,7 @@ export default function App() {
         )}
 
         {tab === "history" && (
-          <HistoryView matches={ui.matchHistory || []} />
+          <HistoryView matches={ui.matchHistory || []} openTab={openTab} />
         )}
 
         {tab === "builds" && (
@@ -472,6 +492,51 @@ export default function App() {
           />
         )}
       </main>
+    </div>
+  );
+}
+
+function LiveStart({ connected, openTab, matches = [], findBuild }) {
+  const recent = matches.filter(match => match.championName).slice(0, 3);
+  return (
+    <div className="between-games">
+      <section className="live-start">
+        <svg className="compass-art" viewBox="0 0 240 132" aria-hidden="true">
+          <g fill="none" stroke="currentColor" strokeLinejoin="round">
+            <path opacity=".3" d="M4 68h232M120 2v124M12 68l38-38 38 38-38 38zM152 68l38-38 38 38-38 38z" />
+            <circle cx="120" cy="68" r="49" opacity=".45" />
+            <path d="M60 68l60-60 60 60-60 60zM80 68l40-40 40 40-40 40z" />
+            <path fill="var(--brand)" d="M140 48l-13 27-27 13 13-27z" />
+            <circle cx="120" cy="68" r="4" fill="var(--surface)" />
+            <path stroke="var(--companion)" strokeWidth="5" strokeLinecap="round" d="M50 68h.1M190 68h.1" />
+          </g>
+        </svg>
+        <div className="start-copy">
+          <h2 aria-live="polite">{connected ? "Ready for champ select" : "Open League to get started"}</h2>
+          <p>When you pick a champion, your build and skill order appear here.</p>
+          <div className="start-actions">
+            <button type="button" className="btn-gold" onClick={() => openTab("builds")}>
+              <Compass size={16} /> Browse builds
+            </button>
+            <button type="button" className="past-games" onClick={() => openTab("history")}>
+              Match history <ChevronRight size={15} />
+            </button>
+          </div>
+        </div>
+      </section>
+      {recent.length > 0 && (
+        <section className="recent-picks">
+          <h2 className="kicker">Find builds for recent picks</h2>
+          {recent.map(match => (
+            <button type="button" key={match.id} onClick={() => findBuild(match.championName)}>
+              <Icon src={portraitUrl(match.championId || match.championName)} name={match.championName} className="portrait" />
+              <strong>{match.championName}</strong>
+              <span>{resultLabel(match)} · {kdaLabel(match)}</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          ))}
+        </section>
+      )}
     </div>
   );
 }
@@ -572,6 +637,7 @@ function GuideView({
   takenAugments,
   counterTips,
   mode,
+  browseBuilds,
   championNumericId,
 }) {
   const showPersonalNote = shouldShowPersonalNote(roster, mode, championNumericId);
@@ -587,7 +653,10 @@ function GuideView({
   const emptyNode = compactEmpty ? (
     <p className="guide-empty-muted">{emptyMessage}</p>
   ) : (
-    <div className="waiting">{emptyMessage}</div>
+    <div className="waiting">
+      <p role="status">{emptyMessage}</p>
+      <button className="btn-gold" type="button" onClick={browseBuilds}>Browse builds</button>
+    </div>
   );
   if (!build || !build.ok) {
     if (!showPersonalNote) return emptyNode;
@@ -599,15 +668,16 @@ function GuideView({
     );
   }
   const tips = counterTips || [];
-  const tipTitle = `${(build.buildName || build.title || "Build").toUpperCase()} ${build.championName || ""} TIP`.trim();
+  const tipTitle = build.buildName || build.title || "How to play";
   return (
     <>
-      <div className="build-pills">
+      <div className="build-pills" role="group" aria-label="Choose a build">
         {(model.builds || []).map((choice) => (
           <button
             key={choice.slug}
             type="button"
             className={`build-pill${choice.slug === build.selectedBuildSlug ? " active" : ""}`}
+            aria-pressed={choice.slug === build.selectedBuildSlug}
             onClick={() => window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId })}
           >
             {choice.name}
@@ -620,7 +690,7 @@ function GuideView({
             {model.funActive ? (
               <>
                 <div className="kicker">{tipTitle}</div>
-                <p style={{ margin: "8px 0 0", color: "#d5dbe3", lineHeight: 1.5 }}>
+                <p style={{ margin: "8px 0 0", color: "var(--copy)", lineHeight: 1.5 }}>
                   {build.whyItWorks || model.choice?.whyItWorks || model.choice?.note || ""}
                 </p>
                 {(build.augments || model.choice?.augments || []).length ? (
@@ -636,10 +706,10 @@ function GuideView({
               </>
             ) : (
               <>
-                <div className="kicker">Build Path</div>
+                <div className="kicker">Items</div>
                 {model.starters?.length ? (
                   <>
-                    <div className="section-label">Start</div>
+                    <div className="section-label">Starting items</div>
                     <div className="item-row">
                       {model.starters.map((item) => (
                         <ItemTile key={item.id || item.name} item={item} />
@@ -649,12 +719,13 @@ function GuideView({
                 ) : null}
               </>
             )}
-            <div className="section-label">Final Build</div>
-            <div className="item-row">
+            <div className="section-label">Full build</div>
+            <div className="item-row final-items">
               {(model.finalItems || []).map((item) => (
                 <ItemTile key={item.id || item.name} item={item} />
               ))}
             </div>
+            {!model.finalItems?.length && <p className="champ-meta">No final items listed for this build.</p>}
             {model.showRunes ? <RunesBlock model={model} /> : null}
           </article>
           {tips.length ? (
@@ -671,15 +742,17 @@ function GuideView({
             <SynergyPanel synergy={synergy} takenAugments={takenAugments} catalogHint={build.championName} />
           ) : null}
           <article className="panel" style={{ marginTop: 16 }}>
-            <div className="kicker">Skill Order</div>
-            {model.skills.maxOrder ? <p style={{ margin: "8px 0 12px", fontWeight: 600 }}>{model.skills.maxOrder}</p> : null}
+            <header className="skill-heading">
+              <h2 className="kicker">Skill order</h2>
+              {model.skills.maxOrder && <strong>{model.skills.maxOrder}</strong>}
+            </header>
             <SkillGrid skills={model.skills} />
           </article>
         </div>
         <aside className="guide-aside">
           {personalNote}
           <article className="panel">
-          <div className="kicker">Other Fun Builds for {build.championName || "this champion"}</div>
+          <div className="kicker">More builds for {build.championName || "this champion"}</div>
           <div className="other-list" style={{ marginTop: 8 }}>
             {(model.otherFunBuilds || []).length ? (
               model.otherFunBuilds.map((choice) => (
@@ -698,11 +771,11 @@ function GuideView({
                     <b>{choice.name || choice.title}</b>
                     <span>{choice.whyItWorks || choice.note || ""}</span>
                   </span>
-                  <ChevronRight size={16} color="#6d7684" />
+                  <ChevronRight size={16} color="var(--subtle)" />
                 </button>
               ))
             ) : (
-              <p className="champ-meta">No other Fun Builds available for this champion.</p>
+              <p className="champ-meta">No other builds for this champion.</p>
             )}
           </div>
           </article>
@@ -833,11 +906,15 @@ function HistoryBoardPlayerRow({ player }) {
 
 function HistoryBoardTeam({ side, team }) {
   if (!team?.players?.length) return null;
+  const damage = team.players.every(player => Number.isFinite(player.damage))
+    ? team.players.reduce((sum, player) => sum + player.damage, 0)
+    : null;
   const winLabel = team.win === true ? "Victory" : team.win === false ? "Defeat" : "";
   return (
     <section className={`history-board-team ${side}`}>
       <header className="history-board-team-head">
         <h3>{side === "ally" ? "Your team" : "Enemies"}</h3>
+        {damage !== null && <span className="team-damage">{damage.toLocaleString()} damage</span>}
         {winLabel ? (
           <span className={`history-board-result ${team.win ? "win" : "loss"}`}>{winLabel}</span>
         ) : null}
@@ -881,6 +958,7 @@ function HistoryMatch({ match }) {
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState(null);
   const [loadState, setLoadState] = useState("idle");
+  const [retry, setRetry] = useState(0);
   const [loadError, setLoadError] = useState("");
   const [source, setSource] = useState("");
   const attemptRef = useRef(0);
@@ -918,14 +996,12 @@ function HistoryMatch({ match }) {
         setLoadError(message);
       },
     });
-  }, [open, matchRowId, gameId]);
+  }, [open, matchRowId, gameId, retry]);
 
-  const fallbackNote =
-    source === "fallback" || detail?.partial
-      ? loadError || "Showing saved snapshot from this PC. Open League to refresh full stats."
-      : loadError && loadState === "ready"
-        ? loadError
-        : "";
+  const partial = source === "fallback" || detail?.partial;
+  const fallbackNote = loadState === "ready"
+    ? loadError || (partial ? "Showing saved snapshot from this PC. Open League to refresh full stats." : "")
+    : "";
 
   return (
     <Card
@@ -969,12 +1045,16 @@ function HistoryMatch({ match }) {
         <div className="history-details">
           {gameId ? (
             <>
-              {loadState === "loading" && !detail && !savedDetail ? (
-                <p className="history-board-status">Loading match from League client…</p>
+              {loadState === "loading" ? (
+                <p className="history-board-status" role="status">Loading match from League client…</p>
               ) : null}
-              {loadState === "error" && !detail ? (
-                <p className="history-board-status error">{loadError}</p>
+              {loadState === "error" ? (
+                <p className="history-board-status error" role="alert">{loadError}</p>
               ) : null}
+              {(loadState === "error" || (loadState === "ready" && partial)) &&
+                <button type="button" className="btn-gold history-retry" onClick={() => setRetry(value => value + 1)}>
+                  <RotateCw size={15} /> Retry full stats
+                </button>}
               <HistoryScoreboard detail={detail || savedDetail} note={fallbackNote} />
             </>
           ) : savedDetail ? (
@@ -1009,16 +1089,55 @@ function HistoryMatch({ match }) {
   );
 }
 
-function HistoryView({ matches }) {
+function filterMatches(matches, query, outcome) {
+  const term = query.trim().toLowerCase();
+  return matches.filter(match =>
+    (outcome === "All" || match.win === (outcome === "Wins")) &&
+    [match.championName, match.gameMode, match.funBuildName].some(value => (value || "").toLowerCase().includes(term))
+  );
+}
+
+function HistoryView({ matches = [], openTab }) {
+  const [query, setQuery] = useState("");
+  const [outcome, setOutcome] = useState("All");
+  const visible = filterMatches(matches, query, outcome);
+  const wins = matches.filter(match => match.win === true).length;
+  const losses = matches.filter(match => match.win === false).length;
   return (
     <div className="history-page">
       <header className="history-head">
-        <h1>Match history</h1>
-        <p className="champ-meta">Saved on this PC after each game.</p>
+        <div>
+          <h1>Match history</h1>
+          <p className="champ-meta">{matches?.length || 0} {matches?.length === 1 ? "game" : "games"} saved on this PC</p>
+        </div>
+        {wins + losses > 0 && <div className="history-record">
+          <strong>{Math.round(wins * 100 / (wins + losses))}% wins</strong>
+          <span>{wins} W · {losses} L</span>
+          <meter min="0" max={wins + losses} value={wins} aria-label="Saved wins" />
+        </div>}
       </header>
+      {matches.length > 0 && <div className="history-tools">
+        <input type="search" className="search" aria-label="Filter matches" placeholder="Champion, mode or build"
+          value={query} onChange={event => setQuery(event.target.value)} />
+        <div className="seg" role="group" aria-label="Result">
+          {["All", "Wins", "Losses"].map(label => (
+            <button key={label} className="seg-btn" aria-pressed={outcome === label} onClick={() => setOutcome(label)}>{label}</button>
+          ))}
+        </div>
+        <span role="status" className="champ-meta">{visible.length} of {matches.length}</span>
+      </div>}
       <div className="history-list">
-        {matches?.length ? matches.map(match => <HistoryMatch key={match.id} match={match} />) : (
-          <div className="waiting history-empty">Your first completed game will appear here.</div>
+        {visible.length ? visible.map(match => <HistoryMatch key={match.id} match={match} />) : (
+          <div className="waiting history-empty">
+            <History size={36} aria-hidden="true" />
+            <h2>{matches.length ? "No matching games" : "No games saved yet"}</h2>
+            {matches.length ? (
+              <button className="btn-gold" onClick={() => { setQuery(""); setOutcome("All"); }}>Clear filters</button>
+            ) : <>
+              <p>Finish a game with Mayhem Notes open to review your items, augments and team stats.</p>
+              <button className="btn-gold" onClick={() => openTab("live")}>Go to Live Game</button>
+            </>}
+          </div>
         )}
       </div>
     </div>
@@ -1061,6 +1180,7 @@ function SkillRow({ row }) {
         <div
           key={cell.level}
           className={`skill-cell${cell.active ? " on" : ""}${cell.next ? " next" : ""}`}
+          title={cell.active ? `Level ${cell.level} · ${row.ability}${cell.next ? " next" : ""}` : undefined}
         >
           {cell.active ? row.ability : ""}
         </div>
@@ -1271,7 +1391,7 @@ function BenchStrip({ roster, mode, options }) {
     <div className="bench-strip" id="champ-select-bench">
       <header className="bench-strip-head">
         <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
-        <p className="champ-meta bench-strip-sub">Compare win rates and tiers for your pick and the bench.</p>
+        <p className="champ-meta bench-strip-sub">{options.filter(option => !option.current).length} on bench · Win rates and tiers</p>
       </header>
       <div className="bench-row">
         {options.map((option) => {
@@ -1308,15 +1428,19 @@ function PlayersView({ roster }) {
   const you = youPlayer(roster);
   const yourSide = you && you.team === "red" ? "red" : "blue";
   const phase = lobbyPhaseLabel(roster);
+  const pendingPlayers = blocks.flatMap(block => block.players).filter(player => player.scout?.status === "pending").length;
   const duos = roster.scout?.duos || [];
   return (
     <div className="lobby-page live-players-page">
       <div className="lobby-page-bar">
         <span className="phase-badge">{phase}</span>
+        {pendingPlayers > 0 && <span className="champ-meta" role="status">
+          Checking match history · {pendingPlayers} remaining
+        </span>}
       </div>
       <div className={`lobby-teams${blocks.length === 1 ? " single" : ""}`}>
         {blocks.map((block) => (
-          <section className="lobby-team panel" key={block.side}>
+          <section className="lobby-team panel" key={block.side} data-team={block.side === yourSide ? "ally" : "enemy"}>
             <header className="lobby-team-head">
               <h2 className="lobby-team-title">
                 <span className="lobby-team-label">{block.title}</span>
@@ -1739,7 +1863,7 @@ function BuildsView({
   useEffect(() => {
     if (detailRef.current) detailRef.current.scrollTop = 0;
   }, [nextSelected, mode]);
-  if (!funBuilds) return <div className="waiting">Loading Fun Builds…</div>;
+  if (!funBuilds) return <div className="waiting" role="status">Loading champions, augments and builds…</div>;
   const rows = search.rows;
   const champ = [...(funBuilds.champions || []), ...(funBuilds.trapOnlyChampions || [])].find(
     (row) => row.name === (mode === "champion" ? nextSelected : selectedChampion),
@@ -1757,13 +1881,14 @@ function BuildsView({
       <header className="fun-builds-head">
         <div>
           <h1>Fun Builds</h1>
-          <p className="champ-meta">Community builds for augments and items · Patch {patch}</p>
+          <p className="champ-meta">Community builds · Patch {patch}</p>
         </div>
         <div className="fun-builds-toolbar">
           <div className="fun-builds-search">
             <Search size={15} />
             <input
               ref={searchRef}
+              type="search"
               className="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -1771,23 +1896,32 @@ function BuildsView({
               aria-label="Search champions, augments or items"
             />
           </div>
-          <div className="seg">
-            <button type="button" className={`seg-btn${mode === "champion" ? " active" : ""}`} onClick={() => onMode("champion")}>
-              By Champion
+          <div className="seg" role="group" aria-label="Browse by">
+            <button type="button" className={`seg-btn${mode === "champion" ? " active" : ""}`} aria-pressed={mode === "champion"} onClick={() => onMode("champion")}>
+              Champions
             </button>
-            <button type="button" className={`seg-btn${mode === "augment" ? " active" : ""}`} onClick={() => onMode("augment")}>
-              By Augment
+            <button type="button" className={`seg-btn${mode === "augment" ? " active" : ""}`} aria-pressed={mode === "augment"} onClick={() => onMode("augment")}>
+              Augments
             </button>
           </div>
         </div>
       </header>
-      <div className="fun-builds-split">
+      {!rows.length ? (
+        <div className="waiting history-empty">
+          <Search size={32} aria-hidden="true" />
+          <h2 role="status">No {mode === "champion" ? "champions" : "augments"} found</h2>
+          <p>Try a different name or switch categories.</p>
+          {query && <button className="btn-gold" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Clear search</button>}
+        </div>
+      ) : <div className="fun-builds-split">
         <div className="fun-builds-list" ref={listRef}>
-          {rows.length ? rows.map((row) => (
+          <div className="catalog-count" role="status">{rows.length} {mode === "champion" ? "champion" : "augment"}{rows.length !== 1 && "s"}</div>
+          {rows.map((row) => (
             <button
               key={row.name}
               type="button"
               className={`fun-builds-row list-row${row.name === nextSelected ? " active" : ""}`}
+              aria-pressed={row.name === nextSelected}
               onClick={() => (mode === "champion" ? onChampion(row.name) : onAugment(row.name))}
             >
               <Icon
@@ -1798,9 +1932,7 @@ function BuildsView({
               <span className="fun-builds-row-name">{row.name}</span>
               <span className="fun-builds-row-count">{row.buildCount}</span>
             </button>
-          )) : (
-            <p className="champ-meta fun-builds-empty">No matching champions or augments.</p>
-          )}
+          ))}
         </div>
         <div className="fun-builds-detail" ref={detailRef}>
           {mode === "champion" && champ ? (
@@ -1827,7 +1959,7 @@ function BuildsView({
             <p className="champ-meta fun-builds-empty">No Fun Builds match this selection.</p>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -1854,7 +1986,7 @@ function BuildCard({ build }) {
               setStatus(result?.message || "");
             }}
           >
-            Add Item Set
+            Add item set
           </button>
         ) : null}
       </header>
@@ -1888,14 +2020,14 @@ function BuildCard({ build }) {
               </ol>
             </details>
           ) : null}
-          <div className="item-row">
+          <div className="item-row final-items">
             {items.map((item) => (
               <ItemTile key={item.gameItemId || item.name} item={item} />
             ))}
           </div>
         </section>
       ) : null}
-      {status ? <p className="champ-meta fun-build-status">{status}</p> : null}
+      {status ? <p role="status" className="champ-meta fun-build-status">{status}</p> : null}
     </article>
   );
 }
@@ -2035,11 +2167,11 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
       : account && account.source === "lcu"
         ? "Using the signed-in League client account."
         : connected
-          ? "Enter your Riot ID, or open League to fill it automatically."
-          : "Enter your Riot ID to load your recap.";
+          ? "Enter your Riot ID if League hasn’t filled it in yet."
+          : "Enter your Riot ID or sign in to League.";
 
   return (
-    <div className="recaps-page">
+    <div className="recaps-page" onScroll={measure}>
       <header className="recaps-toolbar panel">
         <div className="recaps-toolbar-top">
           <h1 className="recaps-title">Year in LoL</h1>
@@ -2066,14 +2198,13 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
             </button>
           </div>
         </div>
-        <div className="seg recaps-years" role="tablist" aria-label="Recap year">
+        <div className="seg recaps-years" role="group" aria-label="Recap year">
           {YEARIN_RECAP_YEARS.map((y) => (
             <button
               key={y}
               type="button"
-              role="tab"
               className={`seg-btn${yearSel === y ? " active" : ""}`}
-              aria-selected={yearSel === y ? "true" : "false"}
+              aria-pressed={yearSel === y}
               onClick={() => chooseYear(y)}
             >
               {y}
@@ -2088,6 +2219,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
                 className="recaps-input"
                 type="text"
                 placeholder="Name#TAG"
+                aria-label="Riot ID"
                 value={riotInput}
                 onChange={(e) => {
                   draftDirtyRef.current = true;
@@ -2148,7 +2280,7 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
             </button>
           </div>
         )}
-        {formStatus ? <p className="champ-meta recaps-status">{formStatus}</p> : null}
+        {formStatus ? <p className="champ-meta recaps-status" role="status">{formStatus}</p> : null}
       </header>
       <div
         ref={surfaceRef}
@@ -2158,11 +2290,13 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
       >
         {!embedReady ? (
           <div className="waiting recaps-empty">
-            <p>Add your Riot ID above to load your YearIn.LoL recap.</p>
+            <strong>{yearSel}</strong>
+            <h2>Your season in League</h2>
+            <p>Choose a year and load your account to see your YearIn.LoL recap.</p>
           </div>
         ) : embedPhase === "loading" ? (
           <div className="waiting recaps-overlay" role="status">
-            <p>Loading recap…</p>
+            <p>Loading your {yearSel} recap…</p>
           </div>
         ) : embedPhase === "error" ? (
           <div className="waiting recaps-overlay recaps-error" role="alert">
@@ -2182,228 +2316,298 @@ function RecapsView({ account, year, settings, connected, roster, persist, sideb
   );
 }
 
+function Appearance() {
+  const [choice, setChoice] = useState(() => {
+    const { theme = "classic", mode = "system" } = globalThis.document?.documentElement.dataset || {};
+    return { theme, mode };
+  });
+
+  function choose(patch) {
+    const next = { ...choice, ...patch };
+    setAppearance(next);
+    setChoice(next);
+  }
+
+  return (
+    <section className="panel appearance" id="appearance" tabIndex={-1} aria-labelledby="appearance-title">
+      <h2 className="kicker" id="appearance-title">Appearance</h2>
+      <div className="setting-row">
+        <div>Theme</div>
+        <div className="theme-options" role="group" aria-label="Theme">
+          {["classic", "rift"].map(theme => (
+            <button key={theme} type="button" aria-pressed={choice.theme === theme}
+              onClick={() => choose({ theme })}>
+              <span className="swatch" data-theme={theme} aria-hidden="true" />
+              {theme === "classic" ? "Classic" : "Rift"}
+              {theme === choice.theme && <Check size={14} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="setting-row">
+        <div>Color mode<div className="champ-meta">System follows your device’s light or dark setting.</div></div>
+        <div className="seg" role="group" aria-label="Color mode">
+          {[["system", "System", Monitor], ["light", "Light", Sun], ["dark", "Dark", Moon]].map(([mode, label, Icon]) => (
+            <button key={mode} type="button" className="seg-btn" aria-pressed={choice.mode === mode}
+              onClick={() => choose({ mode })}>
+              <Icon size={15} aria-hidden="true" /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function recapSettings(input, region) {
+  const parsed = parseRiotIdInput(input);
+  if (input.trim() && !parsed) return null;
+  return { gameName: parsed?.gameName || "", tagLine: parsed?.tagLine || "", region };
+}
+
 function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion, updateStatus, setUpdateStatus }) {
   const next = settings || {};
-  const yearIn = next.yearInLol || {};
+  const [draft, setDraft] = useState(null);
+  const [accountStatus, setAccountStatus] = useState("");
+  const saving = accountStatus === "Saving…";
+  const saved = next.yearInLol || {};
+  const { riotInput, region } = draft || {
+    riotInput: saved.gameName && saved.tagLine ? saved.gameName + "#" + saved.tagLine : "",
+    region: saved.region || "",
+  };
+  const account = recapSettings(riotInput, region);
   return (
     <div className="page">
       <h1>Settings</h1>
-      <section className="panel" style={{ marginTop: 16 }}>
-        <div className="kicker">Year in LoL</div>
-        <div className="champ-meta" style={{ marginBottom: 12 }}>
-          Enter a Riot ID for your recap or leave it blank to use the ID from your current game.
-        </div>
-        <div className="recaps-fields settings-recaps">
-          <input
-            className="recaps-input"
-            type="text"
-            placeholder="Name#TAG"
-            value={
-              yearIn.gameName && yearIn.tagLine ? `${yearIn.gameName}#${yearIn.tagLine}` : ""
-            }
-            onChange={(e) => {
-              const parsed = parseRiotIdInput(e.target.value);
-              if (!parsed) {
-                persist({ yearInLol: { gameName: "", tagLine: "", region: yearIn.region || "" } });
-                return;
-              }
-              persist({
-                yearInLol: {
-                  gameName: parsed.gameName,
-                  tagLine: parsed.tagLine,
-                  region: yearIn.region || "",
-                },
-              });
-            }}
-          />
-          <select
-            className="recaps-select"
-            value={yearIn.region || ""}
-            onChange={(e) =>
-              persist({
-                yearInLol: {
-                  gameName: yearIn.gameName || "",
-                  tagLine: yearIn.tagLine || "",
-                  region: e.target.value,
-                },
-              })
-            }
-            aria-label="YearIn.LoL region"
-          >
-            <option value="">Region</option>
-            {YEARIN_REGIONS.map((code) => (
-              <option key={code} value={code}>
-                {code.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
-      <section className="panel" style={{ marginTop: 16 }}>
-        <div className="kicker">Updates</div>
-        <div className="setting-row">
-          <div>
-            <div>Mayhem Notes {update?.buildLabel || appVersion || update?.currentVersion || ""}</div>
-            <div className="champ-meta">
-              {update?.message || "Mayhem Notes checks for updates when it starts. You can also check manually."}
-            </div>
+      <nav className="settings-index" aria-label="Settings sections">
+        {["Appearance", "Account", "Updates", "Imports", "Champ select", "Overlay", "Cleanup"].map(label => (
+          <button key={label} type="button" onClick={() => {
+            const section = document.getElementById(label.toLowerCase().replace(" ", "-"));
+            section?.focus({ preventScroll: true });
+            section?.scrollIntoView({ block: "start" });
+          }}>{label}</button>
+        ))}
+      </nav>
+      <div className="settings-sections">
+        <Appearance />
+        <section className="panel" id="account" tabIndex={-1}>
+          <h2 className="kicker">Year in LoL account</h2>
+          <div className="champ-meta" style={{ marginBottom: 12 }}>
+            Enter your Riot ID as Name#TAG, or leave it blank to use your current game.
           </div>
-          <button
-            type="button"
-            className="btn-gold"
-            onClick={async () => {
-              const result = await window.mayhem.checkUpdates();
-              setUpdateStatus(result?.message || "");
+          <form
+            className="recaps-fields settings-recaps"
+            onSubmit={async event => {
+              event.preventDefault();
+              if (!draft || !account || saving) return;
+              setAccountStatus("Saving…");
+              try {
+                await persist({ yearInLol: account });
+                setDraft(null);
+                setAccountStatus(account.gameName ? "Account saved." : "Saved Riot ID cleared.");
+              } catch {
+                setAccountStatus("Couldn’t save the account. Try again.");
+              }
             }}
           >
-            Check for updates
-          </button>
-        </div>
-        {update?.available ? (
+            <input
+              className="recaps-input"
+              type="text"
+              aria-label="Riot ID for Year in LoL"
+              placeholder="Name#TAG"
+              value={riotInput}
+              aria-invalid={!account}
+              readOnly={saving}
+              onChange={event => {
+                setAccountStatus("");
+                setDraft({ riotInput: event.target.value, region });
+              }}
+            />
+            <select
+              className="recaps-select"
+              value={region}
+              disabled={saving}
+              onChange={event => {
+                setAccountStatus("");
+                setDraft({ riotInput, region: event.target.value });
+              }}
+              aria-label="Year in LoL region"
+            >
+              <option value="">Region</option>
+              {YEARIN_REGIONS.map(code => (
+                <option key={code} value={code}>{code.toUpperCase()}</option>
+              ))}
+            </select>
+            <button type="submit" className="btn-gold" disabled={!draft || !account || saving}>Save account</button>
+          </form>
+          {accountStatus && <p role="status" className="champ-meta recaps-status">{accountStatus}</p>}
+        </section>
+        <section className="panel" id="updates" tabIndex={-1}>
+          <h2 className="kicker">Updates</h2>
           <div className="setting-row">
             <div>
-              <div>
-                Mayhem Notes {update.latestVersion}
-                {update.shortCommit ? ` (${update.shortCommit})` : ""} is ready
-              </div>
+              <div>Mayhem Notes {update?.buildLabel || appVersion || update?.currentVersion || ""}</div>
               <div className="champ-meta">
-                {update.updateMode === "bundle"
-                  ? "Download the app update, then restart when you're free."
-                  : update.kind === "portable"
-                    ? "Download the new portable build and switch over."
-                    : "Download and run the installer."}
+                {update?.message || "Checks for updates at startup."}
               </div>
             </div>
             <button
               type="button"
               className="btn-gold"
               onClick={async () => {
-                const result = await window.mayhem.installUpdate();
+                const result = await window.mayhem.checkUpdates();
                 setUpdateStatus(result?.message || "");
               }}
             >
-              {update.updateMode === "bundle"
-                ? "Download update"
-                : update.kind === "portable"
-                  ? "Download update"
-                  : "Download and install"}
+              Check for updates
             </button>
           </div>
-        ) : null}
-        {updateStatus ? <p className="champ-meta">{updateStatus}</p> : null}
-      </section>
-      <section className="panel" style={{ marginTop: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div className="kicker">Automatic imports</div>
-          <span className="champ-meta" id="client-pill">
-            {connected ? "League client connected" : "Waiting for League client"}
-          </span>
-        </div>
-        <div className="setting-row">
-          <div>
-            <div>Auto-import runes and spells</div>
-            <div className="champ-meta">Apply runes and spells in champ select.</div>
+          {update?.available ? (
+            <div className="setting-row">
+              <div>
+                <div>
+                  Mayhem Notes {update.latestVersion}
+                  {update.shortCommit ? ` (${update.shortCommit})` : ""} is ready
+                </div>
+                <div className="champ-meta">
+                  {update.updateMode === "bundle"
+                    ? "Download the app update, then restart when you're free."
+                    : update.kind === "portable"
+                      ? "Download the new portable version."
+                      : "Download and run the installer."}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn-gold"
+                onClick={async () => {
+                  const result = await window.mayhem.installUpdate();
+                  setUpdateStatus(result?.message || "");
+                }}
+              >
+                {update.updateMode === "bundle"
+                  ? "Download update"
+                  : update.kind === "portable"
+                    ? "Download update"
+                    : "Download and install"}
+              </button>
+            </div>
+          ) : null}
+          {updateStatus ? <p className="champ-meta">{updateStatus}</p> : null}
+        </section>
+        <section className="panel" id="imports" tabIndex={-1}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h2 className="kicker">Automatic imports</h2>
+            <span className="champ-meta" id="client-pill">
+              {connected ? "League client connected" : "Waiting for League client"}
+            </span>
           </div>
-          <Switch
-            on={next.autoImportLoadout === true}
-            label="Auto-import runes and spells"
-            onToggle={() => {
-              const on = !(next.autoImportLoadout === true);
-              persist({ autoImportLoadout: on, autoImportRunes: on, autoImportSpells: on });
-            }}
-          />
-        </div>
-        <div className="setting-row">
-          <div>
-            <div>Auto-import runes</div>
-            <div className="champ-meta">Apply the recommended rune page in champ select.</div>
+          <div className="setting-row">
+            <div>
+              <div>Auto-import runes and spells</div>
+              <div className="champ-meta">Apply runes and spells in champ select.</div>
+            </div>
+            <Switch
+              on={next.autoImportLoadout === true}
+              label="Auto-import runes and spells"
+              onToggle={() => {
+                const on = !(next.autoImportLoadout === true);
+                persist({ autoImportLoadout: on, autoImportRunes: on, autoImportSpells: on });
+              }}
+            />
           </div>
-          <Switch
-            on={next.autoImportRunes === true}
-            label="Auto-import runes"
-            onToggle={() => persist({ autoImportRunes: !(next.autoImportRunes === true) })}
-          />
-        </div>
-        <div className="setting-row">
-          <div>
-            <div>Auto-import summoner spells</div>
-            <div className="champ-meta">Set Flash and the recommended second spell before lock-in.</div>
+          <div className="setting-row">
+            <div>
+              <div>Auto-import runes</div>
+              <div className="champ-meta">Apply the recommended rune page in champ select.</div>
+            </div>
+            <Switch
+              on={next.autoImportRunes === true}
+              label="Auto-import runes"
+              onToggle={() => persist({ autoImportRunes: !(next.autoImportRunes === true) })}
+            />
           </div>
-          <Switch
-            on={next.autoImportSpells === true}
-            label="Auto-import summoner spells"
-            onToggle={() => persist({ autoImportSpells: !(next.autoImportSpells === true) })}
-          />
-        </div>
-        <div className="setting-row">
-          <div>
-            <div>Auto-add item sets</div>
-            <div className="champ-meta">Add builds for your champion to the in-game shop. If they don’t all fit, Mayhem Notes retries with just the selected build.</div>
+          <div className="setting-row">
+            <div>
+              <div>Auto-import summoner spells</div>
+              <div className="champ-meta">Set Flash and the recommended second spell before lock-in.</div>
+            </div>
+            <Switch
+              on={next.autoImportSpells === true}
+              label="Auto-import summoner spells"
+              onToggle={() => persist({ autoImportSpells: !(next.autoImportSpells === true) })}
+            />
           </div>
-          <Switch
-            on={next.autoAddItemSets === true}
-            label="Auto-add item sets"
-            onToggle={() => persist({ autoAddItemSets: !(next.autoAddItemSets === true) })}
-          />
-        </div>
-      </section>
-      <section className="panel" style={{ marginTop: 12 }}>
-        <div className="kicker">Champ select</div>
-        <div className="setting-row">
-          <div>
-            <div>Bring window forward for champion choices</div>
-            <div className="champ-meta">When ARAM Mayhem offers two or three champions, show Mayhem Notes in front with your options before you pick.</div>
+          <div className="setting-row">
+            <div>
+              <div>Auto-add item sets</div>
+              <div className="champ-meta">Add builds for your champion to the in-game shop. If they don’t all fit, Mayhem Notes retries with just the selected build.</div>
+            </div>
+            <Switch
+              on={next.autoAddItemSets === true}
+              label="Auto-add item sets"
+              onToggle={() => persist({ autoAddItemSets: !(next.autoAddItemSets === true) })}
+            />
           </div>
-          <Switch
-            label="Foreground on Mayhem champion choices"
-            on={next.foregroundChampSelectOffer !== false}
-            onToggle={() => persist({ foregroundChampSelectOffer: next.foregroundChampSelectOffer === false })}
-          />
-        </div>
-      </section>
-      <section className="panel" style={{ marginTop: 12 }}>
-        <div className="kicker">In-game overlay</div>
-        <div className="setting-row">
-          <div>Lobby scouting<div className="champ-meta">Show player ranks during champ select and loading. Press Ctrl+Shift+L to show or hide the panel.</div></div>
-          <Switch label="Lobby scouting" on={next.showScoutPanel !== false} onToggle={()=>persist({showScoutPanel:next.showScoutPanel===false})}/>
-        </div>
-        <div className="setting-row">
-          <div>
-            <div>Skill level-up highlight</div>
-            <div className="champ-meta">Highlight which ability to level up next.</div>
+        </section>
+        <section className="panel" id="champ-select" tabIndex={-1}>
+          <h2 className="kicker">Champ select</h2>
+          <div className="setting-row">
+            <div>
+              <div>Bring window forward for champion choices</div>
+              <div className="champ-meta">Show Mayhem Notes over League when ARAM Mayhem offers two or three champions.</div>
+            </div>
+            <Switch
+              label="Foreground on Mayhem champion choices"
+              on={next.foregroundChampSelectOffer !== false}
+              onToggle={() => persist({ foregroundChampSelectOffer: next.foregroundChampSelectOffer === false })}
+            />
           </div>
-          <Switch
-            on={next.showSkillLevelUp !== false}
-            label="Skill level-up highlight"
-            onToggle={() => persist({ showSkillLevelUp: !(next.showSkillLevelUp !== false) })}
-          />
-        </div>
-      </section>
-      <section className="panel" style={{ marginTop: 12 }}>
-        <div className="kicker">Item set cleanup</div>
-        <div className="setting-row">
-          <div>
-            <div>Remove Mayhem Notes item sets</div>
-            <div className="champ-meta">This keeps your personal item sets and rune pages.</div>
+        </section>
+        <section className="panel" id="overlay" tabIndex={-1}>
+          <h2 className="kicker">In-game overlay</h2>
+          <div className="setting-row">
+            <div>Lobby scouting<div className="champ-meta">Show player ranks during champ select and loading. Press Ctrl+Shift+L to show or hide the panel.</div></div>
+            <Switch label="Lobby scouting" on={next.showScoutPanel !== false} onToggle={()=>persist({showScoutPanel:next.showScoutPanel===false})}/>
           </div>
-          <button
-            type="button"
-            className="btn-gold"
-            id="remove-item-sets"
-            onClick={async () => {
-              const result = await window.mayhem.removeItemSets();
-              setItemSetStatus(result?.message || "");
-            }}
-          >
-            Remove item sets
-          </button>
-        </div>
-        <div className="setting-row">
-          <div>Blitz item sets<div className="champ-meta">Back up and remove sets with “Blitz” as a separate word in the title.</div></div>
-          <button className="btn-gold" onClick={async()=>setItemSetStatus((await window.mayhem.removeBlitzSets()).message)}>Remove Blitz sets</button>
-        </div>
-        {itemSetStatus ? <p className="champ-meta">{itemSetStatus}</p> : null}
-      </section>
+          <div className="setting-row">
+            <div>
+              <div>Skill level-up highlight</div>
+              <div className="champ-meta">Highlight which ability to level up next.</div>
+            </div>
+            <Switch
+              on={next.showSkillLevelUp !== false}
+              label="Skill level-up highlight"
+              onToggle={() => persist({ showSkillLevelUp: !(next.showSkillLevelUp !== false) })}
+            />
+          </div>
+        </section>
+        <section className="panel cleanup" id="cleanup" tabIndex={-1}>
+          <h2 className="kicker">Item set cleanup</h2>
+          <div className="setting-row">
+            <div>
+              <div>Remove Mayhem Notes item sets</div>
+              <div className="champ-meta">This keeps your personal item sets and rune pages.</div>
+            </div>
+            <button
+              type="button"
+              className="btn-gold"
+              id="remove-item-sets"
+              onClick={async () => {
+                const result = await window.mayhem.removeItemSets();
+                setItemSetStatus(result?.message || "");
+              }}
+            >
+              Remove item sets
+            </button>
+          </div>
+          <div className="setting-row">
+            <div>Blitz item sets<div className="champ-meta">Back up and remove sets with “Blitz” as a separate word in the title.</div></div>
+            <button className="btn-gold" onClick={async()=>setItemSetStatus((await window.mayhem.removeBlitzSets()).message)}>Remove Blitz sets</button>
+          </div>
+          {itemSetStatus ? <p role="status" className="champ-meta">{itemSetStatus}</p> : null}
+        </section>
+      </div>
     </div>
   );
 }

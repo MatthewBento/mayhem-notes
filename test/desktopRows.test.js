@@ -4,7 +4,8 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers;
+let App, BuildsView, SettingsView, RecapsView, filterMatches;
+let LiveStart, Appearance, recapSettings, PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers;
 
 async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
@@ -33,9 +34,17 @@ async function bundleJsx(input, extraExport) {
 before(async () => {
   const app = await bundleJsx(
     "src/renderer/desktop-app/App.jsx",
-    "PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers",
+    "BuildsView, SettingsView, RecapsView, filterMatches, LiveStart, Appearance, recapSettings, PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers",
   );
   ({
+    default: App,
+    BuildsView,
+    SettingsView,
+    RecapsView,
+    filterMatches,
+    LiveStart,
+    Appearance,
+    recapSettings,
     PlayersView,
     HistoryView,
     HistoryScoreboard,
@@ -383,4 +392,135 @@ test("component order preserves purchase sequence and omits an empty disclosure"
   assert.doesNotMatch(render(BuildCard, { build }), /View component order/);
   build.plan.steps = ["Sword ×2", "Boots → Upgrade"];
   assert.match(render(BuildCard, { build }), /<ol>.*>Start<.*Sword ×2.*>1<.*Boots → Upgrade.*<\/ol>/);
+});
+
+test("idle Live screen explains connection state and offers both shortcuts", () => {
+  const idle = render(LiveStart, { connected: false });
+  assert.match(idle, /Open League/);
+  assert.match(idle, /Browse builds/);
+  assert.match(idle, /Match history/);
+  assert.match(render(LiveStart, { connected: true }), /Ready for champ select/);
+});
+
+test("appearance exposes independent palette and system mode choices", () => {
+  const html = render(Appearance);
+  for (const name of ["Classic", "Rift", "System", "Light", "Dark"]) assert.ok(html.includes(name));
+  assert.equal(html.match(/aria-pressed="true"/g).length, 2);
+  assert.equal(html.match(/aria-pressed="false"/g).length, 3);
+});
+
+test("incomplete Riot IDs cannot overwrite a saved account, but an empty field can clear it", () => {
+  assert.equal(recapSettings("Player", "na"), null);
+  assert.equal(recapSettings("Player#", "na"), null);
+  assert.deepEqual(recapSettings("Player#123", "na"), { gameName: "Player", tagLine: "123", region: "na" });
+  assert.deepEqual(recapSettings(" ", ""), { gameName: "", tagLine: "", region: "" });
+});
+
+test("desktop navigation retains five named buttons and one current page", () => {
+  const html = render(App);
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(hit => hit[1]),
+    ["live", "builds", "history", "recaps", "settings"]);
+  assert.equal(html.match(/aria-current="page"/g).length, 1);
+  assert.match(html, /aria-current="page" data-tab="live"/);
+  assert.match(html, /aria-expanded="true" aria-label="Collapse sidebar"/);
+});
+
+test("recent picks omit missing champions and keep the latest three named entries", () => {
+  const matches = ["", "Lux", "Sona", "Ahri", "Braum"].map((championName, id) => ({ id, championName }));
+  const html = render(LiveStart, { matches });
+  assert.match(html, /Find builds for recent picks.*Lux.*Sona.*Ahri/);
+  assert.doesNotMatch(html, /Braum/);
+  assert.doesNotMatch(render(LiveStart, { matches: [{}] }), /recent-picks/);
+});
+
+test("history searches combine with outcomes and exclude unknown results from win rate", () => {
+  const matches = [
+    { id: 1, championName: "Lux", funBuildName: "Moonlight", win: true },
+    { id: 2, championName: "Lux", gameMode: "ARAM", win: false },
+    { id: 3, championName: "Lux" },
+  ];
+  assert.deepEqual(filterMatches(matches, " moon ", "Wins"), [matches[0]]);
+  assert.deepEqual(filterMatches(matches, "aram", "Losses"), [matches[1]]);
+  assert.deepEqual(filterMatches(matches, "lux", "Losses"), [matches[1]]);
+  assert.deepEqual(filterMatches(matches, "lux", "All"), matches);
+  assert.match(render(HistoryView, { matches }), /50% wins/);
+  assert.match(render(HistoryView, { matches: [] }), /No games saved yet.*Go to Live Game/);
+});
+
+test("scoreboards sum known damage and leave incomplete totals out", () => {
+  const ally = { players: [{ damage: 0 }, { damage: 121 }] };
+  const enemy = { players: [{ damage: 80 }, {}] };
+  const html = render(HistoryScoreboard, { detail: { ally, enemy } });
+  assert.match(html, /121 damage/);
+  assert.doesNotMatch(html, /80 damage/);
+});
+
+test("build search distinguishes loading, no results and the selected build", () => {
+  const funBuilds = {
+    champions: [{ name: "Lux", buildIds: ["a"], buildCount: 1 }],
+    augments: [], byId: { a: { id: "a", title: "Moonlight" } },
+  };
+  assert.match(render(BuildsView, {}), /role="status">Loading/);
+  const empty = render(BuildsView, { funBuilds, query: "absent" });
+  assert.match(empty, /No champions found.*Clear search/);
+  assert.doesNotMatch(empty, /Moonlight/);
+  assert.match(render(BuildsView, { funBuilds, query: "lux" }), /1 champion<.*aria-pressed="true".*Moonlight/);
+});
+
+test("recap setup identifies the chosen season and the Riot ID field", () => {
+  const html = render(RecapsView, { year: 2024, settings: {} });
+  assert.match(html, /aria-pressed="true">2024</);
+  assert.match(html, /aria-label="Riot ID"/);
+  assert.match(html, /<strong>2024<\/strong>/);
+});
+
+test("every settings shortcut targets a focusable section", () => {
+  const html = render(SettingsView, { settings: {} });
+  const links = html.match(/<nav class="settings-index".*?<\/nav>/)[0];
+  const labels = [...links.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(match => match[1]);
+  assert.equal(labels.length, 7);
+  for (const label of labels) {
+    assert.ok(html.includes('id="' + label.toLowerCase().replace(" ", "-") + '" tabindex="-1"'), label);
+  }
+});
+
+test("navigation and theme changes survive sidebar toggles and tab switches", async () => {
+  const { Window } = require("happy-dom");
+  const { act } = require("react");
+  const { createRoot } = require("react-dom/client");
+  const view = new Window({ settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true } });
+  const globals = { window: view, document: view.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const prior = Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(global, key)]);
+  Object.assign(global, globals);
+  const container = view.document.createElement("div");
+  view.document.body.append(container);
+  const root = createRoot(container);
+  const click = async selector => act(async () => container.querySelector(selector).click());
+  try {
+    await act(async () => root.render(createElement(App)));
+    await click(".sidebar-toggle");
+    assert.equal(view.document.documentElement.dataset.sidebar, "collapsed");
+    for (const tab of ["builds", "history", "recaps", "live", "settings"]) {
+      await click('[data-tab="' + tab + '"]');
+      assert.equal(container.querySelectorAll('[aria-current="page"]').length, 1);
+      assert.equal(container.querySelector('[aria-current="page"]').dataset.tab, tab);
+      assert.ok(container.querySelector("main.view-" + tab));
+    }
+    await click(".theme-options button:last-child");
+    await click(".appearance .seg-btn:last-child");
+    assert.equal(view.localStorage.getItem("mayhem.appearance"), "rift/dark");
+    await click(".sidebar-toggle");
+    await click('[data-tab="history"]');
+    await click('[data-tab="settings"]');
+    assert.equal(view.document.documentElement.dataset.sidebar, "expanded");
+    assert.equal(container.querySelector('.theme-options [aria-pressed="true"]').textContent, "Rift");
+    assert.match(container.querySelector('.appearance .seg [aria-pressed="true"]').textContent, /Dark/);
+  } finally {
+    await act(async () => root.unmount());
+    await view.happyDOM.close();
+    for (const [key, descriptor] of prior) {
+      if (descriptor) Object.defineProperty(global, key, descriptor);
+      else delete global[key];
+    }
+  }
 });

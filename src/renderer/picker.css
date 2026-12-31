@@ -1,7 +1,7 @@
 html, body {
   margin: 0;
-  background: #10181c;
-  color: #d6dedb;
+  background: var(--canvas-bg);
+  color: var(--copy);
   font-family: "Segoe UI", "Liberation Sans", "DejaVu Sans", sans-serif;
   font-size: 13.5px;
 }
@@ -12,7 +12,7 @@ h1 {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #efe6cc;
+  color: var(--ink);
 }
 
 h2 {
@@ -20,27 +20,35 @@ h2 {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.3px;
-  color: #8d9c9c;
+  color: var(--subtle);
 }
 
 header p, .help {
-  color: #aebbb8;
+  color: var(--secondary);
   line-height: 1.4;
   margin: 6px 0 0;
 }
 
-section { margin-top: 16px; }
+section, footer { margin-top: 12px; padding: 14px; background: var(--surface); border-radius: 12px; }
+section:empty { display: none; }
+header h1 { font-size: 21px; letter-spacing: -.03em; }
+label { display: grid; grid-template-columns: 54px 1fr; align-items: center; margin: 8px 0; }
+kbd { color: var(--brand); white-space: nowrap; }
+.row button { flex: 1; }
+#show { color: var(--canvas-bg); background: var(--brand); font-weight: 600; }
+button:hover { box-shadow: inset 0 0 0 1px var(--brand); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 input {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  margin-top: 8px;
+  min-width: 0;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #efe6cc;
+  border: 1px solid var(--rule);
+  background: var(--hover);
+  color: var(--ink);
   font: inherit;
 }
 
@@ -49,29 +57,29 @@ input {
 button {
   font: inherit;
   font-size: 12.5px;
-  color: #efe6cc;
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  background: var(--hover);
   border: 0;
   border-radius: 6px;
   padding: 7px 10px;
   cursor: pointer;
 }
 
-button.quiet { color: #aebbb8; }
+button.quiet { color: var(--secondary); }
 button.link {
   background: none;
   padding: 0;
-  color: #9fd9ae;
+  color: var(--positive);
 }
 
 .note {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--hover);
 }
 
-.note b { font-weight: 600; color: #efe6cc; }
-.note li { margin: 3px 0 0 16px; color: #cdd5d1; }
+.note b { font-weight: 600; color: var(--ink); }
+.note li { margin: 3px 0 0 16px; color: var(--copy); }
 
 .taken-row {
   display: flex;
