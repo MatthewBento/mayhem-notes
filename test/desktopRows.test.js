@@ -4,7 +4,7 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel;
+let PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers;
 
 async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
@@ -33,30 +33,61 @@ async function bundleJsx(input, extraExport) {
 before(async () => {
   const app = await bundleJsx(
     "src/renderer/desktop-app/App.jsx",
-    "PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel",
+    "PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers",
   );
-  ({ PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers, duoTeamLabel } = app);
+  ({ PlayersView, HistoryView, BuildCard, BenchStrip, canScoutPlayers } = app);
 });
 
 function render(view, props) {
   return renderToStaticMarkup(createElement(view, props));
 }
 
-test("live players show duos, one-line streaks and duo chips on rows", () => {
+test("live players show a likely duo under the correct team and keep streaks on rows", () => {
   const { attachLobbyScout } = require("../src/shared/lobbyScout");
   const blue = ["Darius", "Akshan"].map((championName) => ({ championName, team: "blue", puuid: championName }));
   const red = [{ team: "red", championName: "Lux", puuid: "Lux", you: true }];
   const games = Array.from({ length: 4 }, (_, i) => ({ gameId: i + 1, teamId: 100, win: false }));
   const roster = attachLobbyScout({ blue, red, inGame: true }, { Darius: games, Akshan: games, Lux: games });
   const html = render(PlayersView, { roster });
-  assert.match(html, /Likely duos.*Darius \+ Akshan.*4 together.*Enemy team/);
+  assert.match(html, /Enemy Team.*Five-stack unknown.*Likely duo.*Darius \+ Akshan \(4 games\)/);
   assert.match(html, /Your Team.*Enemy Team/);
   assert.match(html, /scout-grid-head/);
-  assert.match(html, /has-duo.*duo-pair-mark[^>]*>Duo: (Darius|Akshan)</);
+  assert.doesNotMatch(html, /has-duo|Duo:|Likely five-stack/);
   assert.match(html, /form-streak loss-streak[^<]*4-game loss streak/);
   assert.doesNotMatch(html, /form-micro|shared games with|Match notes|Recent form is summarized/);
   assert.ok(canScoutPlayers(roster));
-  assert.equal(duoTeamLabel("blue", "red"), "Enemy team");
+});
+
+test("only ten distinct repeat pairs on the same five-player team suggest a five-stack", () => {
+  const { attachLobbyScout } = require("../src/shared/lobbyScout");
+  const red = ["Yuumi", "Yunara", "Zaahen", "Zilean", "KhaZix"].map((championName) => ({
+    championName, team: "red", puuid: championName,
+  }));
+  const games = [1, 2, 3].map((gameId) => ({ gameId, teamId: 100, win: true }));
+  const roster = attachLobbyScout(
+    { blue: [{ team: "blue", you: true, puuid: "me" }], red, inGame: true },
+    Object.fromEntries(red.map(({ puuid }) => [puuid, games])),
+  );
+  const html = render(PlayersView, { roster });
+  assert.match(html, /Your Team.*Five-stack unknown.*Enemy Team.*<details class="duo-callout-bar"><summary>.*Likely five-stack.*All 10 pairs/);
+  assert.match(html, /Current parties are unconfirmed/);
+  assert.equal(html.match(/duo-pair-mark/g).length, 10);
+  for (const [row] of html.matchAll(/<article.*?<\/article>/g)) {
+    assert.doesNotMatch(row, /duo-pair-mark|Duo:/);
+  }
+
+  const pairs = roster.scout.duos;
+  const missing = pairs.pop();
+  const other = pairs[0];
+  pairs.push(
+    { ...other, firstPuuid: other.secondPuuid, secondPuuid: other.firstPuuid },
+    { ...missing, side: "blue" },
+    { ...missing, firstPuuid: "me" },
+    { ...missing, games: 2 },
+  );
+  const partial = render(PlayersView, { roster });
+  assert.match(partial, /Enemy Team.*Five-stack unknown.*9 repeat pairs/);
+  assert.doesNotMatch(partial, /Likely five-stack/);
 });
 
 test("live players show last-game rematch tags without breaking compact rows", () => {
