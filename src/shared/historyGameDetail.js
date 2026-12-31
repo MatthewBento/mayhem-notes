@@ -1,0 +1,274 @@
+"use strict";
+
+const { normalizeHistoryGamePayload } = require("./lastGameLobby");
+const { championFromLookup, participantForPlayer } = require("./matchHistory");
+
+function asNumber(value) {
+  if (value == null || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function itemIdsFromStats(stats) {
+  if (!stats || typeof stats !== "object") return [];
+  const ids = [];
+  for (let slot = 0; slot <= 6; slot += 1) {
+    const id = asNumber(stats[`item${slot}`]);
+    if (id && id > 0) ids.push(id);
+  }
+  return ids;
+}
+
+function augmentsFromParticipant(participant, stats) {
+  const raw = []
+    .concat(Array.isArray(participant?.playerAugments) ? participant.playerAugments : [])
+    .concat(Array.isArray(participant?.augments) ? participant.augments : [])
+    .concat(Array.isArray(stats?.playerAugments) ? stats.playerAugments : []);
+  for (let index = 1; index <= 4; index += 1) {
+    const key = stats && stats[`playerAugment${index}`];
+    if (key != null && key !== "") raw.push(key);
+  }
+  return raw
+    .map((entry) => {
+      if (typeof entry === "string" || typeof entry === "number") {
+        const scalar = String(entry).trim();
+        return scalar ? { augmentId: scalar, name: "" } : null;
+      }
+      if (!entry || typeof entry !== "object") return null;
+      const augmentId = String(entry.augmentId || entry.id || entry.augment || "").trim();
+      const name = String(entry.name || entry.augmentName || "").trim();
+      if (!augmentId && !name) return null;
+      return { augmentId, name: name || augmentId };
+    })
+    .filter(Boolean);
+}
+
+function riotIdFromIdentity(identity) {
+  const player = (identity && identity.player) || {};
+  const gameName = String(player.gameName || player.summonerName || "").trim();
+  const tagLine = String(player.tagLine || "").trim();
+  if (gameName && tagLine) return `${gameName}#${tagLine}`;
+  const riotId = String(player.riotId || "").trim();
+  return riotId || gameName || "";
+}
+
+function sameScore(a, b) {
+  return a?.kills === b?.kills && a?.deaths === b?.deaths && a?.assists === b?.assists;
+}
+
+function resolveLocalParticipant(game, localHint = {}) {
+  const puuid = String(localHint.puuid || "").trim();
+  if (puuid) {
+    const hit = participantForPlayer(game, puuid);
+    if (hit) return hit;
+  }
+  const championName = String(localHint.championName || "").trim().toLowerCase();
+  if (!championName) return null;
+  const participants = Array.isArray(game.participants) ? game.participants : [];
+  const candidates = participants.filter(
+    (row) => String(row?.championName || "").trim().toLowerCase() === championName,
+  );
+  if (candidates.length === 1) return candidates[0];
+  return (
+    candidates.find((row) => sameScore(row.stats || row, localHint)) || candidates[0] || null
+  );
+}
+
+function teamWin(participants, teamId) {
+  const row = participants.find((player) => Number(player.teamId) === Number(teamId));
+  if (!row) return null;
+  const stats = row.stats || row;
+  if (stats.win === true || stats.win === 1) return true;
+  if (stats.win === false || stats.win === 0) return false;
+  const text = String(stats.win || "").toLowerCase();
+  if (text === "win") return true;
+  if (text === "fail" || text === "loss") return false;
+  return null;
+}
+
+function normalizePlayerRow(row, options = {}) {
+  const stats = row.participant.stats || row.participant;
+  const damage = asNumber(
+    stats.totalDamageDealtToChampions ?? stats.TOTAL_DAMAGE_DEALT_TO_CHAMPIONS ?? stats.totalDamageDealt,
+  );
+  const champ = championFromLookup(
+    row.participant.championId,
+    row.participant.championName,
+    options.champByNumeric,
+  );
+  let augments = augmentsFromParticipant(row.participant, stats);
+  if (row.you && Array.isArray(options.localAugments) && options.localAugments.length) {
+    augments = options.localAugments.map((augment) => ({
+      augmentId: String(augment.augmentId || augment.id || augment.name || "").trim(),
+      name: String(augment.name || augment.augmentId || "").trim(),
+    })).filter((augment) => augment.augmentId || augment.name);
+  }
+  const items = itemIdsFromStats(stats).map((id) => ({ id, name: "" }));
+  return {
+    participantId: row.participantId,
+    teamId: row.participant.teamId,
+    championId: champ.championId || champ.championName,
+    championName: champ.championName || String(row.participant.championName || "").trim(),
+    riotId: row.riotId,
+    kills: asNumber(stats.kills),
+    deaths: asNumber(stats.deaths),
+    assists: asNumber(stats.assists),
+    damage,
+    items,
+    augments,
+    you: row.you === true,
+    side: row.side,
+  };
+}
+
+function shapeMatchHistoryGame(payload, options = {}) {
+  const game = normalizeHistoryGamePayload(payload);
+  if (!game || !Array.isArray(game.participants) || !game.participants.length) return null;
+  const localParticipant = resolveLocalParticipant(game, options.localHint || {});
+  const localTeamId =
+    localParticipant?.teamId != null
+      ? Number(localParticipant.teamId)
+      : options.localHint?.teamId != null
+        ? Number(options.localHint.teamId)
+        : null;
+  const identities = Array.isArray(game.participantIdentities) ? game.participantIdentities : [];
+  const identityByParticipantId = new Map(
+    identities.map((identity) => [String(identity.participantId ?? "").trim(), identity]),
+  );
+  const rows = [];
+  for (const participant of game.participants) {
+    const participantId = String(participant.participantId ?? "").trim();
+    const identity = identityByParticipantId.get(participantId);
+    const teamId = participant.teamId;
+    let side = "ally";
+    if (localTeamId != null && teamId != null) {
+      side = Number(teamId) === localTeamId ? "ally" : "enemy";
+    }
+    let you = localParticipant ? participant === localParticipant : false;
+    if (!you && options.localHint?.championName) {
+      const name = String(participant.championName || "").trim().toLowerCase();
+      const hint = String(options.localHint.championName).trim().toLowerCase();
+      if (name && name === hint && sameScore(participant.stats || participant, options.localHint)) {
+        you = true;
+      }
+    }
+    rows.push({
+      participant,
+      participantId,
+      riotId: riotIdFromIdentity(identity),
+      you,
+      side,
+    });
+  }
+  rows.sort((a, b) => Number(a.participantId) - Number(b.participantId));
+  const players = rows.map((row) =>
+    normalizePlayerRow(row, {
+      champByNumeric: options.champByNumeric,
+      localAugments: row.you ? options.localHint?.augments : null,
+    }),
+  );
+  const allyTeamId = players.find((player) => player.side === "ally")?.teamId;
+  const allyWin =
+    allyTeamId != null ? teamWin(game.participants, allyTeamId) : options.localHint?.win ?? null;
+  const maxDamage = Math.max(1, ...players.map((player) => player.damage || 0));
+  const stamped = players.map((player) => ({
+    ...player,
+    damagePct: player.damage == null ? 0 : Math.round((player.damage / maxDamage) * 100),
+  }));
+  return {
+    gameId: String(game.gameId ?? game.matchId ?? options.gameId ?? ""),
+    gameMode: String(game.gameMode || options.localHint?.gameMode || ""),
+    duration: asNumber(game.gameDuration ?? game.duration),
+    queueId: asNumber(game.queueId) || 0,
+    ally: {
+      win: allyWin,
+      players: stamped.filter((player) => player.side === "ally"),
+    },
+    enemy: {
+      win: allyWin == null ? null : !allyWin,
+      players: stamped.filter((player) => player.side === "enemy"),
+    },
+    maxDamage,
+  };
+}
+
+function shapeFallbackFromMatch(match) {
+  if (!match || typeof match !== "object") return null;
+  const localAugments = Array.isArray(match.augments) ? match.augments : [];
+  const board = Array.isArray(match.scoreboard) ? match.scoreboard : [];
+  const players = board.map((row) => ({
+    championId: row.championId || row.championName || "",
+    championName: row.championName || "",
+    riotId: row.riotId || "",
+    kills: asNumber(row.kills),
+    deaths: asNumber(row.deaths),
+    assists: asNumber(row.assists),
+    damage: asNumber(row.damage),
+    items: Array.isArray(row.items) ? row.items : [],
+    augments: row.you ? localAugments : [],
+    you: row.you === true,
+    side: row.side === "enemy" ? "enemy" : "ally",
+    damagePct: 0,
+  }));
+  if (!players.length && match.championName) {
+    players.push({
+      championId: match.championId || match.championName,
+      championName: match.championName,
+      riotId: "",
+      kills: asNumber(match.kills),
+      deaths: asNumber(match.deaths),
+      assists: asNumber(match.assists),
+      damage: asNumber(match.damage),
+      items: Array.isArray(match.items) ? match.items : [],
+      augments: localAugments,
+      you: true,
+      side: "ally",
+      damagePct: 100,
+    });
+  }
+  const maxDamage = Math.max(1, ...players.map((player) => player.damage || 0), match.damage || 0);
+  const stamped = players.map((player) => ({
+    ...player,
+    damagePct: player.damage == null ? 0 : Math.round((player.damage / maxDamage) * 100),
+  }));
+  const allyWin = match.win === true ? true : match.win === false ? false : null;
+  return {
+    gameId: String(match.gameId || ""),
+    gameMode: String(match.gameMode || ""),
+    duration: asNumber(match.duration),
+    queueId: 0,
+    ally: {
+      win: allyWin,
+      players: stamped.filter((player) => player.side === "ally"),
+    },
+    enemy: {
+      win: allyWin == null ? null : !allyWin,
+      players: stamped.filter((player) => player.side === "enemy"),
+    },
+    maxDamage,
+    partial: true,
+  };
+}
+
+function localHintFromMatch(match) {
+  if (!match || typeof match !== "object") return {};
+  return {
+    championName: match.championName,
+    kills: match.kills,
+    deaths: match.deaths,
+    assists: match.assists,
+    win: match.win,
+    gameMode: match.gameMode,
+    augments: match.augments,
+    teamId: match.teamId,
+  };
+}
+
+module.exports = {
+  asNumber,
+  itemIdsFromStats,
+  augmentsFromParticipant,
+  shapeMatchHistoryGame,
+  shapeFallbackFromMatch,
+  localHintFromMatch,
+};

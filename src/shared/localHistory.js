@@ -64,6 +64,7 @@ function normalizeLocalMatch(raw) {
     funBuildId: raw.funBuildId || "",
     funBuildName: raw.funBuildName || raw.buildName || "",
     duration: asNumber(raw.duration),
+    teamId: asNumber(raw.teamId),
   };
 }
 

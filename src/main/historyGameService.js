@@ -1,0 +1,105 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const { getCachedGame, putCachedGame } = require("./historyGameCache");
+const {
+  shapeMatchHistoryGame,
+  shapeFallbackFromMatch,
+  localHintFromMatch,
+} = require("../shared/historyGameDetail");
+
+function simFixturePath(gameId) {
+  const root = path.join(__dirname, "..", "..");
+  const rich = path.join(root, "fixtures/lcu/match-history-game-rich.json");
+  if (String(gameId) === "991001" && fs.existsSync(rich)) return rich;
+  const slim = path.join(root, "fixtures/lcu/match-history-game-77001.json");
+  if (String(gameId) === "991002" && fs.existsSync(slim)) return slim;
+  return "";
+}
+
+async function loadSimFixture(gameId) {
+  const file = simFixturePath(gameId);
+  if (!file) return null;
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (_error) {
+    return null;
+  }
+}
+
+function createHistoryGameService(options = {}) {
+  const {
+    userDataDir,
+    simDesktop,
+    readAuth = async () => null,
+    readGame = async () => null,
+    readLocalPuuid = async () => "",
+  } = options;
+
+  async function fetchGameDetail(input = {}) {
+    const gameId = String(input.gameId || "").trim();
+    const match = input.match && typeof input.match === "object" ? input.match : null;
+    const hint = { ...localHintFromMatch(match), puuid: String(input.puuid || "").trim() };
+    if (!hint.puuid) {
+      try {
+        hint.puuid = String(await readLocalPuuid()) || "";
+      } catch (_error) {
+        hint.puuid = "";
+      }
+    }
+
+    const fallback = () => ({
+      ok: Boolean(shapeFallbackFromMatch(match)),
+      source: "fallback",
+      detail: shapeFallbackFromMatch(match),
+      error: gameId ? "League client unavailable for this game." : "",
+    });
+
+    if (!gameId) {
+      return fallback();
+    }
+
+    let raw = userDataDir ? getCachedGame(userDataDir, gameId) : null;
+    let source = raw ? "cache" : "";
+
+    if (!raw && simDesktop) {
+      raw = await loadSimFixture(gameId);
+      if (raw) source = "sim";
+    }
+
+    if (!raw) {
+      const auth = await readAuth();
+      if (!auth) {
+        const result = fallback();
+        if (!result.detail) result.error = "League client is not running.";
+        return result;
+      }
+      try {
+        raw = await readGame(auth, gameId);
+        if (raw && userDataDir) putCachedGame(userDataDir, gameId, raw);
+        source = "lcu";
+      } catch (_error) {
+        const result = fallback();
+        result.error = "Could not load this game from the League client.";
+        return result;
+      }
+    }
+
+    const detail = shapeMatchHistoryGame(raw, { gameId, localHint: hint });
+    if (!detail) {
+      const result = fallback();
+      result.error = result.detail ? "" : "Match data was incomplete.";
+      return result;
+    }
+
+    return { ok: true, source, detail, error: "" };
+  }
+
+  return { fetchGameDetail };
+}
+
+module.exports = {
+  createHistoryGameService,
+  loadSimFixture,
+};

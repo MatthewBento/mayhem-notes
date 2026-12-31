@@ -743,19 +743,97 @@ const matchDate = new Intl.DateTimeFormat(undefined, {
   month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
 });
 
-function HistoryTeam({ players, side }) {
-  const rows = players.filter(player => player.side === side);
-  if (!rows.length) return null;
+function historyAugmentLabel(augment) {
+  if (augment?.name) return augment.name;
+  const id = String(augment?.augmentId || "");
+  if (!id) return "";
+  if (id.includes("_")) {
+    return id.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+  }
+  return id;
+}
+
+async function requestHistoryGameDetail(gameId, match) {
+  if (typeof window === "undefined" || !window.mayhem?.fetchHistoryGame) return null;
+  return window.mayhem.fetchHistoryGame({ gameId, match });
+}
+
+function HistoryBoardPlayerRow({ player }) {
+  const damage = player.damage;
+  const pct = Number.isFinite(player.damagePct) ? player.damagePct : 0;
   return (
-    <section className={`history-team ${side}`}>
-      <h3>{side === "ally" ? "Your team" : "Enemies"} <span>KDA</span></h3>
-      {rows.map((player, i) => (
-        <div key={i} className={player.you ? "is-you" : ""}>
-          <span>{player.championName}{player.you && <b> · You</b>}</span>
-          <strong>{kdaLabel(player)}</strong>
+    <div className={`history-board-row${player.you ? " is-you" : ""}`}>
+      <Icon
+        src={portraitUrl(player.championId || player.championName)}
+        name={player.championName}
+        className="portrait history-board-portrait"
+      />
+      <div className="history-board-main">
+        <div className="history-board-names">
+          <strong>{player.championName}</strong>
+          {player.you ? <span className="history-board-you">You</span> : null}
+          {player.riotId ? <span className="history-board-riot">{player.riotId}</span> : null}
         </div>
+        {player.augments?.length ? (
+          <div className="history-board-augments">
+            {player.augments.map((augment, index) => (
+              <span key={index} className="history-aug-pill">{historyAugmentLabel(augment)}</span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <strong className="history-board-kda">{kdaLabel(player)}</strong>
+      <div className="history-board-damage">
+        <span className="history-board-damage-value">{damage != null ? damage.toLocaleString() : "—"}</span>
+        <span className="history-damage-bar" aria-hidden="true">
+          <span style={{ width: `${pct}%` }} />
+        </span>
+      </div>
+      <div className="history-board-items" role="group" aria-label="Items">
+        {(player.items || []).slice(0, 6).map((item, index) => (
+          <span key={index} title={item.name || String(item.id)} role="img" aria-label={item.name || String(item.id)}>
+            <Icon src={itemUrl(item.id)} name={item.name || String(item.id)} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function HistoryBoardTeam({ side, team }) {
+  if (!team?.players?.length) return null;
+  const winLabel = team.win === true ? "Victory" : team.win === false ? "Defeat" : "";
+  return (
+    <section className={`history-board-team ${side}`}>
+      <header className="history-board-team-head">
+        <h3>{side === "ally" ? "Your team" : "Enemies"}</h3>
+        {winLabel ? (
+          <span className={`history-board-result ${team.win ? "win" : "loss"}`}>{winLabel}</span>
+        ) : null}
+      </header>
+      <div className="history-board-columns" aria-hidden="true">
+        <span>Champion</span>
+        <span>KDA</span>
+        <span>Damage</span>
+        <span>Items</span>
+      </div>
+      {team.players.map((player, index) => (
+        <HistoryBoardPlayerRow key={`${player.championName}-${player.riotId || index}`} player={player} />
       ))}
     </section>
+  );
+}
+
+function HistoryScoreboard({ detail, note }) {
+  if (!detail) return null;
+  return (
+    <div className="history-scoreboard">
+      {note ? <p className="history-board-note">{note}</p> : null}
+      <div className="history-board-grid">
+        <HistoryBoardTeam side="ally" team={detail.ally} />
+        <HistoryBoardTeam side="enemy" team={detail.enemy} />
+      </div>
+    </div>
   );
 }
 
@@ -763,11 +841,63 @@ function HistoryMatch({ match }) {
   const result = match.win === true ? "win" : match.win === false ? "loss" : "";
   const date = new Date(match.endedAt);
   const seconds = Math.floor(match.duration);
-  const expandable = Boolean(match.scoreboard?.length || match.augments?.length || match.review?.length);
+  const expandable = Boolean(
+    match.gameId || match.augments?.length || match.review?.length || match.scoreboard?.length,
+  );
   const Card = expandable ? "details" : "article";
   const Row = expandable ? "summary" : "div";
+  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [loadState, setLoadState] = useState("idle");
+  const [loadError, setLoadError] = useState("");
+  const [source, setSource] = useState("");
+  const fetchedRef = useRef("");
+
+  useEffect(() => {
+    if (!open || !match.gameId || detail) return undefined;
+    const fetchKey = `${match.id}:${match.gameId}`;
+    if (fetchedRef.current === fetchKey || loadState === "loading") return undefined;
+    fetchedRef.current = fetchKey;
+    let cancelled = false;
+    setLoadState("loading");
+    setLoadError("");
+    requestHistoryGameDetail(match.gameId, match).then((payload) => {
+      if (cancelled) return;
+      if (payload?.detail) {
+        setDetail(payload.detail);
+        setSource(payload.source || "");
+        setLoadState("ready");
+        setLoadError(payload.error || "");
+        return;
+      }
+      setLoadState("error");
+      setLoadError(payload?.error || "Could not load match details.");
+    }).catch(() => {
+      if (cancelled) return;
+      setLoadState("error");
+      setLoadError("Could not load match details.");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, match, detail, loadState]);
+
+  const fallbackNote =
+    source === "fallback" || detail?.partial
+      ? loadError || "Showing saved snapshot from this PC. Open League to refresh full stats."
+      : loadError && loadState === "ready"
+        ? loadError
+        : "";
+
   return (
-    <Card className={`history-card ${result}`}>
+    <Card
+      className={`history-card ${result}`}
+      onToggle={(event) => {
+        const nextOpen = event.currentTarget.open;
+        setOpen(nextOpen);
+        if (!nextOpen) fetchedRef.current = "";
+      }}
+    >
       <Row className="history-row">
         <Icon src={portraitUrl(match.championId || match.championName)} name={match.championName} className="portrait" />
         <span className="history-copy">
@@ -799,13 +929,18 @@ function HistoryMatch({ match }) {
       </Row>
       {expandable && (
         <div className="history-details">
-          {match.scoreboard?.length ? (
-            <div className="history-teams">
-              <HistoryTeam players={match.scoreboard} side="ally" />
-              <HistoryTeam players={match.scoreboard} side="enemy" />
-            </div>
+          {match.gameId ? (
+            <>
+              {loadState === "loading" && !detail ? (
+                <p className="history-board-status">Loading match from League client…</p>
+              ) : null}
+              {loadState === "error" && !detail ? (
+                <p className="history-board-status error">{loadError}</p>
+              ) : null}
+              <HistoryScoreboard detail={detail} note={fallbackNote} />
+            </>
           ) : null}
-          {match.augments?.length ? (
+          {!match.gameId && match.augments?.length ? (
             <ul className="history-augments" aria-label="Augments">
               {match.augments.map((row, i) => <li key={i}>{row.name || row.augmentId}</li>)}
             </ul>

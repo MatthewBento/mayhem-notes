@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("mayhem", {
   report:()=>ipcRenderer.invoke("local-report"),
+  fetchHistoryGame: (payload) => ipcRenderer.invoke("history-game-detail", payload),
   onState: (callback) => {
     const listener = (_event, state) => callback(state);
     ipcRenderer.on("state", listener);
