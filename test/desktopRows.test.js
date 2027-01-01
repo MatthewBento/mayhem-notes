@@ -441,7 +441,59 @@ test("component order preserves purchase sequence and omits an empty disclosure"
   const build = { title: "Example", items: [{ name: "Boots" }], plan: {} };
   assert.doesNotMatch(render(BuildCard, { build }), /View component order/);
   build.plan.steps = ["Sword ×2", "Boots → Upgrade"];
-  assert.match(render(BuildCard, { build }), /<ol>.*>Start<.*Sword ×2.*>1<.*Boots → Upgrade.*<\/ol>/);
+  const legacy = render(BuildCard, { build });
+  assert.match(legacy, /component-step-label">Start<.*Sword x2.*component-step-label">1<.*Boots.*Upgrade.*<\/ol>/);
+  build.plan.stepItems = [
+    [{ id: 1055, gameItemId: "1055", name: "Doran's Blade", count: 1 }, { id: 2003, gameItemId: "2003", name: "Health Potion", count: 2 }],
+    [{ id: 1036, gameItemId: "1036", name: "Long Sword", count: 1 }, { id: 3153, gameItemId: "3153", name: "Blade of the Ruined King", count: 1 }],
+  ];
+  const html = render(BuildCard, { build });
+  assert.match(html, /component-step-label">Start</);
+  assert.match(html, /component-step-label">1</);
+  // Icons come from the same Data Dragon source as the final build, with hover names.
+  assert.match(html, /class="component-icon" title="Health Potion x2" role="img" aria-label="Health Potion x2"><img[^>]*\/item\/2003\.png/);
+  assert.match(html, /class="component-qty" aria-hidden="true">x2</);
+  assert.match(html, /title="Blade of the Ruined King" role="img" aria-label="Blade of the Ruined King"><img[^>]*\/item\/3153\.png/);
+  assert.equal((html.match(/component-chevron/g) || []).length, 2);
+  assert.doesNotMatch(html, /Doran's Blade →|→/);
+});
+
+test("fun build plans expose structured component steps with item ids", () => {
+  const { attachPlans } = require("../src/main/funPlan");
+  const { indexFunBuilds, indexItems, championMeta } = require("../src/shared/funBuilds");
+  const copy = indexFunBuilds(require("../bundled/fun-builds.json"), {
+    itemsByName: indexItems(require("../bundled/arammayhem/items.json")),
+    champions: championMeta(require("../bundled/arammayhem/champions.json")),
+  });
+  attachPlans(copy);
+  const planned = Object.values(copy.byId).filter((b) => b.plan);
+  assert.ok(planned.length > 0);
+  for (const build of planned) {
+    assert.equal(build.plan.stepItems.length, build.plan.steps.length);
+    for (const step of build.plan.stepItems) for (const item of step) {
+      assert.ok(Number(item.id) > 0);
+      assert.ok(item.name && !/×/.test(item.name));
+      assert.ok(item.count >= 1);
+    }
+  }
+});
+
+test("Live header keeps one fixed height on Build guide and Players", () => {
+  const css = require("node:fs").readFileSync("src/renderer/desktop-app/styles.css", "utf8");
+  assert.match(css, /\.live-hero, \.select-lobby \.live-hero \{[^}]*height: 92px;[^}]*padding-block: 16px;/);
+  assert.doesNotMatch(css, /\.select-lobby \.live-hero \{ min-height: 72px/);
+});
+
+test("Skins fullscreen dialog is centered and animates open and close", () => {
+  const fs = require("node:fs");
+  const css = fs.readFileSync("src/renderer/desktop-app/skins.css", "utf8");
+  assert.match(css, /\.art-dialog \{[^}]*position: fixed;[^}]*inset: 0;[^}]*margin: auto;/);
+  assert.match(css, /@starting-style/);
+  assert.match(css, /\.art-dialog\.is-closing/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.art-dialog/);
+  const jsx = fs.readFileSync("src/renderer/desktop-app/Skins.jsx", "utf8");
+  assert.match(jsx, /onCancel=/);
+  assert.match(jsx, /is-closing/);
 });
 
 test("idle Live screen explains connection state and offers both shortcuts", () => {

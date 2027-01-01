@@ -758,7 +758,23 @@ function GuideView({
               {tips.map((tip) => (
                 <section key={tip.id || tip.title}>
                   <b>{tip.title}</b>
-                  <span>{tip.enemies.join(", ")}</span>
+                  {tip.enemyChampions?.length ? (
+                    <span className="enemy-advice-icons" role="list" aria-label={tip.enemies.join(", ")}>
+                      {tip.enemyChampions.map((champ, i) => (
+                        <span
+                          className="enemy-advice-icon"
+                          role="listitem"
+                          key={(champ.championId || champ.championName) + "-" + i}
+                          title={champ.championName || champ.championId}
+                          aria-label={champ.championName || champ.championId}
+                        >
+                          <Icon src={portraitUrl(champ.championId, champ.championName)} name={champ.championName} />
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span>{tip.enemies.join(", ")}</span>
+                  )}
                   <p>{tip.detail}</p>
                 </section>
               ))}
@@ -2220,6 +2236,72 @@ function BuildsView({
   );
 }
 
+// Component order steps as item icons. New plans carry stepItems; older string
+// steps ("Sword ×2 → Boots") are split and matched to known plan items by name.
+function componentOrderSteps(plan) {
+  if (!plan) return [];
+  if (Array.isArray(plan.stepItems) && plan.stepItems.length) {
+    return plan.stepItems.map((step) => (step || []).map((item) => ({
+      id: item.gameItemId || item.id,
+      name: item.name || "",
+      icon: item.icon || "",
+      count: Number(item.count) || 1,
+    })));
+  }
+  const known = new Map();
+  for (const item of [...(plan.items?.final || []), ...(plan.items?.starter || []), ...(plan.items?.core || [])]) {
+    const name = String(item.name || "").replace(/\s*×\s*\d+$/, "").trim().toLowerCase();
+    if (name && !known.has(name)) known.set(name, item);
+  }
+  return (plan.steps || []).map((step) => String(step).split("→").map((part) => {
+    const text = part.trim();
+    const match = text.match(/^(.*?)\s*×\s*(\d+)$/);
+    const name = (match ? match[1] : text).trim();
+    const found = known.get(name.toLowerCase());
+    return {
+      id: found ? (found.gameItemId || found.id) : "",
+      name,
+      icon: found?.icon || "",
+      count: match ? Number(match[2]) : 1,
+    };
+  }).filter((item) => item.name));
+}
+
+function ComponentOrder({ plan }) {
+  const steps = componentOrderSteps(plan);
+  if (!steps.length) return null;
+  return (
+    <details className="component-order">
+      <summary>View component order</summary>
+      <ol className="component-steps">
+        {steps.map((step, i) => (
+          <li className="component-step" key={i}>
+            <span className="component-step-label">{i || "Start"}</span>
+            <span className="component-step-icons">
+              {step.map((item, j) => {
+                const label = item.count > 1 ? item.name + " x" + item.count : item.name;
+                return (
+                  <span className="component-step-part" key={j}>
+                    {j ? <ChevronRight className="component-chevron" size={14} aria-hidden="true" /> : null}
+                    {item.id || item.icon ? (
+                      <span className="component-icon" title={label} role="img" aria-label={label}>
+                        <Icon src={item.icon || itemUrl(item.id)} name={item.name} />
+                        {item.count > 1 ? <span className="component-qty" aria-hidden="true">x{item.count}</span> : null}
+                      </span>
+                    ) : (
+                      <span className="component-icon-missing" title={label}>{label}</span>
+                    )}
+                  </span>
+                );
+              })}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 function BuildCard({ build }) {
   const [status, setStatus] = useState("");
   const items = build.plan?.items?.final || build.items || [];
@@ -2263,19 +2345,7 @@ function BuildCard({ build }) {
       {items.length ? (
         <section className="fun-build-section">
           <div className="section-label">{build.plan ? "Suggested final build" : "Core Items"}</div>
-          {build.plan?.steps?.length ? (
-            <details className="component-order">
-              <summary>View component order</summary>
-              <ol>
-                {build.plan.steps.map((step, i) => (
-                  <li className="advice-row" key={i}>
-                    <strong>{i || "Start"}</strong>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          ) : null}
+          {build.plan?.steps?.length || build.plan?.stepItems?.length ? <ComponentOrder plan={build.plan} /> : null}
           <div className="item-row final-items">
             {items.map((item) => (
               <ItemTile key={item.gameItemId || item.name} item={item} />

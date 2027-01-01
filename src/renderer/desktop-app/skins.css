@@ -64,8 +64,46 @@
 .art-swatches strong { margin-right: 6px; line-height: 26px; white-space: nowrap; }
 .art-swatches button { flex: none; width: 26px; height: 26px; border-radius: 50%; }
 .art-swatches button:is(:hover,[aria-pressed=true]) { outline: 2px solid var(--brand); outline-offset: 2px; }
-.art-dialog { padding: 0; border: 0; background: var(--surface); overflow: hidden; border-radius: 12px; }
-.art-dialog::backdrop { background: #040813e6; }
+/* The global reset clears the dialog's default margin:auto, so center it explicitly. */
+.art-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  width: fit-content;
+  height: fit-content;
+  max-width: 94vw;
+  max-height: 92vh;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  overflow: hidden;
+  border-radius: 12px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition: opacity 200ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), overlay 200ms allow-discrete, display 200ms allow-discrete;
+}
+.art-dialog[open] { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+@starting-style {
+  .art-dialog[open] { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+}
+.art-dialog.is-closing, .art-dialog.is-closing[open] { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+.art-dialog::backdrop {
+  background: #040813e6;
+  opacity: 0;
+  transition: opacity 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete;
+}
+.art-dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  .art-dialog[open]::backdrop { opacity: 0; }
+}
+.art-dialog.is-closing::backdrop { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .art-dialog, .art-dialog::backdrop { transition: none; }
+  .art-dialog, .art-dialog[open] { transform: translate(-50%, -50%); }
+}
 .art-dialog img { display: block; max-width: 94vw; max-height: 92vh; }
 .art-dialog button { position: absolute; top: 12px; right: 12px; color: var(--ink); }
 @container workspace (max-width: 580px) {

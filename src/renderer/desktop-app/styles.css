@@ -294,7 +294,7 @@ button, input { font: inherit; }
 .past-games:hover, .credit:hover, .other-row:hover { color: var(--brand); }
 
 .live-hero {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   background: var(--surface);
   position: relative;
   display: flex;
@@ -1429,7 +1429,16 @@ button.bench-card:disabled {
 .note-grade { display: inline-block; }
 
 /* Keep the roster in view as picks and bench options change. */
-.select-lobby .live-hero { min-height: 72px; padding-block: 8px; }
+/* Same header height on Build guide and Players, in champ select and in game. */
+.live-hero, .select-lobby .live-hero {
+  height: 92px;
+  min-height: 92px;
+  padding-block: 16px;
+  flex-wrap: nowrap;
+}
+.live-hero .hero-actions { flex-wrap: nowrap; }
+.live-hero .hero-copy { min-width: 0; }
+.live-hero .champ-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .select-lobby .bench-strip {
   display: flex;
   align-items: center;
@@ -3233,4 +3242,56 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
   border: 1px solid var(--rule);
   background: var(--hover);
   color: var(--ink);
+}
+
+/* Component order as item icons with hover names. */
+.component-order ol.component-steps { list-style: none; margin: 8px 0 0; padding: 0; }
+.component-step {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--rule);
+}
+.component-step-label {
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.component-step-icons { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.component-step-part { display: inline-flex; align-items: center; gap: 6px; }
+.component-chevron { color: var(--subtle, var(--secondary)); flex: none; }
+.component-icon { position: relative; display: inline-flex; }
+.component-icon img, .component-icon .portrait-fallback {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--rule), var(--shadow-sm);
+}
+.component-icon:hover img { box-shadow: 0 0 0 1px var(--brand), var(--shadow-sm); }
+.component-qty {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 18px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--rule);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+.component-icon-missing { color: var(--copy); font-size: 12.5px; }
+.enemy-advice-icons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.enemy-advice-icon { display: inline-flex; }
+.enemy-advice-icon img, .enemy-advice-icon .portrait-fallback {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--rule);
 }
