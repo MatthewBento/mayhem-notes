@@ -27,7 +27,6 @@ import updatesApi from "../../shared/updates.js";
 import localHistoryApi from "../../shared/localHistory.js";
 import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
 import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
-import historyContributionApi from "../../shared/historyContribution.js";
 import historyScoreboardApi from "../../shared/historyScoreboard.js";
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import championOfferViewApi from "../../shared/championOfferView.js";
@@ -1016,28 +1015,9 @@ function HistoryScoreboard({ detail, note }) {
   );
 }
 
-function HistoryContribution({ detail, match, matches }) {
-  const stats = historyContributionApi.contribution(detail?.ally?.players);
-  if (!stats) return null;
-  const { participation, damage } = stats;
-  const prior = participation && historyContributionApi.previousParticipation(match, matches);
-  return (
-    <section className="history-contribution" aria-label="Your contribution">
-      {participation && <div>
-        <h3>Kill participation</h3>
-        <strong>{participation.percent.toFixed(1)}%</strong> · {participation.amount} of {participation.total} team kills
-        {prior && <span>{prior.average.toFixed(1)}% average across {prior.count} prior {match.gameMode} {prior.count === 1 ? "game" : "games"}</span>}
-      </div>}
-      {damage && <div>
-        <h3>Champion damage share</h3>
-        <strong>{damage.percent.toFixed(1)}%</strong> · {damage.amount.toLocaleString()} of {damage.total.toLocaleString()} team damage to champions
-      </div>}
-    </section>
-  );
-}
-
-function HistoryMatch({ match, matches = [] }) {
+function HistoryMatch({ match }) {
   const result = match.win === true ? "win" : match.win === false ? "loss" : "";
+  const kda = historyScoreboardApi.kdaParts(match);
   const date = new Date(match.endedAt);
   const seconds = Math.floor(match.duration);
   const expandable = Boolean(
@@ -1106,34 +1086,48 @@ function HistoryMatch({ match, matches = [] }) {
         <Icon src={portraitUrl(match.championId || match.championName)} name={match.championName} className="portrait" />
         <span className="history-copy">
           <span className="history-title">
-            {match.championName}
+            <span className="history-champion" title={match.championName}>{match.championName}</span>
             <span className={`history-result ${result}`}>{resultLabel(match)}</span>
-            <span className="history-mode">{match.gameMode}</span>
           </span>
           <span className="history-meta">
-            {match.endedAt && Number.isFinite(date.getTime()) ? <time dateTime={date.toISOString()}>{matchDate.format(date)}</time> : null}
-            {seconds > 0 && Number.isFinite(seconds) && <span>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>}
-            {match.funBuildName && <span>{match.funBuildName}</span>}
+            {match.gameMode && <span className="history-mode" title={match.gameMode}>{match.gameMode}</span>}
+            {seconds > 0 && Number.isFinite(seconds) && (
+              <>
+                {match.gameMode && <span aria-hidden="true">·</span>}
+                <span>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
+              </>
+            )}
           </span>
+          {match.endedAt && Number.isFinite(date.getTime()) ? (
+            <time className="history-date" dateTime={date.toISOString()} title={matchDate.format(date)}>{matchDate.format(date)}</time>
+          ) : null}
         </span>
         <span className="history-stats">
-          <span>KDA <strong>{kdaLabel(match)}</strong></span>
-          {match.damage != null && <span>Damage <strong>{match.damage.toLocaleString()}</strong></span>}
+          <span className="history-summary-kda">
+            <span className="history-summary-label">KDA</span>
+            <strong>{kda ? kdaLabel(match).replaceAll("/", " / ") : kdaLabel(match)}</strong>
+          </span>
+          <span className="history-summary-sub">
+            {kda && <span className={`history-summary-ratio ${kda.tone}`}>{kda.perfect ? "Perfect" : kda.ratio.toFixed(2) + " ratio"}</span>}
+            {kda && match.damage != null && <span className="history-summary-sep" aria-hidden="true">·</span>}
+            {match.damage != null && <span className="history-summary-damage">Damage <strong>{match.damage.toLocaleString()}</strong></span>}
+          </span>
         </span>
         {match.items?.length ? (
           <span className="history-items" role="group" aria-label="Items">
-            {match.items.slice(0, 6).map((item, i) => (
-              <span key={i} title={item.name} role="img" aria-label={item.name || String(item.id)}>
-                <Icon src={itemUrl(item.id)} name={item.name} />
-              </span>
-            ))}
+            <span className="history-items-inner">
+              {match.items.slice(0, 6).map((item, i) => (
+                <span className="history-summary-item" key={i} title={item.name} role="img" aria-label={item.name || String(item.id)}>
+                  <Icon src={itemUrl(item.id)} name={item.name} />
+                </span>
+              ))}
+            </span>
           </span>
         ) : null}
         {expandable && <ChevronRight className="history-arrow" size={16} aria-hidden="true" />}
       </Row>
       {expandable && (
         <div className="history-details">
-          {open && <HistoryContribution detail={detail || savedDetail} match={match} matches={matches} />}
           {gameId ? (
             <>
               {loadState === "loading" ? (
@@ -1217,7 +1211,7 @@ function HistoryView({ matches = [], openTab }) {
         <span role="status" className="champ-meta">{visible.length} of {matches.length}</span>
       </div>}
       <div className="history-list">
-        {visible.length ? visible.map(match => <HistoryMatch key={match.id} match={match} matches={matches} />) : (
+        {visible.length ? visible.map(match => <HistoryMatch key={match.id} match={match} />) : (
           <div className="waiting history-empty">
             <History size={36} aria-hidden="true" />
             <h2>{matches.length ? "No matching games" : "No games saved yet"}</h2>

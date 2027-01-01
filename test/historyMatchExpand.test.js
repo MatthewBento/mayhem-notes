@@ -135,9 +135,9 @@ test("history row loads after open, ignores stale responses when closed, and ret
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
   assert.match(container.textContent, /You#NA1/);
-  const contribution = container.querySelector(".history-contribution");
-  assert.match(contribution.textContent, /Kill participation50.0% · 9 of 18 team kills/);
-  assert.match(contribution.textContent, /Champion damage share30.0%/);
+  assert.equal(container.querySelector(".history-contribution"), null);
+  assert.doesNotMatch(container.textContent, /Kill participation|Champion damage share/i);
+  assert.equal(container.querySelectorAll(".history-board-row").length, 5);
 
   await act(async () => {
     root.unmount();
@@ -240,5 +240,73 @@ test("history row retries partial snapshots on reopen and keeps the saved board 
     await act(async () => {
       root.unmount();
     });
+  }
+});
+
+test("history header shows adjacent KDA and ratio, items, and no build name or contribution cards", async () => {
+  const window = new Window();
+  global.window = window;
+  global.document = window.document;
+  const players = Array.from({ length: 10 }, (_, i) => ({
+    championName: i === 0 ? "Jinx" : "Lux",
+    side: i < 5 ? "ally" : "enemy",
+    you: i === 0,
+    kills: 4,
+    deaths: 2,
+    assists: 6,
+    damage: 1000,
+    championDamage: 1000,
+  }));
+  const match = {
+    id: "header",
+    championId: "Jinx",
+    championName: "Jinx",
+    gameMode: "ARAM Mayhem",
+    endedAt: 1700000000000,
+    duration: 812,
+    win: true,
+    kills: 4,
+    deaths: 2,
+    assists: 6,
+    damage: 1000,
+    funBuildName: "AD · The Collector",
+    items: [{ id: 6672, name: "Kraken Slayer" }, { id: 3031, name: "Infinity Edge" }],
+    scoreboard: players,
+  };
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(HistoryMatch, { match })));
+    const summary = container.querySelector("summary.history-row");
+    assert.doesNotMatch(summary.textContent, /The Collector|AD ·/);
+    assert.equal(summary.querySelector(".history-champion").textContent, "Jinx");
+    assert.equal(summary.querySelector(".history-result").textContent, "Win");
+    assert.match(summary.querySelector(".history-meta").textContent, /ARAM Mayhem.*13:32/);
+    assert.ok(summary.querySelector("time.history-date"));
+
+    const kda = summary.querySelector(".history-stats > .history-summary-kda");
+    assert.deepEqual([...kda.children].map(child => child.tagName), ["SPAN", "STRONG"]);
+    assert.equal(kda.children[0].className, "history-summary-label");
+    assert.equal(kda.children[0].textContent, "KDA");
+    assert.equal(kda.children[1].textContent, "4 / 2 / 6");
+    assert.equal(summary.querySelector(".history-summary-ratio").textContent, "5.00 ratio");
+    assert.equal(summary.querySelector(".history-summary-damage").textContent, "Damage 1,000");
+    assert.deepEqual([...summary.querySelectorAll(".history-items [role='img']")].map(el => el.getAttribute("aria-label")), ["Kraken Slayer", "Infinity Edge"]);
+
+    const details = container.querySelector("details");
+    await act(async () => toggleDetails(window, details, true));
+    assert.equal(container.querySelectorAll(".history-board-row").length, 10);
+    assert.equal(container.querySelector(".history-contribution"), null);
+    assert.doesNotMatch(container.textContent, /Kill participation|Champion damage share/i);
+
+    await act(async () => root.render(createElement(HistoryMatch, { match: { ...match, scoreboard: [], augments: [], deaths: 0, damage: 0 } })));
+    assert.equal(container.querySelector(".history-summary-ratio").textContent, "Perfect");
+    assert.equal(container.querySelector(".history-summary-damage").textContent, "Damage 0");
+    assert.doesNotMatch(container.textContent, /The Collector/);
+  } finally {
+    await act(async () => root.unmount());
+    global.window = priorWindow;
+    global.document = priorDocument;
   }
 });

@@ -339,11 +339,11 @@ test("history separates performance, picks and review while keeping zero damage"
   const html = render(HistoryView, { matches: [match] });
   assert.doesNotMatch(html, /Personal results|personal-rates|67%/);
   assert.match(html, /<details.*<summary.*<\/summary>.*Augment review/);
-  assert.match(html, /Loss.*KDA <strong>2\/3\/4.*Damage <strong>0/);
+  assert.match(html, /Loss.*<span class="history-summary-kda"><span class="history-summary-label">KDA<\/span><strong>2 \/ 3 \/ 4<\/strong><\/span>.*Damage <strong>0/);
   assert.match(html, /<li><span class="history-aug-icon[^"]*" title="Example".*?>B<.*Passed on Other.*Timing/);
   assert.match(html, /aria-label="Boots"/);
   const sparse = render(HistoryView, { matches: [{ id: "two", championName: "Lux" }] });
-  assert.match(sparse, /Finished.*KDA <strong>—/);
+  assert.match(sparse, /Finished.*<span class="history-summary-kda"><span class="history-summary-label">KDA<\/span><strong>—<\/strong><\/span>/);
   assert.doesNotMatch(sparse, /<details|Damage|history-augments|history-items|history-reviews|personal-rates/);
 });
 
@@ -364,7 +364,7 @@ test("history rows with a game id stay expandable even without a saved scoreboar
     id: "match", gameId: "44001", championName: "Lux", win: true, duration: 905.8, endedAt: 1700000000000,
     kills: 2, deaths: 1, assists: 7,
   }] });
-  assert.match(html, /<details class="history-card win">[\s\S]*<time[\s\S]*15:05[\s\S]*<div class="history-details">/);
+  assert.match(html, /<details class="history-card win">[\s\S]*15:05[\s\S]*<time[\s\S]*<div class="history-details">/);
 });
 
 test("history scoreboard rendering includes riot ids damage bars and item icons", () => {
