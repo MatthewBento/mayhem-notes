@@ -16,7 +16,7 @@ async function bundle(input) {
     plugins: [{
       name: "expose-players",
       transform(code, id) {
-        if (id.endsWith("/App.jsx")) return code + "\nexport { PlayersView };";
+        if (id.replace(/\\/g, "/").endsWith("/App.jsx")) return code + "\nexport { PlayersView };";
       },
     }],
   });
