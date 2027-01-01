@@ -2544,7 +2544,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
     <div className="page">
       <PageHeading icon={Settings} title="Settings" />
       <nav className="settings-index" aria-label="Settings sections">
-        {["Appearance", "Account", "Updates", "Imports", "Champ select", "Overlay", "Cleanup"].map(label => (
+        {["Appearance", "Account", "Updates", "Imports", "Champ select", "Overlay", "Startup", "Cleanup"].map(label => (
           <button key={label} type="button" onClick={() => {
             const section = document.getElementById(label.toLowerCase().replace(" ", "-"));
             section?.focus({ preventScroll: true });
@@ -2711,6 +2711,26 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
               label="Skill level-up highlight"
               onToggle={() => persist({ showSkillLevelUp: !(next.showSkillLevelUp !== false) })}
             />
+          </div>
+        </section>
+        <section className="panel" id="startup" tabIndex={-1}>
+          <h2 className="kicker">Startup &amp; tray</h2>
+          <div className="setting-row">
+            <div>
+              <div>Start with Windows</div>
+              <div className="champ-meta">Launch minimized to the system tray when Windows starts so in-game overlays work without opening the window.</div>
+            </div>
+            <Switch
+              on={next.startWithWindows === true}
+              label="Start with Windows"
+              onToggle={() => persist({ startWithWindows: !(next.startWithWindows === true) })}
+            />
+          </div>
+          <div className="setting-row">
+            <div>
+              <div>Runs in the system tray</div>
+              <div className="champ-meta">Closing the window keeps Mayhem Notes running quietly in the tray so overlays keep working. Use Quit in the tray menu to exit.</div>
+            </div>
           </div>
         </section>
         <section className="panel cleanup" id="cleanup" tabIndex={-1}>

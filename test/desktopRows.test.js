@@ -504,7 +504,7 @@ test("every settings shortcut targets a focusable section", () => {
   const html = render(SettingsView, { settings: {} });
   const links = html.match(/<nav class="settings-index".*?<\/nav>/)[0];
   const labels = [...links.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(match => match[1]);
-  assert.equal(labels.length, 7);
+  assert.equal(labels.length, 8);
   for (const label of labels) {
     assert.ok(html.includes('id="' + label.toLowerCase().replace(" ", "-") + '" tabindex="-1"'), label);
   }

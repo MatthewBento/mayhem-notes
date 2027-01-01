@@ -1,5 +1,7 @@
 "use strict";
 
+const { resolveStartWithWindows } = require("./trayBehavior");
+
 const DEFAULT_SETTINGS = {
   nudge: { x: 0, y: 0 },
   hudNudge: { x: 0, y: 0 },
@@ -8,6 +10,7 @@ const DEFAULT_SETTINGS = {
   showScoutPanel: true,
   showSkillLevelUp: true,
   foregroundChampSelectOffer: true,
+  startWithWindows: null,
   autoImportRunes: false,
   autoImportSpells: false,
   autoAddItemSets: false,
@@ -38,16 +41,17 @@ function normalizeSettings(saved) {
       y: Math.round(Number(hudNudge.y) || 0),
     },
     appearance: {
-      size:Math.min(18,Math.max(11,Number(source.appearance?.size)||14)),
-      opacity:Math.min(100,Math.max(45,Number(source.appearance?.opacity)||100)),
-      accent:/^#[a-f0-9]{6}$/i.test(source.appearance?.accent)?source.appearance.accent:"#ffda75",
-      compact:source.appearance?.compact===true
+      size: Math.min(18, Math.max(11, Number(source.appearance?.size) || 14)),
+      opacity: Math.min(100, Math.max(45, Number(source.appearance?.opacity) || 100)),
+      accent: /^#[a-f0-9]{6}$/i.test(source.appearance?.accent) ? source.appearance.accent : "#ffda75",
+      compact: source.appearance?.compact === true,
     },
     autoHud: source.autoHud !== false,
     hudScale: Number.isFinite(scale) ? Math.min(150, Math.max(40, Math.round(scale))) : 100,
     showScoutPanel: source.showScoutPanel !== false,
     showSkillLevelUp: source.showSkillLevelUp !== false,
     foregroundChampSelectOffer: source.foregroundChampSelectOffer !== false,
+    startWithWindows: typeof source.startWithWindows === "boolean" ? source.startWithWindows : null,
     autoImportRunes,
     autoImportSpells,
     autoAddItemSets: asBool(source.autoAddItemSets),
@@ -72,7 +76,7 @@ function normalizeYearInLolYear(value) {
   return Math.round(year);
 }
 
-function publicSettings(settings) {
+function publicSettings(settings, installKind = "") {
   const next = normalizeSettings(settings);
   return {
     autoImportRunes: next.autoImportRunes,
@@ -82,6 +86,7 @@ function publicSettings(settings) {
     showScoutPanel: next.showScoutPanel,
     showSkillLevelUp: next.showSkillLevelUp,
     foregroundChampSelectOffer: next.foregroundChampSelectOffer,
+    startWithWindows: resolveStartWithWindows(next.startWithWindows, installKind),
     appearance: next.appearance,
     nudge: next.nudge,
     autoHud: next.autoHud,

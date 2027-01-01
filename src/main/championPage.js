@@ -5,6 +5,8 @@ const path = require("path");
 const { parseBuildPage } = require("../shared/buildPage");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const memoryCache = new Map();
+const inFlight = new Map();
 
 function cacheFile(userDataDir, slug) {
   return path.join(userDataDir, "mayhem-data", "champion-pages", `${slug}.json`);
@@ -18,19 +20,20 @@ function readCache(file) {
   }
 }
 
+function isComplete(page) {
+  return Boolean(page?.patch && page.ways && page.skills?.order);
+}
+
 function fresh(page) {
   if (!page || !page.fetchedAt) return false;
   return Date.now() - Date.parse(page.fetchedAt) < DAY_MS;
 }
 
-async function loadChampionPage(userDataDir, champion) {
-  const slug = String(champion.slug || "").toLowerCase();
-  if (!slug) return null;
-  const file = cacheFile(userDataDir, slug);
-  const cached = readCache(file);
-  if (cached?.patch && cached.ways && cached.skills?.order && fresh(cached)) return cached;
+function fetchAndStore(file, champion, slug) {
+  const existing = inFlight.get(file);
+  if (existing) return existing;
   const url = `https://arammayhem.com/build/${slug}/`;
-  try {
+  const promise = (async () => {
     const response = await fetch(url, {
       headers: {
         Accept: "text/html",
@@ -54,14 +57,54 @@ async function loadChampionPage(userDataDir, champion) {
       stats: parsed.stats,
       combos: parsed.combos,
     };
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(page));
+    memoryCache.set(file, page);
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(page));
+    } catch {
+      /* ignore disk cache write failure */
+    }
     return page;
-  } catch (_error) {
+  })().finally(() => {
+    if (inFlight.get(file) === promise) inFlight.delete(file);
+  });
+  inFlight.set(file, promise);
+  return promise;
+}
+
+async function loadChampionPage(userDataDir, champion, options = {}) {
+  const slug = String(champion.slug || "").toLowerCase();
+  if (!slug) return null;
+  const file = cacheFile(userDataDir, slug);
+  const mem = memoryCache.get(file);
+  const cached = mem || readCache(file);
+  if (cached && !mem) memoryCache.set(file, cached);
+
+  if (isComplete(cached) && fresh(cached)) return cached;
+
+  if (cached) {
+    // Stale-while-revalidate: return cached data immediately and refresh in background.
+    fetchAndStore(file, champion, slug)
+      .then((updated) => {
+        if (updated && typeof options.onRefresh === "function") options.onRefresh(updated);
+      })
+      .catch(() => {});
     return cached;
   }
+
+  try {
+    return await fetchAndStore(file, champion, slug);
+  } catch (_error) {
+    return null;
+  }
+}
+
+function clearCacheForTests() {
+  memoryCache.clear();
+  inFlight.clear();
 }
 
 module.exports = {
   loadChampionPage,
+  clearCacheForTests,
 };
