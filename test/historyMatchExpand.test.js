@@ -286,10 +286,14 @@ test("history header shows adjacent KDA and ratio, items, and no build name or c
     assert.ok(summary.querySelector("time.history-date"));
 
     const kda = summary.querySelector(".history-stats > .history-summary-kda");
-    assert.deepEqual([...kda.children].map(child => child.tagName), ["SPAN", "STRONG"]);
-    assert.equal(kda.children[0].className, "history-summary-label");
-    assert.equal(kda.children[0].textContent, "KDA");
-    assert.equal(kda.children[1].textContent, "4 / 2 / 6");
+    assert.equal(summary.querySelector(".history-summary-label"), null);
+    assert.equal(kda.getAttribute("aria-label"), "KDA 4 / 2 / 6");
+    assert.equal(kda.textContent, "4/2/6");
+    assert.equal(kda.querySelector(".history-kda-deaths").textContent, "2");
+    const items = summary.querySelector(".history-items");
+    assert.ok(items.compareDocumentPosition(summary.querySelector(".history-stats")) & 4, "items come before the KDA block");
+    assert.equal(summary.children[2], items);
+    assert.ok(summary.children[3].classList.contains("history-stats"));
     assert.equal(summary.querySelector(".history-summary-ratio").textContent, "5.00 ratio");
     assert.equal(summary.querySelector(".history-summary-damage").textContent, "Damage 1,000");
     assert.deepEqual([...summary.querySelectorAll(".history-items [role='img']")].map(el => el.getAttribute("aria-label")), ["Kraken Slayer", "Infinity Edge"]);
