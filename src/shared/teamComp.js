@@ -93,6 +93,7 @@ function classifyChampion(entry, traitsIndex = DEFAULT_TRAITS_INDEX) {
     hardCc: Boolean(trait.hardCc),
     healing: Boolean(trait.dedicatedHeal || trait.healing),
     dedicatedHeal: Boolean(trait.dedicatedHeal),
+    hovering: Boolean(entry.hovering || entry.championHovering),
     tags: Array.isArray(trait.tags) ? trait.tags : [],
   };
 }
@@ -107,6 +108,7 @@ function analyzeTeamComp(players, options = {}) {
   }
 
   const knownCount = classified.length;
+  const hoveringChampions = classified.filter((c) => c.hovering);
   let adWeight = 0;
   let apWeight = 0;
   let adCount = 0;
@@ -122,9 +124,10 @@ function analyzeTeamComp(players, options = {}) {
     if (c.damageKind === "ad") adCount += 1;
     else if (c.damageKind === "ap") apCount += 1;
     else hybridCount += 1;
-    if (c.tank) frontline.push(c.name);
-    if (c.hardCc) hardCc.push(c.name);
-    if (c.healing) healing.push(c.name);
+    const label = c.hovering ? `${c.name} (hovering)` : c.name;
+    if (c.tank) frontline.push(label);
+    if (c.hardCc) hardCc.push(label);
+    if (c.healing) healing.push(label);
   }
 
   const totalWeight = adWeight + apWeight;
@@ -184,6 +187,8 @@ function analyzeTeamComp(players, options = {}) {
 
   return {
     knownCount,
+    pickedCount: knownCount - hoveringChampions.length,
+    hoveringChampions,
     totalCount: list.length,
     adWeight,
     apWeight,
@@ -258,7 +263,8 @@ function suggestGapFillers(analysis, candidates = {}, options = {}) {
       (!needs.ad && next.needs.ad) ||
       (!needs.ap && next.needs.ap) ||
       (needs.ad && next.apPct > analysis.apPct) ||
-      (needs.ap && next.adPct > analysis.adPct)
+      (needs.ap && next.adPct > analysis.adPct) ||
+      (analysis.hardCc.length > 0 && next.hardCc.length === 0)
     ) {
       continue;
     }

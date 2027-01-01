@@ -296,6 +296,8 @@ function champSelectPlayerRow(player, options) {
     championName,
     championId,
     championNumericId: numericId,
+    // Champ select falls back to pick intent for display; only championId is a confirmed pick.
+    championHovering: !(Number(player && player.championId) > 0) && numericId > 0,
     riotId: hidden || anonymous ? "" : displayRiotId({
       riotIdGameName: ids.name,
       riotIdTagLine: ids.tag,

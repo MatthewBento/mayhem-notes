@@ -324,3 +324,84 @@ test("classifyChampion resolves numeric roster IDs and replaces the Picking plac
   assert.deepEqual(comp.frontline, ["Amumu"]);
   assert.equal(classifyChampion({ championId: "", championName: "Not picked", championNumericId: 0 }), null);
 });
+
+test("suggestGapFillers rejects swaps that remove the team's only hard CC", () => {
+  const team = ["Ashe", "Ezreal", "Draven", "Graves", "Akshan"].map((championId, index) => ({
+    championId,
+    you: index === 0,
+  }));
+  const comp = analyzeTeamComp(team);
+  assert.deepEqual(comp.hardCc, ["Ashe"]);
+  assert.equal(comp.adPct, 100);
+  const candidates = {
+    teamPlayers: team,
+    offerChampions: [{ championId: "Katarina" }],
+    benchOptions: [{ championId: "Ahri" }],
+  };
+  assert.deepEqual(suggestGapFillers(comp, candidates).map((s) => s.championId), ["Ahri"]);
+
+  const secondCc = team.map((player, index) => index === 1 ? { championId: "Sion" } : player);
+  const withSecond = analyzeTeamComp(secondCc);
+  assert.equal(withSecond.hardCc.length, 2);
+  assert.ok(suggestGapFillers(withSecond, { ...candidates, teamPlayers: secondCc })
+    .some((s) => s.championId === "Katarina"));
+});
+
+test("roster and team composition distinguish hover intents from confirmed picks", () => {
+  const { interpretChampSelectRoster } = require("../src/shared/roster");
+  const shop = require("../bundled/shop.json").championIds;
+  const names = ["Jinx", "Ahri", "Lux", "Brand", "Amumu"];
+  const champByNumeric = Object.fromEntries(names.map((name) => [
+    shop[name], { championId: name, name, numericId: shop[name] },
+  ]));
+  const session = {
+    localPlayerCellId: 0,
+    myTeam: names.map((name, cellId) => ({ cellId, championId: 0, championPickIntent: shop[name] })),
+    theirTeam: [{ cellId: 5, championId: 0, championPickIntent: shop.Lux }],
+  };
+  const render = (roster) => renderToStaticMarkup(createElement(ChampSelectTeamComp, { roster }));
+  const text = (html) => html.replace(/<[^>]+>/g, "");
+
+  const hoverRoster = interpretChampSelectRoster(session, { champByNumeric });
+  assert.ok(hoverRoster.blue.every((player) => player.championHovering));
+  assert.equal(hoverRoster.red[0].championHovering, true);
+  const hoverComp = analyzeTeamComp(hoverRoster.blue);
+  assert.equal(hoverComp.knownCount, 5);
+  assert.equal(hoverComp.pickedCount, 0);
+  assert.deepEqual(hoverComp.hoveringChampions.map((c) => c.name), names);
+  const hoverHtml = render(hoverRoster);
+  assert.match(text(hoverHtml), /0\/5 picked · 5 hovering/);
+  assert.doesNotMatch(text(hoverHtml), /5\/5 picked/);
+  assert.equal((hoverHtml.match(/class="team-comp-hovering-champ"/g) || []).length, 5);
+
+  const hoverPlayers = renderToStaticMarkup(createElement(PlayersView, { roster: hoverRoster }));
+  assert.equal((hoverPlayers.match(/class="scout-hovering-chip"/g) || []).length, 6);
+  assert.match(text(hoverPlayers), /0\/5 picked · 5 hovering/);
+
+  const mixed = {
+    ...session,
+    myTeam: [
+      { cellId: 0, championId: shop.Jinx, championPickIntent: shop.Jinx },
+      { cellId: 1, championId: shop.Ahri, championPickIntent: 0 },
+      { cellId: 2, championId: 0, championPickIntent: shop.Lux },
+      { cellId: 3, championId: 0, championPickIntent: 0 },
+    ],
+    theirTeam: [],
+  };
+  const mixedRoster = interpretChampSelectRoster(mixed, { champByNumeric });
+  assert.deepEqual(mixedRoster.blue.map((p) => p.championHovering), [false, false, true, false]);
+  const mixedComp = analyzeTeamComp(mixedRoster.blue);
+  assert.equal(mixedComp.pickedCount, 2);
+  assert.deepEqual(mixedComp.hoveringChampions.map((c) => c.name), ["Lux"]);
+  assert.match(text(render(mixedRoster)), /2\/4 picked · 1 hovering/);
+
+  const picked = {
+    ...session,
+    myTeam: session.myTeam.map((p) => ({ ...p, championId: p.championPickIntent })),
+    theirTeam: [],
+  };
+  const pickedRoster = interpretChampSelectRoster(picked, { champByNumeric });
+  const pickedHtml = render(pickedRoster);
+  assert.match(text(pickedHtml), /5\/5 picked/);
+  assert.doesNotMatch(pickedHtml, /team-comp-hovering/);
+});
