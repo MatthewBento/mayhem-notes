@@ -833,8 +833,7 @@ main { background: radial-gradient(ellipse at 75% 0%, var(--wash), transparent 6
   background: var(--card); border: 1px solid var(--line); border-radius: 9px;
   cursor: pointer; margin-bottom: 22px;
 }
-kbd, .edition { font: 10px "JetBrains Mono", monospace; color: var(--mint); }
-kbd { border: 1px solid var(--line-strong); padding: 2px 4px; border-radius: 4px; }
+.edition { font: 10px "JetBrains Mono", monospace; color: var(--mint); }
 .tab { padding: 12px; display: flex; align-items: center; gap: 12px; }
 .tab::before { font: 17px sans-serif; width: 20px; text-align: center; }
 .tab[data-tab="live"]::before { content: "◉"; }

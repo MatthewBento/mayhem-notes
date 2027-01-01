@@ -296,7 +296,6 @@ export default function App() {
             >
               <IconCmp size={18} strokeWidth={1.8} aria-hidden="true" />
               <span className="nav-label">{label}</span>
-              {id === "builds" && !sidebarCollapsed && <kbd>Ctrl K</kbd>}
             </button>
           ))}
         </nav>
