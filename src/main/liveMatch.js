@@ -31,8 +31,9 @@ const { regionFromLocale } = require("../shared/region");
 const { parseRankedStats } = require("../shared/ranks");
 const { isHiddenPlayer, isAnonymousChampSelectPlayer, splitRiotId } = require("../shared/profiles");
 const { attachLobbyScout } = require("../shared/lobbyScout");
-const { resolveLastGameLookupFromList } = require("../shared/lastGameLobby");
-const { createLobbyHistory, withTimeout } = require("./lobbyHistory");
+const { resolveLastGameLookupFromList, gameRemake, parseGameParticipants, gameHasFullRoster, normalizeHistoryGamePayload } = require("../shared/lastGameLobby");
+const { createLobbyHistory, withTimeout, POST_GAME_WINDOW_MS, postGameRetryDelay } = require("./lobbyHistory");
+const { gamesFromPayload } = require("../shared/matchHistory");
 const { readChampionOffer, createChampionPicker } = require("./championOffer");
 const { PRE_GAME_LOBBY_PHASES, interpretLobbyRoster } = require("../shared/lobbyRoster");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
@@ -82,6 +83,7 @@ function createLiveMatch(options = {}) {
     readMatchHistory: (auth, puuid) => getMatchHistory(auth, puuid),
     timeoutMs: options.historyTimeoutMs,
     concurrency: options.historyConcurrency,
+    now: () => (typeof options.now === "function" ? options.now() : Date.now()),
   });
   let matchKey = "";
   let region = "";
@@ -144,6 +146,10 @@ function createLiveMatch(options = {}) {
   let lastGameSettledScope = "";
   let lastGameRetryCount = 0;
   let lastGameNextRetryAt = 0;
+  let historyGame = null;
+  let finishedHistory = null;
+  let lastGameAwaitingFinish = false;
+  let lastGameFinishRetryAt = 0;
 
   function setCatalog(next) {
     catalog = next || catalog;
@@ -211,6 +217,92 @@ function createLiveMatch(options = {}) {
     lastGameSettledScope = "";
     lastGameRetryCount = 0;
     lastGameNextRetryAt = 0;
+    lastGameAwaitingFinish = false;
+    lastGameFinishRetryAt = 0;
+  }
+
+  function trackHistoryGame(session, live) {
+    const phase = session && session.phase;
+    const playing = Boolean((phase && IN_GAME_PHASES.has(phase)) || (live && live.inGame));
+    const idValue = sessionGameId(session);
+    const id = idValue && idValue !== "pending" && idValue !== "0" ? idValue : "";
+
+    const finish = () => {
+      if (!historyGame) return;
+      const ended = historyGame;
+      historyGame = null;
+      const baseline = new Set(
+        ((lobbyHistory.snapshot()[ended.localPuuid] || {}).matches || []).map((match) => String(match.gameId)),
+      );
+      if (lastGameLookup && lastGameLookup.gameId) baseline.add(String(lastGameLookup.gameId));
+      finishedHistory = {
+        id: ended.id,
+        endedAt: lastGameNow(),
+        baseline,
+        previousTime: ended.previousTime || 0,
+      };
+      lobbyHistory.finishGame(ended.id, [...ended.players]);
+      clearLastGameState();
+      for (const key of Object.keys(ranksByPuuid)) delete ranksByPuuid[key];
+      for (const key of Object.keys(rankRetryAt)) delete rankRetryAt[key];
+    };
+
+    if (playing) {
+      if (historyGame && historyGame.id && id && historyGame.id !== id) finish();
+      if (!historyGame) {
+        const local = localIdentity().localPuuid || (session && session.gameData && session.gameData.localPuuid) || "";
+        const previousMatches = (lobbyHistory.snapshot()[local] || {}).matches || [];
+        historyGame = {
+          id,
+          players: new Set(),
+          localPuuid: local,
+          previousTime: previousMatches.reduce((max, match) => Math.max(max, Number(match.gameCreation) || 0), 0),
+        };
+      }
+      if (id) historyGame.id = id;
+      const rows = [...lcuPlayers(session), ...lcuPlayers(activeGame)];
+      if (lastSelectSession) rows.push(...(lastSelectSession.myTeam || []), ...(lastSelectSession.theirTeam || []));
+      if (lastSession && IN_GAME_PHASES.has(lastSession.phase) && lastRoster &&
+          (!sessionGameId(lastSession) || sessionGameId(lastSession) === id)) {
+        rows.push(...(lastRoster.blue || []), ...(lastRoster.red || []));
+      }
+      for (const row of rows) {
+        if (row && row.puuid) historyGame.players.add(String(row.puuid));
+      }
+      if (session && session.gameData && session.gameData.localPuuid) {
+        historyGame.players.add(String(session.gameData.localPuuid));
+      }
+      if (historyGame.localPuuid) historyGame.players.add(String(historyGame.localPuuid));
+      return;
+    }
+    // A missed gameflow read is not proof that the game ended.
+    if (historyGame && phase) finish();
+  }
+
+  function finishedGameActive() {
+    return Boolean(finishedHistory && lastGameNow() - finishedHistory.endedAt < POST_GAME_WINDOW_MS);
+  }
+
+  async function finishedGameRecorded(finished, payload, localPuuid, champs, readGame) {
+    const games = gamesFromPayload(payload).filter((game) => game && typeof game === "object");
+    let game = null;
+    if (finished.id) {
+      game = games.find((row) => String(row.gameId ?? row.matchId ?? "") === finished.id) || null;
+    } else {
+      game = games.find((row) => {
+        const key = String(row.gameId ?? row.matchId ?? "");
+        return key && !finished.baseline.has(key) && Number(row.gameCreation || 0) >= finished.previousTime;
+      }) || null;
+    }
+    if (!game) return false;
+    if (gameRemake(game)) return true;
+    if (!gameHasFullRoster(game)) {
+      const detail = normalizeHistoryGamePayload(await readGame(String(game.gameId ?? game.matchId ?? "")));
+      if (!detail) return false;
+      game = detail;
+    }
+    const participants = parseGameParticipants(game, champs);
+    return participants.some((row) => row.puuid === String(localPuuid) && row.teamId != null);
   }
 
   function clearChampSelectCaches() {
@@ -277,15 +369,26 @@ function createLiveMatch(options = {}) {
 
     const now = lastGameNow();
     const hasLookup = Boolean(lastGameLookup && lastGameLookup.players && lastGameLookup.players.size);
-    if (hasLookup && lastGameSettledScope !== scope.scopeKey) lastGameSettledScope = scope.scopeKey;
-    if (hasLookup) return;
-    if (lastGameSettledScope === scope.scopeKey && lastGameRetryCount >= LAST_GAME_MAX_RETRIES) return;
-    if (lastGameRetryCount > 0 && lastGameRetryCount < LAST_GAME_MAX_RETRIES && now < lastGameNextRetryAt) return;
+    if (lastGameAwaitingFinish && finishedGameActive()) {
+      if (now < lastGameFinishRetryAt) return;
+    } else {
+      if (hasLookup && lastGameSettledScope !== scope.scopeKey) lastGameSettledScope = scope.scopeKey;
+      if (hasLookup) return;
+      if (lastGameSettledScope === scope.scopeKey && lastGameRetryCount >= LAST_GAME_MAX_RETRIES) return;
+      if (lastGameRetryCount > 0 && lastGameRetryCount < LAST_GAME_MAX_RETRIES && now < lastGameNextRetryAt) return;
+    }
 
     const historyTimeout =
       Number(options.historyTimeoutMs) > 0 ? Number(options.historyTimeoutMs) : 2600;
     const scopeKey = scope.scopeKey;
     const fetchGen = lastGameFetchGen;
+    const finished = finishedGameActive() ? finishedHistory : null;
+    const scheduleFinishRetry = (awaiting) => {
+      lastGameAwaitingFinish = Boolean(awaiting && finished);
+      lastGameFinishRetryAt = lastGameAwaitingFinish
+        ? lastGameNow() + postGameRetryDelay(lastGameNow() - finished.endedAt)
+        : 0;
+    };
     lastGameInflight = Promise.resolve()
       .then(async () => {
         const lookups = await champLookups();
@@ -296,20 +399,38 @@ function createLiveMatch(options = {}) {
           "Last game history timed out",
         );
         if (fetchGen !== lastGameFetchGen || currentLastGameScope().scopeKey !== scopeKey) return;
-        const lookup = await resolveLastGameLookupFromList(payload, {
-          localPuuid: scope.localPuuid,
-          excludeGameId: scope.excludeGameId,
-          champByNumeric: (lookups && lookups.champsByNumeric) || {},
-          readGame: (gameId) =>
-            withTimeout(
+        const details = new Map();
+        const readGame = (gameId) => {
+          const key = String(gameId);
+          if (!details.has(key)) {
+            details.set(key, withTimeout(
               Promise.resolve().then(() => getMatchHistoryGame(auth, gameId)),
               historyTimeout,
               "Last game detail timed out",
-            ),
+            ));
+          }
+          return details.get(key);
+        };
+        const champs = (lookups && lookups.champsByNumeric) || {};
+        const lookup = await resolveLastGameLookupFromList(payload, {
+          localPuuid: scope.localPuuid,
+          excludeGameId: scope.excludeGameId,
+          champByNumeric: champs,
+          readGame,
         });
+        let recorded = true;
+        if (finished) {
+          recorded = await finishedGameRecorded(finished, payload, scope.localPuuid, champs, readGame);
+        }
         if (fetchGen !== lastGameFetchGen || currentLastGameScope().scopeKey !== scopeKey) return;
-        lastGameLookup = lookup;
-        if (lookup && lookup.players && lookup.players.size) {
+        scheduleFinishRetry(!recorded);
+        // Keep the displayed game if a retry temporarily returns nothing.
+        if (!(lastGameAwaitingFinish && !lookup && lastGameLookup)) lastGameLookup = lookup;
+        if (lastGameAwaitingFinish) {
+          lastGameRetryCount = 0;
+          lastGameNextRetryAt = 0;
+          lastGameSettledScope = "";
+        } else if (lookup && lookup.players && lookup.players.size) {
           lastGameRetryCount = 0;
           lastGameNextRetryAt = 0;
           lastGameSettledScope = scopeKey;
@@ -327,6 +448,10 @@ function createLiveMatch(options = {}) {
       })
       .catch(() => {
         if (fetchGen !== lastGameFetchGen || currentLastGameScope().scopeKey !== scopeKey) return;
+        if (finished && (lastGameAwaitingFinish || !hasLookup)) {
+          scheduleFinishRetry(true);
+          return;
+        }
         lastGameRetryCount += 1;
         if (lastGameRetryCount >= LAST_GAME_MAX_RETRIES) {
           lastGameSettledScope = scopeKey;
@@ -1567,6 +1692,7 @@ function createLiveMatch(options = {}) {
     });
     const previousPhase = lastSession && lastSession.phase;
     const nextPhase = session && session.phase;
+    trackHistoryGame(session, live);
     if (nextPhase === "ChampSelect" && INACTIVE_GAMEFLOW_PHASES.has(previousPhase)) {
       clearChampSelectCaches();
     }
