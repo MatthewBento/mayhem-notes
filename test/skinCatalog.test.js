@@ -10,6 +10,33 @@ test("skin preview height stays independent of model and portrait dimensions", (
   assert.match(css, /@container workspace[^{}]*\{[^@]*\.art-model\s*\{[^}]*height: 190px/);
 });
 
+test("the full portrait fits in the grid row above the caption", () => {
+  assert.match(css, /\.art-model\s*\{[^}]*grid-template-rows: minmax\(0,1fr\) auto/);
+  assert.match(css, /\.art-preview\s*\{[^}]*position: relative/);
+  const image = css.match(/\.art-preview img[^{]*\{([^}]*)\}/)[1];
+  assert.match(image, /position: absolute/);
+  assert.match(image, /width: 100%;\s*height: 100%/);
+  assert.match(image, /object-fit: contain/);
+});
+
+test("Ashen Lord uses its loading screen first and keeps the model as backup", async () => {
+  const { collection, previewOptions } = await api;
+  const dir = "/lol-game-data/assets/ASSETS/Characters/AurelionSol/Skins/Skin01/Images/";
+  const [skin] = collection({ skins: [{
+    id: 136001, name: "Ashen Lord Aurelion Sol", splashPath: dir + "Splash.jpg",
+    loadScreenPath: dir + "Loading.jpg", tilePath: dir + "Tile.jpg"
+  }] });
+  assert.ok(skin.portrait.endsWith("/skin01/images/loading.jpg"));
+  assert.ok(skin.model);
+  const portrait = { src: skin.portrait, caption: "Loading screen art" };
+  const model = { src: skin.model, caption: "Original model" };
+  assert.deepEqual(previewOptions(skin), [portrait, model]);
+  const variant = { image: "ruby.png", name: "Ruby" };
+  const withChromas = { ...skin, chromas: [variant] };
+  assert.deepEqual(previewOptions(withChromas), [model, portrait]);
+  assert.deepEqual(previewOptions(withChromas, variant), [{ src: "ruby.png", caption: "Ruby" }]);
+});
+
 test("empty and overflowing chroma rows reserve the same space above skin cards", () => {
   const row = css.match(/\.art-page \.art-swatches\s*\{([^}]*)\}/)[1];
   assert.match(row, /height: 42px/);
