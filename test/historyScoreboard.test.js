@@ -141,8 +141,8 @@ test("rank label prefers solo/duo, falls back to flex, and degrades gracefully",
   assert.equal(board.historyRankLabel(undefined).label, "\u2014");
   assert.equal(board.historyRankLabel({ solo: "Master 120 LP", soloTier: "master" }).label, "Master");
   const html = render(sampleDetail());
-  assert.match(html, /history-board-rank tier-gold" title="Solo\/Duo: Gold II/);
-  assert.match(html, /Platinum IV \(Flex\)/);
+  assert.match(html, /compact-rank scout-rank-value tier-gold history-board-rank" title="Solo\/Duo: Gold II/);
+  assert.match(html, /Solo\/Duo: Unranked\nFlex: Platinum IV 10 LP/);
 });
 
 test("history detail carries puuids and the service attaches ranks without leaking puuids", async () => {

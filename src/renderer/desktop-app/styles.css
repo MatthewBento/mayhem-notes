@@ -1478,7 +1478,7 @@ button.bench-card:disabled {
 .select-lobby .lobby-page-bar { margin-bottom: 6px; }
 .select-lobby .lobby-team-head { padding-block: 8px; }
 .select-lobby .lobby-team-title { margin-bottom: 0; }
-.select-lobby .scout-row { min-height: 56px; padding-block: 6px; }
+.select-lobby .scout-row { min-height: 50px; padding-block: 5px; }
 .team-comp.team-comp-lobby {
   flex-flow: row wrap;
   align-items: center;
@@ -1595,10 +1595,10 @@ button.bench-card:disabled {
 
 .scout-panel-grid {
   display: grid;
-  grid-template-columns: minmax(158px, 1.3fr) minmax(124px, 1fr) minmax(126px, 1fr) 36px;
-  gap: 6px 10px;
+  grid-template-columns: minmax(158px, 1.3fr) 100px minmax(126px, 1fr) 36px;
+  gap: 3px 10px;
   align-items: center;
-  padding: 10px 16px;
+  padding: 6px 16px;
 }
 
 .scout-grid-head {
@@ -1635,7 +1635,7 @@ button.bench-card:disabled {
 
 .scout-row {
   position: relative;
-  min-height: 70px;
+  min-height: 52px;
   border-top: 1px solid var(--rule);
   font-variant-numeric: tabular-nums;
 }
@@ -1849,8 +1849,7 @@ button.bench-card:disabled {
 
 .scout-cell-rank {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
 }
 
 .scout-cell-form {
@@ -3069,7 +3068,7 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
 
 /* Avoid list */
 .scout-panel-grid {
-  grid-template-columns: minmax(158px, 1.3fr) minmax(124px, 1fr) minmax(126px, 1fr) 72px;
+  grid-template-columns: minmax(150px, 1.3fr) 100px minmax(126px, 1fr) 72px;
 }
 
 @container team-panel (max-width: 506px) {
@@ -3091,7 +3090,7 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
 
 .scout-avoid-toggle {
   width: 32px;
-  height: 32px;
+  height: 30px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3337,4 +3336,61 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
 }
 .fun-build-bullets li::marker {
   color: var(--brand);
+}
+
+/* Compact ranks shared by Live Game and History */
+.scout-rank-value.compact-rank,
+.history-board-rank.compact-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.history-board-rank.compact-rank { font-size: inherit; gap: 3px; }
+.rank-emblem { flex: none; margin-right: 1px; }
+.compact-rank-label { flex: none; }
+.compact-rank-lp {
+  color: var(--secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+.compact-rank-flex {
+  color: var(--secondary);
+  font-size: 10px;
+  font-weight: 500;
+}
+.scout-rank-value.compact-rank.is-muted,
+.history-board-rank.compact-rank.is-muted {
+  color: var(--subtle);
+  font-weight: 400;
+}
+.compact-rank:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.scout-rank-value.compact-rank.tier-iron, .history-board-rank.compact-rank.tier-iron { color: light-dark(#565c66, #b4b8c1); }
+.scout-rank-value.compact-rank.tier-bronze, .history-board-rank.compact-rank.tier-bronze { color: var(--bronze); }
+.scout-rank-value.compact-rank.tier-silver, .history-board-rank.compact-rank.tier-silver { color: light-dark(#4d5968, #cbd5e1); }
+.scout-rank-value.compact-rank.tier-gold, .history-board-rank.compact-rank.tier-gold { color: light-dark(#805100, #f2c46d); }
+.scout-rank-value.compact-rank.tier-platinum, .history-board-rank.compact-rank.tier-platinum { color: light-dark(#006e69, #71decd); }
+.scout-rank-value.compact-rank.tier-emerald, .history-board-rank.compact-rank.tier-emerald { color: light-dark(#087047, #5ee0a0); }
+.scout-rank-value.compact-rank.tier-diamond, .history-board-rank.compact-rank.tier-diamond { color: var(--info); }
+.scout-rank-value.compact-rank.tier-master, .history-board-rank.compact-rank.tier-master,
+.scout-rank-value.compact-rank.tier-grandmaster, .history-board-rank.compact-rank.tier-grandmaster { color: var(--purple); }
+.scout-rank-value.compact-rank.tier-challenger, .history-board-rank.compact-rank.tier-challenger { color: var(--brand); }
+
+@container team-panel (max-width: 506px) {
+  .scout-row { grid-template-columns: 100px minmax(0, 1fr) 72px; }
+}
+
+.scout-champ-line > .scout-badge-line {
+  display: contents;
 }

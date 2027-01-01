@@ -204,7 +204,7 @@ function renderTeam(title, side, players) {
   heading.textContent = `${title} · ${players.length} players`;
   const head = document.createElement("div");
   head.className = "team-head";
-  for (const label of ["Champion and player", "Solo/Duo", "Flex", "Profiles"]) {
+  for (const label of ["Champion and player", "Rank", "Profiles"]) {
     const cell = document.createElement("span");
     cell.textContent = label;
     head.appendChild(cell);
@@ -245,12 +245,30 @@ function renderTeam(title, side, players) {
     copy.append(champ, riot);
     who.appendChild(copy);
 
+    const compact = window.MayhemRankDisplay.compactRank(player);
     const solo = document.createElement("div");
-    solo.className = rankClass(player.solo, player.soloTier);
-    solo.textContent = player.solo || "—";
-    const flex = document.createElement("div");
-    flex.className = rankClass(player.flex, player.flexTier);
-    flex.textContent = player.flex || "—";
+    solo.className = "rank compact-legacy-rank " + compact.tier;
+    solo.title = compact.title;
+    if (compact.ranked) {
+      const ns = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(ns, "svg");
+      icon.setAttribute("viewBox", "0 0 20 20");
+      icon.setAttribute("width", "15");
+      icon.setAttribute("height", "15");
+      icon.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", "M10 1.8 17 5v5.2c0 4-3.1 6.5-7 8-3.9-1.5-7-4-7-8V5l7-3.2Zm0 4.2-3 4 3 4 3-4-3-4Z");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "1.5");
+      icon.appendChild(path);
+      solo.appendChild(icon);
+    }
+    const label = document.createElement("span");
+    label.textContent = compact.ranked
+      ? compact.label + (compact.queue === "Flex" ? " Flex" : "")
+      : compact.label === "Hidden" || compact.label === "Anonymous" ? "—" : compact.label;
+    solo.appendChild(label);
 
     const links = document.createElement("div");
     links.className = "links";
@@ -264,7 +282,7 @@ function renderTeam(title, side, players) {
       }
       links.appendChild(button);
     }
-    main.append(who, solo, flex, links);
+    main.append(who, solo, links);
     const scout = document.createElement("div");
     scout.className = "player-scout";
     scout.append(renderForm(player.scout), renderScoutPills(player.scout));
