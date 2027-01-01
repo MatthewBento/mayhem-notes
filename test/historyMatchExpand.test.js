@@ -67,6 +67,7 @@ test("history row loads after open, ignores stale responses when closed, and ret
         deaths: 1,
         assists: 7,
         damage: 18000,
+        championDamage: 18000,
         damagePct: 100,
         items: [{ id: 3089 }],
         augments: [],
@@ -76,6 +77,9 @@ test("history row loads after open, ignores stale responses when closed, and ret
     maxDamage: 18000,
   };
 
+  for (let i = 0; i < 4; i++) {
+    detail.ally.players.push({ ...detail.ally.players[0], you: false, kills: 4, championDamage: 10500 });
+  }
   global.window.mayhem = {
     fetchHistoryGame: async () => {
       calls += 1;
@@ -131,6 +135,9 @@ test("history row loads after open, ignores stale responses when closed, and ret
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
   assert.match(container.textContent, /You#NA1/);
+  const contribution = container.querySelector(".history-contribution");
+  assert.match(contribution.textContent, /Kill participation50.0% · 9 of 18 team kills/);
+  assert.match(contribution.textContent, /Champion damage share30.0%/);
 
   await act(async () => {
     root.unmount();

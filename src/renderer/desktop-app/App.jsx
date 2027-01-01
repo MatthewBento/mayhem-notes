@@ -25,6 +25,7 @@ import updatesApi from "../../shared/updates.js";
 import localHistoryApi from "../../shared/localHistory.js";
 import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
 import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
+import historyContributionApi from "../../shared/historyContribution.js";
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import championOfferViewApi from "../../shared/championOfferView.js";
 import personalNotesApi from "../../shared/personalNotes.js";
@@ -960,7 +961,27 @@ function HistoryScoreboard({ detail, note }) {
   );
 }
 
-function HistoryMatch({ match }) {
+function HistoryContribution({ detail, match, matches }) {
+  const stats = historyContributionApi.contribution(detail?.ally?.players);
+  if (!stats) return null;
+  const { participation, damage } = stats;
+  const prior = participation && historyContributionApi.previousParticipation(match, matches);
+  return (
+    <section className="history-contribution" aria-label="Your contribution">
+      {participation && <div>
+        <h3>Kill participation</h3>
+        <strong>{participation.percent.toFixed(1)}%</strong> · {participation.amount} of {participation.total} team kills
+        {prior && <span>{prior.average.toFixed(1)}% average across {prior.count} prior {match.gameMode} {prior.count === 1 ? "game" : "games"}</span>}
+      </div>}
+      {damage && <div>
+        <h3>Champion damage share</h3>
+        <strong>{damage.percent.toFixed(1)}%</strong> · {damage.amount.toLocaleString()} of {damage.total.toLocaleString()} team damage to champions
+      </div>}
+    </section>
+  );
+}
+
+function HistoryMatch({ match, matches = [] }) {
   const result = match.win === true ? "win" : match.win === false ? "loss" : "";
   const date = new Date(match.endedAt);
   const seconds = Math.floor(match.duration);
@@ -1057,6 +1078,7 @@ function HistoryMatch({ match }) {
       </Row>
       {expandable && (
         <div className="history-details">
+          {open && <HistoryContribution detail={detail || savedDetail} match={match} matches={matches} />}
           {gameId ? (
             <>
               {loadState === "loading" ? (
@@ -1140,7 +1162,7 @@ function HistoryView({ matches = [], openTab }) {
         <span role="status" className="champ-meta">{visible.length} of {matches.length}</span>
       </div>}
       <div className="history-list">
-        {visible.length ? visible.map(match => <HistoryMatch key={match.id} match={match} />) : (
+        {visible.length ? visible.map(match => <HistoryMatch key={match.id} match={match} matches={matches} />) : (
           <div className="waiting history-empty">
             <History size={36} aria-hidden="true" />
             <h2>{matches.length ? "No matching games" : "No games saved yet"}</h2>

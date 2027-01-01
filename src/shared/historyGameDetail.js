@@ -197,6 +197,7 @@ function normalizePlayerRow(row, options = {}) {
     deaths: asNumber(stats.deaths),
     assists: asNumber(stats.assists),
     damage,
+    championDamage: asNumber(stats.totalDamageDealtToChampions ?? stats.TOTAL_DAMAGE_DEALT_TO_CHAMPIONS),
     items,
     augments,
     you: row.you === true,
