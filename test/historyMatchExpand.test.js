@@ -294,6 +294,12 @@ test("history header shows adjacent KDA and ratio, items, and no build name or c
     assert.ok(items.compareDocumentPosition(summary.querySelector(".history-stats")) & 4, "items come before the KDA block");
     assert.equal(summary.children[2], items);
     assert.ok(summary.children[3].classList.contains("history-stats"));
+    assert.ok(summary.children[4].classList.contains("history-arrow"));
+    const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../src/renderer/desktop-app/styles.css"), "utf8");
+    assert.match(css, /\.history-row\s*\{[^}]*grid-template-columns:\s*46px\s+minmax\(170px, 230px\)\s+224px\s+minmax\(0, 1fr\)\s+188px\s+16px;/);
+    assert.match(css, /\.history-stats\s*\{[^}]*grid-column: 5;/);
+    assert.match(css, /\.history-row \.history-items\s*\{[^}]*grid-column: 3;/);
+    assert.match(css, /\.history-arrow\s*\{[^}]*grid-column: 6;/);
     assert.equal(summary.querySelector(".history-summary-ratio").textContent, "5.00 ratio");
     assert.equal(summary.querySelector(".history-summary-damage").textContent, "Damage 1,000");
     assert.deepEqual([...summary.querySelectorAll(".history-items [role='img']")].map(el => el.getAttribute("aria-label")), ["Kraken Slayer", "Infinity Edge"]);
