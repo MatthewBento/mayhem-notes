@@ -1997,159 +1997,202 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
 }
 .history-board-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.history-board-team {
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  padding: 8px;
-  font-size: 12px;
-}
-.history-board-team.ally { border-top: 2px solid var(--positive); }
-.history-board-team.enemy { border-top: 2px solid var(--negative); }
-.history-board-team-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.history-board-team-head h3 {
-  margin: 0;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-}
-.history-board-team.ally h3 { color: var(--positive); }
-.history-board-team.enemy h3 { color: var(--negative); }
-.history-board-result {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  font-weight: 700;
-}
-.history-board-result.win { color: var(--positive); }
-.history-board-result.loss { color: var(--negative); }
 .history-board-columns,
 .history-board-row {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1.2fr) 54px minmax(68px, .8fr) minmax(96px, 1fr);
-  gap: 6px;
+  grid-template-columns: 32px minmax(150px, 1.3fr) 84px minmax(150px, 1fr) 184px 152px;
+  gap: 12px;
   align-items: center;
 }
 .history-board-columns {
-  padding: 0 2px 4px;
-  color: var(--secondary);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  border-bottom: 1px solid var(--rule);
+  padding: 2px 8px 6px;
 }
-.history-board-columns span {
-  white-space: nowrap;
-}
-.history-board-col-icon,
-.history-board-col-player {
-  display: block;
-}
-.portrait-fallback-neutral {
-  background: var(--rule);
-  color: transparent;
-}
+.history-board-col-kda { text-align: center; }
 .history-board-row {
-  padding: 5px 2px;
-  border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  padding: 6px 8px;
+  min-height: 46px;
 }
-.history-board-row.is-you {
-  background: color-mix(in srgb, var(--positive) 8%, transparent);
-  border-radius: 6px;
-}
-.history-board-portrait { width: 30px; height: 30px; border-radius: 7px; }
-.history-board-main { min-width: 0; }
+.history-board-portrait { width: 32px; height: 32px; border-radius: 7px; }
+.history-board-main { min-width: 0; display: grid; gap: 1px; }
 .history-board-names {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
   align-items: baseline;
+  min-width: 0;
+  flex-wrap: nowrap;
 }
-.history-board-names strong { color: var(--ink); }
-.history-board-you {
-  color: var(--positive);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-.history-board-riot {
-  color: var(--secondary);
-  font-size: 11px;
+.history-board-names strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.history-board-augments {
+.history-board-sub {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 3px;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.3;
 }
-.history-aug-pill {
-  padding: 1px 6px;
-  border-radius: 999px;
+.history-board-riot {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.history-board-rank {
+  flex: 0 0 auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.history-board-rank.tier-gold { color: var(--amber); }
+.history-board-rank.tier-silver { color: var(--copy); }
+.history-board-rank.tier-platinum,
+.history-board-rank.tier-emerald { color: var(--positive); }
+.history-board-rank.tier-diamond { color: var(--info); }
+.history-board-rank.tier-master,
+.history-board-rank.tier-grandmaster,
+.history-board-rank.tier-challenger { color: var(--purple); }
+.history-board-rank.tier-iron,
+.history-board-rank.tier-bronze { color: var(--bronze); }
+.history-board-rank.tier-unranked,
+.history-board-rank.tier-unknown,
+.history-board-rank.is-missing { color: var(--subtle); font-weight: 500; }
+.history-board-augments {
+  display: grid;
+  grid-template-columns: repeat(6, 22px);
+  gap: 3px;
+  margin: 0;
+  justify-content: start;
+}
+.history-aug-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: block;
   background: var(--raised);
-  color: var(--copy);
-  font-size: 10px;
+  border: 1px solid var(--rule);
+  box-sizing: border-box;
 }
-.history-board-kda { white-space: nowrap; text-align: right; }
-.history-board-damage { min-width: 0; }
+.history-aug-icon.is-empty {
+  border-style: dashed;
+  background: transparent;
+}
+.history-aug-img,
+.history-aug-icon .portrait-fallback {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.history-aug-img { filter: brightness(1.55) contrast(1.35); }
+:root[data-mode="light"] .history-aug-img { filter: brightness(0.62) contrast(1.5); }
+@media (prefers-color-scheme: light) {
+  :root[data-mode="system"] .history-aug-img { filter: brightness(0.62) contrast(1.5); }
+}
+.history-board-kda {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.history-kda-line {
+  font-weight: 650;
+  color: var(--ink);
+  font-size: 12.5px;
+  letter-spacing: .01em;
+}
+.history-kda-sep {
+  color: var(--subtle);
+  font-weight: 400;
+  padding: 0 3px;
+}
+.history-kda-deaths { color: var(--negative); }
+.history-kda-ratio { font-size: 10.5px; color: var(--secondary); }
+.history-kda-ratio.good { color: var(--positive); }
+.history-kda-ratio.ok { color: var(--copy); }
+.history-kda-ratio.low { color: var(--secondary); }
+.history-board-damage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
 .history-board-damage-value {
   display: block;
-  font-size: 11px;
-  color: var(--copy);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
   text-align: right;
+  white-space: nowrap;
 }
 .history-damage-bar {
   display: block;
-  margin-top: 3px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--raised);
+  margin: 0;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
   overflow: hidden;
 }
 .history-damage-bar > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #4c86c9, var(--positive));
+  background: var(--secondary);
 }
+.history-board-row.ally .history-damage-bar > span { background: var(--positive); }
+.history-board-row.enemy .history-damage-bar > span { background: var(--negative); }
 .history-board-items {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, 22px) 22px;
   gap: 3px;
-  justify-content: flex-end;
+  justify-content: start;
+  flex-wrap: nowrap;
 }
-.history-board-items img,
-.history-board-items .portrait-fallback {
+.history-item-slot {
   width: 22px;
   height: 22px;
-  border-radius: 5px;
-  font-size: 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: block;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  box-sizing: border-box;
 }
-@container (max-width: 980px) {
+.history-item-slot.is-empty {
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.history-item-slot.is-trinket { margin-left: 5px; border-radius: 50%; }
+.history-item-img,
+.history-item-slot .portrait-fallback {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  object-fit: cover;
+}
+@container (max-width: 740px) {
   .history-board-columns { display: none; }
   .history-board-row {
-    grid-template-columns: 34px minmax(0, 1fr) 54px;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
     grid-template-areas:
       "portrait main kda"
       "portrait damage damage"
-      "portrait items items";
+      "portrait items augments";
+    row-gap: 5px;
   }
-  .history-board-portrait { grid-area: portrait; }
+  .history-board-portrait { grid-area: portrait; align-self: start; margin-top: 2px; }
   .history-board-main { grid-area: main; }
-  .history-board-kda { grid-area: kda; }
+  .history-board-kda { grid-area: kda; justify-items: end; }
   .history-board-damage { grid-area: damage; }
-  .history-board-items { grid-area: items; justify-content: flex-start; }
+  .history-board-items { grid-area: items; }
+  .history-board-augments { grid-area: augments; justify-content: end; }
 }
 @container (max-width: 680px) {
   .history-row { grid-template-columns: 38px minmax(0, 1fr) 112px 16px; }

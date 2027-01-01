@@ -77,7 +77,7 @@ const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
 const { enemyCounterTips } = require("../shared/enemyCounters");
-const { findClientAuth, lcuRequest, readMatchHistoryGame, summonerPuuid } = require("./lcu");
+const { findClientAuth, lcuRequest, readMatchHistoryGame, readRankedStats, summonerPuuid } = require("./lcu");
 const { readOwnedSkins } = require("./ownedSkins");
 const { createHistoryGameService } = require("./historyGameService");
 const { applyRunes, applySpells, addItemSet, removeBlitzSets, removeMayhemItemSets } = require("./lcuWriter");
@@ -2213,6 +2213,7 @@ async function boot() {
     simDesktop,
     readAuth: findClientAuth,
     readGame: (auth, gameId) => readMatchHistoryGame(auth, gameId),
+    readRankedStats: (auth, puuid) => readRankedStats(auth, puuid),
     readLocalPuuid: async () => {
       const auth = await findClientAuth();
       if (!auth) return "";

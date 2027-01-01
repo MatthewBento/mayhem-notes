@@ -340,7 +340,7 @@ test("history separates performance, picks and review while keeping zero damage"
   assert.doesNotMatch(html, /Personal results|personal-rates|67%/);
   assert.match(html, /<details.*<summary.*<\/summary>.*Augment review/);
   assert.match(html, /Loss.*KDA <strong>2\/3\/4.*Damage <strong>0/);
-  assert.match(html, /<li>Example<\/li>.*>B<.*Passed on Other.*Timing/);
+  assert.match(html, /<li><span class="history-aug-icon[^"]*" title="Example".*?>B<.*Passed on Other.*Timing/);
   assert.match(html, /aria-label="Boots"/);
   const sparse = render(HistoryView, { matches: [{ id: "two", championName: "Lux" }] });
   assert.match(sparse, /Finished.*KDA <strong>—/);
@@ -356,7 +356,7 @@ test("history expands a timed match into team scoreboards with partial scores", 
       { championName: "Jinx", side: "enemy", kills: 4, deaths: 0, assists: 2 },
     ],
   }] });
-  assert.match(html, /<summary[\s\S]*15:05[\s\S]*Your team[\s\S]*Lux[\s\S]*You[\s\S]*0\/1\/9[\s\S]*Braum[\s\S]*—[\s\S]*Enemies[\s\S]*Jinx[\s\S]*4\/0\/2/);
+  assert.match(html, /<summary[\s\S]*15:05[\s\S]*Your team[\s\S]*Lux[\s\S]*You[\s\S]*0<\/span>.*1<\/span>.*9[\s\S]*Braum[\s\S]*—[\s\S]*Enemies[\s\S]*Jinx[\s\S]*4<\/span>.*0<\/span>.*2/);
 });
 
 test("history rows with a game id stay expandable even without a saved scoreboard", () => {
@@ -405,11 +405,11 @@ test("history scoreboard rendering includes riot ids damage bars and item icons"
   const html = render(HistoryScoreboard, { detail });
   assert.match(html, /Player#NA1/);
   assert.match(html, /Mystic Punch/);
-  assert.match(html, /0\/1\/9/);
-  assert.match(html, /18,000/);
+  assert.match(html, /0<\/span>.*1<\/span>.*9/);
+  assert.match(html, /18\.0k/);
   assert.match(html, /Victory/);
   assert.match(html, /Foe#NA1/);
-  assert.match(html, /4\/0\/2/);
+  assert.match(html, /4<\/span>.*0<\/span>.*2/);
   assert.match(html, /history-damage-bar/);
 });
 
@@ -478,7 +478,7 @@ test("scoreboards sum known damage and leave incomplete totals out", () => {
   const enemy = { players: [{ damage: 80 }, {}] };
   const html = render(HistoryScoreboard, { detail: { ally, enemy } });
   assert.match(html, /121 damage/);
-  assert.doesNotMatch(html, /80 damage/);
+  assert.doesNotMatch(html, /class="team-damage">80/);
 });
 
 test("build search distinguishes loading, no results and the selected build", () => {

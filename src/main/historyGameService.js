@@ -10,6 +10,8 @@ const {
   localHintFromMatch,
 } = require("../shared/historyGameDetail");
 const { bundledChampByNumeric } = require("../shared/championPortrait");
+const { parseRankedStats } = require("../shared/ranks");
+const { readRankCache, writeRankCache, freshRank } = require("./historyRankCache");
 
 function simFixturePath(gameId) {
   const root = path.join(__dirname, "..", "..");
@@ -38,7 +40,100 @@ function createHistoryGameService(options = {}) {
     readGame = async () => null,
     readLocalPuuid = async () => "",
     readChampByNumeric = () => bundledChampByNumeric,
+    readRankedStats = null,
+    simRanks = null,
   } = options;
+
+  const memoryRanks = new Map();
+
+  function playersOf(detail) {
+    if (!detail) return [];
+    return [].concat(detail.ally?.players || [], detail.enemy?.players || []);
+  }
+
+  function stripPuuids(detail) {
+    for (const player of playersOf(detail)) delete player.puuid;
+    return detail;
+  }
+
+  // Adds current solo/flex ranks per player. Never throws: when the League
+  // client is offline, cached ranks are used and the rest stay unknown.
+  async function attachRanks(detail) {
+    const players = playersOf(detail);
+    if (!players.length) return detail;
+    if (simDesktop && simRanks) {
+      for (const player of players) {
+        const rank = simRanks[player.puuid] || simRanks[player.riotId] || null;
+        if (rank) player.rank = rank;
+      }
+      return stripPuuids(detail);
+    }
+    const disk = readRankCache(userDataDir);
+    let dirty = false;
+    let auth;
+    const authOnce = async () => {
+      if (auth === undefined) {
+        try {
+          auth = readRankedStats ? await readAuth() : null;
+        } catch (_error) {
+          auth = null;
+        }
+      }
+      return auth;
+    };
+    const lookup = async (puuid) => {
+      if (memoryRanks.has(puuid)) return memoryRanks.get(puuid);
+      if (freshRank(disk[puuid])) {
+        memoryRanks.set(puuid, disk[puuid].rank);
+        return disk[puuid].rank;
+      }
+      const client = await authOnce();
+      if (!client) return disk[puuid]?.rank || null;
+      try {
+        const payload = await readRankedStats(client, puuid);
+        if (!payload) return disk[puuid]?.rank || null;
+        const rank = parseRankedStats(payload);
+        memoryRanks.set(puuid, rank);
+        disk[puuid] = { rank, savedAt: Date.now() };
+        dirty = true;
+        return rank;
+      } catch (_error) {
+        return disk[puuid]?.rank || null;
+      }
+    };
+    const puuids = [...new Set(players.map((player) => player.puuid).filter(Boolean))];
+    const found = new Map();
+    await Promise.all(
+      puuids.map(async (puuid) => {
+        const rank = await lookup(puuid);
+        if (rank) found.set(puuid, rank);
+      }),
+    );
+    if (dirty) writeRankCache(userDataDir, disk);
+    for (const player of players) {
+      const rank = player.puuid ? found.get(player.puuid) : null;
+      if (rank) {
+        player.rank = {
+          solo: rank.solo,
+          flex: rank.flex,
+          soloTier: rank.soloTier,
+          flexTier: rank.flexTier,
+        };
+      }
+    }
+    return stripPuuids(detail);
+  }
+
+  async function withRanks(result) {
+    if (result && result.detail) {
+      try {
+        await attachRanks(result.detail);
+      } catch (_error) {
+        stripPuuids(result.detail);
+      }
+    }
+    return result;
+  }
 
   async function fetchGameDetail(input = {}) {
     const gameId = String(input.gameId || "").trim();
@@ -60,7 +155,7 @@ function createHistoryGameService(options = {}) {
     });
 
     if (!gameId) {
-      return fallback();
+      return withRanks(fallback());
     }
 
     let champByNumeric = bundledChampByNumeric;
@@ -103,7 +198,7 @@ function createHistoryGameService(options = {}) {
       if (!auth) {
         const result = fallback();
         if (!result.detail) result.error = "League client is not running.";
-        return result;
+        return withRanks(result);
       }
       try {
         raw = await readGame(auth, gameId);
@@ -111,7 +206,7 @@ function createHistoryGameService(options = {}) {
       } catch (_error) {
         const result = fallback();
         result.error = "Could not load this game from the League client.";
-        return result;
+        return withRanks(result);
       }
       detail = isValidHistoryGame(raw) ? await shape(raw) : null;
       if (userDataDir && detail) {
@@ -122,10 +217,10 @@ function createHistoryGameService(options = {}) {
     if (!detail) {
       const result = fallback();
       result.error = result.detail ? "" : "Match data was incomplete.";
-      return result;
+      return withRanks(result);
     }
 
-    return { ok: true, source, detail, error: "" };
+    return withRanks({ ok: true, source, detail, error: "" });
   }
 
   return { fetchGameDetail };
