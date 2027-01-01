@@ -50,6 +50,7 @@ async function downloadFile(url, dest) {
 function createUpdater(options = {}) {
   const packagedVersion = options.currentVersion || app.getVersion();
   const kind = detectInstallKind(process.env, app.isPackaged);
+  const exeKind = kind === "setup" ? "setup" : "portable";
   const userDataDir = options.userDataDir || app.getPath("userData");
   const installRecord = () => codeChannel.runningBuildRecord();
   const running = installRecord();
@@ -120,7 +121,7 @@ function createUpdater(options = {}) {
 
   async function checkReleaseFallback() {
     const release = await fetchJson(RELEASES_URL);
-    return interpretRelease(release, currentVersion, kind);
+    return interpretRelease(release, currentVersion, exeKind);
   }
 
   async function check() {
@@ -246,12 +247,7 @@ function createUpdater(options = {}) {
 
   function expectedExeDigest() {
     if (!activeManifest || releaseOffer) return "";
-    if (kind === "portable") return (activeManifest.portable && activeManifest.portable.sha256) || "";
-    return (
-      (activeManifest.setup && activeManifest.setup.sha256) ||
-      (activeManifest.portable && activeManifest.portable.sha256) ||
-      ""
-    );
+    return activeManifest[exeKind]?.sha256 || "";
   }
 
   async function downloadVerifiedExe(generation) {
@@ -266,7 +262,7 @@ function createUpdater(options = {}) {
       throw new Error("Opened the update page.");
     }
     const dest = activeManifest
-      ? codeChannel.updateDestName(userDataDir, activeManifest, kind === "portable" ? "portable" : "setup")
+      ? codeChannel.updateDestName(userDataDir, activeManifest, exeKind)
       : path.join(
           userDataDir,
           "updates",
@@ -286,7 +282,7 @@ function createUpdater(options = {}) {
     try {
       const dest = await downloadVerifiedExe(generation);
       if (!dest) return snapshot();
-      if (kind === "portable" || kind === "dev" || !app.isPackaged) {
+      if (exeKind === "portable") {
         return switchPortable(dest, defer);
       }
       if (defer || options.busy?.()) {

@@ -32,8 +32,8 @@ function skipChannelStateChanges(argv = process.argv) {
   return false;
 }
 
-function skipPortableHandoff(argv = process.argv) {
-  return skipChannelStateChanges(argv) || argv.includes("--sim-desktop");
+function skipPortableHandoff(argv = process.argv, env = process.env) {
+  return !env.PORTABLE_EXECUTABLE_FILE || skipChannelStateChanges(argv) || argv.includes("--sim-desktop");
 }
 
 function recordConfirmedPortableUpdate(userDataDir) {

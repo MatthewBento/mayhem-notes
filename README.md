@@ -21,9 +21,11 @@ Zero ads. No account. No telemetry. Open source.
 
 ## Install on Windows
 
-1. Download the latest **Setup** installer or **Portable `.exe`** from [GitHub Releases](https://github.com/MatthewBento/mayhem-notes/releases).
-2. Run the file. Because releases are unsigned indie builds, Windows SmartScreen may show a prompt—click **More info**, then **Run anyway**.
+1. Open [Continuous builds](https://github.com/MatthewBento/mayhem-notes/releases/tag/continuous) and choose the latest **MayhemNotes-Setup** EXE. If you already use Portable, quit it from the system tray first.
+2. Run Setup and follow the prompts. Launch **Mayhem Notes** from Start or the desktop. To uninstall, open **Settings > Apps > Installed apps** in Windows. These builds are unsigned, so Windows may show a SmartScreen warning.
 3. Leave Mayhem Notes running in your system tray, start League, and set League's display mode to **Borderless** or **Windowed** (exclusive fullscreen hides desktop overlays).
+
+Prefer to run without installing? Download **MayhemNotes-Portable** instead. Updating Portable keeps it portable.
 
 No Node install, API key, or login required. Stats ship bundled and refresh automatically when you're online.
 

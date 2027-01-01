@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { skipPortableHandoff } = require("../src/shared/portableHandoff");
 const {
   parseManifest,
   isNewerChannelBuild,
@@ -30,7 +31,7 @@ const sampleManifest = {
   },
 };
 
-test("the gallery build upgrades 0.6.10 and reports the packaged version after installation", () => {
+test("the Windows build upgrades 0.7.0 and reports the packaged version after installation", () => {
   const { version } = require("../package.json");
   const lock = require("../package-lock.json");
   assert.equal(lock.version, version);
@@ -38,7 +39,7 @@ test("the gallery build upgrades 0.6.10 and reports the packaged version after i
 
   const portable = { ...sampleManifest.portable, name: `MayhemNotes-Portable-${version}.exe` };
   const manifest = { ...sampleManifest, version, portable };
-  const previous = { version: "0.6.10", build: manifest.build - 1 };
+  const previous = { version: "0.7.0", build: manifest.build + 1 };
   const offer = interpretChannelManifest(manifest, previous, "portable");
   assert.equal(offer.available, true);
   assert.equal(offer.currentVersion, previous.version);
@@ -48,6 +49,37 @@ test("the gallery build upgrades 0.6.10 and reports the packaged version after i
   const installed = interpretChannelManifest(manifest, manifest, "portable");
   assert.equal(installed.currentVersion, version);
   assert.equal(installed.available, false);
+});
+
+test("full updates stay with the installed distribution, even with a portable download on disk", () => {
+  const current = { version: "0.6.7" };
+  const setup = {
+    name: "MayhemNotes-Setup-0.6.8-aaaaaaa.exe",
+    url: "https://example.test/setup.exe",
+    size: 1234,
+    sha256: "e".repeat(64),
+  };
+  const manifest = { ...sampleManifest, setup };
+  for (const kind of ["setup", "portable", "dev"]) {
+    const offer = interpretChannelManifest(manifest, current, kind);
+    const asset = kind === "setup" ? setup : sampleManifest.portable;
+    assert.equal(offer.downloadUrl, asset.url);
+    assert.equal(offer.assetName, asset.name);
+  }
+  assert.equal(skipPortableHandoff([], {}), true);
+  assert.equal(skipPortableHandoff([], { PORTABLE_EXECUTABLE_FILE: "Portable.exe" }), false);
+});
+
+test("missing or corrupt Setup never redirects installed users to Portable", () => {
+  const current = { version: "0.6.7" };
+  for (const setup of [undefined, { ...sampleManifest.portable, sha256: "" }]) {
+    const manifest = { ...sampleManifest, setup };
+    assert.equal(interpretChannelManifest(manifest, current, "setup").ok, false);
+    const compatible = interpretChannelManifest(manifest, current, "setup", manifest.runtimeFingerprint);
+    assert.equal(compatible.canBundle, true);
+    assert.equal(compatible.downloadUrl, "");
+    assert.equal(interpretChannelManifest(manifest, current, "portable").available, true);
+  }
 });
 
 test("channel manifest parsing and ordering never downgrade", () => {

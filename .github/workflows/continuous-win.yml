@@ -34,24 +34,12 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - run: node scripts/window-helper.js
       - name: Stamp channel build metadata
         shell: bash
         run: node scripts/write-channel-build.mjs "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
-      - run: npm run build:desktop
-      - run: npm run tessdata
+      - run: npm run dist:win
       - run: node scripts/pack-channel-bundle.mjs
-      - run: npm run dist:win:portable
-      - name: Stage commit-specific portable name
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION=$(node -p "require('./package.json').version")
-          COMMIT7=${GITHUB_SHA::7}
-          cp "dist/MayhemNotes-Portable-${VERSION}.exe" "dist-channel/MayhemNotes-Portable-${VERSION}-${COMMIT7}.exe"
-          cp dist-channel/MayhemNotes-bundle.zip "dist-channel/MayhemNotes-bundle-${COMMIT7}.zip"
-      - name: Write manifest
-        run: node scripts/write-channel-manifest.mjs
+      - run: node scripts/write-channel-manifest.mjs
       - name: Publish continuous release assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +48,7 @@ jobs:
           set -euo pipefail
           TAG=continuous
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "Continuous builds" --notes "Rolling Windows builds from main. Not a numbered release."
+          gh release upload "$TAG" dist-channel/MayhemNotes-Setup-*.exe --clobber
           gh release upload "$TAG" dist-channel/MayhemNotes-Portable-*.exe --clobber
           gh release upload "$TAG" dist-channel/MayhemNotes-bundle-*.zip --clobber
           gh release upload "$TAG" dist-channel/manifest.json --clobber

@@ -10,7 +10,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const manifestPath = path.join(root, "dist-channel", "manifest.json");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 const protectedNames = new Set(
-  [manifest.portable?.name, manifest.bundle?.name].filter(Boolean),
+  [manifest.setup?.name, manifest.portable?.name, manifest.bundle?.name].filter(Boolean),
 );
 
 const json = execFileSync("gh", ["release", "view", TAG, "--json", "assets"], { encoding: "utf8" });
@@ -30,3 +30,4 @@ function prune(pattern) {
 
 prune(/^MayhemNotes-bundle-[a-f0-9]{7}\.zip$/i);
 prune(/^MayhemNotes-Portable-.*-[a-f0-9]{7}\.exe$/i);
+prune(/^MayhemNotes-Setup-.*-[a-f0-9]{7}\.exe$/i);
