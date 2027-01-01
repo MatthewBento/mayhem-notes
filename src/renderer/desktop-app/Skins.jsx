@@ -37,7 +37,7 @@ function Showcase({ skins }) {
       {expanded && <Photo key={skin.id} src={skin.splash} fallback={skin.centered || skin.tile} label={skin.name} />}
       <button aria-label="Close splash art"><X /></button>
     </dialog>
-    <section className="art-swatches" aria-label="Chromas">
+    <section key={skin.id} className="art-swatches" aria-label="Chromas">
       <strong>{skin.chromas.length ? "Chromas · " + skin.chromas.length : "No chromas listed"}</strong>
       {skin.chromas.length > 0 && variants.map(c => {
         const label = c?.name || "Original model";
