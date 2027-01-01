@@ -17,6 +17,7 @@ const { createUpdater } = require("./updater");
 const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
+const { loadLeaderboards, startLeaderboardsRefreshLoop, stopLeaderboardsRefreshLoop } = require("./leaderboardsService");
 const { readAvoidList, writeAvoidList } = require("./avoidListStore");
 const {
   addAvoided,
@@ -1887,7 +1888,6 @@ async function fillMayhemBenchOptions(session, champByNumeric) {
   let rows = [];
   try {
     const { loadModeStats } = require("./champSelectStats");
-const { loadLeaderboards, startLeaderboardsRefreshLoop, stopLeaderboardsRefreshLoop } = require("./leaderboardsService");
     const index = await loadModeStats(app.getPath("userData"), "mayhem");
     rows = (index && index.rows) || [];
   } catch (_error) {
