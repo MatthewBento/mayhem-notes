@@ -34,6 +34,7 @@ const { attachLobbyScout } = require("../shared/lobbyScout");
 const { resolveLastGameLookupFromList } = require("../shared/lastGameLobby");
 const { createLobbyHistory, withTimeout } = require("./lobbyHistory");
 const { readChampionOffer, createChampionPicker } = require("./championOffer");
+const { PRE_GAME_LOBBY_PHASES, interpretLobbyRoster } = require("../shared/lobbyRoster");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const {
   localChampionNumericId,
@@ -88,6 +89,9 @@ function createLiveMatch(options = {}) {
   let lastAuth = null;
   let lastGameflowAt = 0;
   let lastIdleLiveCheckAt = 0;
+  let preGameLobby = null;
+  let preGameLobbyAuth = "";
+  const lobbySummoners = new Map();
   let catalog = options.catalog || { champions: [] };
   const syncShop = (options.createShopSync || require("./shopSync").createShopSync)({
     log: typeof options.log === "function" ? options.log : () => {},
@@ -692,7 +696,73 @@ function createLiveMatch(options = {}) {
     }
   }
 
+
+  function buildPreGameLobbyRoster() {
+    return interpretLobbyRoster(preGameLobby, {
+      region,
+      patch: options.patch || "26.24",
+      ranksByPuuid,
+      puuidByIdentity,
+      phase: (lastSession && lastSession.phase) || "Lobby",
+    });
+  }
+
+  async function readPreGameLobby(auth) {
+    const key = auth ? auth.port + ":" + auth.password : "";
+    if (key !== preGameLobbyAuth) {
+      preGameLobby = null;
+      lobbySummoners.clear();
+      preGameLobbyAuth = key;
+    }
+    if (!auth) return;
+    const request = async (apiPath) => withTimeout(
+      Promise.resolve().then(() => requestFor(auth)("GET", apiPath)),
+      1200,
+      "Lobby lookup timed out",
+    );
+    let lobby;
+    try {
+      lobby = await request("/lol-lobby/v2/lobby");
+    } catch (error) {
+      if (error && error.statusCode === 404) preGameLobby = null;
+      return;
+    }
+    if (!lobby || !Array.isArray(lobby.members)) {
+      preGameLobby = null;
+      return;
+    }
+    const members = await Promise.all(lobby.members.filter(Boolean).map(async (member) => {
+      if (member.gameName || member.riotId || member.summonerName) return member;
+      const id = member.puuid || (member.summonerId ? String(member.summonerId) : "");
+      if (!id) return member;
+      let info = lobbySummoners.get(id);
+      if (!info) {
+        const endpoint = member.puuid
+          ? "/lol-summoner/v2/summoners/puuid/" + encodeURIComponent(member.puuid)
+          : "/lol-summoner/v1/summoners/" + encodeURIComponent(member.summonerId);
+        try {
+          info = await request(endpoint);
+          if (info && typeof info === "object") lobbySummoners.set(id, info);
+        } catch (_error) {
+          info = null;
+        }
+      }
+      if (!info) return member;
+      return {
+        ...member,
+        puuid: member.puuid || info.puuid || "",
+        gameName: info.gameName || "",
+        tagLine: info.tagLine || "",
+        summonerName: info.gameName ? "" : info.displayName || "",
+      };
+    }));
+    preGameLobby = { ...lobby, members };
+  }
+
   function rebuildRosterFromCache() {
+    if (preGameLobby && lastSession && PRE_GAME_LOBBY_PHASES.has(lastSession.phase) && !matchKey) {
+      return buildPreGameLobbyRoster();
+    }
     if (!matchKey) return lastRoster;
     rememberSessionIdentities(lastSession);
     if (lastSession?.phase === "ChampSelect" && champSelectSessionActive(lastSelectSession)) {
@@ -1459,6 +1529,13 @@ function createLiveMatch(options = {}) {
     confirmedLocalChampionId = 0;
     lastLive = live;
     lastRoster = emptyRoster({ region, patch: options.patch || "26.24" });
+    if (options.readLobby && auth && session && PRE_GAME_LOBBY_PHASES.has(session.phase)) {
+      await readPreGameLobby(auth);
+      lastRoster = decorateRoster(buildPreGameLobbyRoster());
+      if (!lastRoster.waiting) startEnrich(auth, lastRoster);
+    } else {
+      preGameLobby = null;
+    }
     logTiming("pollMs", Date.now() - pollStarted);
     return currentSnapshot();
   }

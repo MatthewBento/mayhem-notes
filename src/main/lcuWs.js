@@ -11,6 +11,7 @@ const LCU_WS_TOPICS = [
   "OnJsonApiEvent_lol-gameflow_v1_gameflow-phase",
   "OnJsonApiEvent_lol-gameflow_v1_session",
   "OnJsonApiEvent_lol-lobby-team-builder_champ-select_v1_subset-champion-list",
+  "OnJsonApiEvent_lol-lobby_v2_lobby",
 ];
 
 function computeAcceptKey(key) {

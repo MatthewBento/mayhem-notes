@@ -242,6 +242,7 @@ export default function App() {
   function chooseLiveView(next) {
     const view = normalizeLiveView(next);
     setUi((current) => ({ ...current, liveView: view }));
+    window.mayhem?.setDesktopLiveView?.(view);
   }
 
   const panels = livePanels(liveView);
@@ -1365,7 +1366,7 @@ function lobbyPhaseLabel(roster) {
 function canScoutPlayers(roster) {
   if (!roster || roster.waiting) return false;
   if (!playerCount(roster)) return false;
-  return Boolean(roster.inGame || roster.champSelect);
+  return Boolean(roster.inGame || roster.champSelect || roster.lobby);
 }
 
 function ChampionOffer({ offer }) {
