@@ -28,6 +28,7 @@ import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import championOfferViewApi from "../../shared/championOfferView.js";
 import personalNotesApi from "../../shared/personalNotes.js";
+import teamCompApi from "../../shared/teamComp.js";
 import {
   YEARIN_RECAP_YEARS,
   YEARIN_CURRENT_YEAR,
@@ -60,6 +61,11 @@ const { updateBannerCopy } = updatesApi;
 const { kdaLabel, resultLabel } = localHistoryApi;
 const { savedHistoryDetail, runHistoryExpandFetch } = historyExpandFetchApi;
 const { benchPersonalRecord, championDescriptorFromBenchOption } = benchPersonalRecordApi;
+const {
+  analyzeTeamComp,
+  suggestGapFillers,
+  allyTeamPlayers,
+} = teamCompApi;
 const {
   benchWinRateClass: offerWinRateClass,
   formatOfferWinRateParts,
@@ -395,6 +401,11 @@ export default function App() {
               roster={roster}
               mode={ui.mode}
               options={ui.benchOptions || []}
+            />
+            <ChampSelectTeamComp
+              roster={roster}
+              offer={ui.champSelect?.offer}
+              benchOptions={ui.benchOptions || []}
             />
 
             {panels.showGuide && (
@@ -1419,6 +1430,97 @@ function BenchStrip({ roster, mode, options }) {
   );
 }
 
+function TeamCompSummary({ players, variant = "strip", suggestions = [] }) {
+  const comp = useMemo(() => analyzeTeamComp(players), [players]);
+  if (!comp.knownCount) return null;
+  const isCard = variant === "card";
+  return (
+    <div className={`team-comp team-comp-${variant}`} aria-label="Team composition">
+      <div className="team-comp-damage">
+        <div className="team-comp-damage-labels">
+          <span className="team-comp-ad mono">AD {comp.adPct}%</span>
+          {isCard ? <span className="team-comp-sample">{comp.knownCount}/{comp.totalCount || comp.knownCount} picked</span> : null}
+          <span className="team-comp-ap mono">AP {comp.apPct}%</span>
+        </div>
+        <div className="team-comp-bar" role="img" aria-label={`Damage split: ${comp.adPct}% AD, ${comp.apPct}% AP`}>
+          {comp.adPct > 0 ? <span className="team-comp-bar-ad" style={{ width: `${comp.adPct}%` }} /> : null}
+          {comp.apPct > 0 ? <span className="team-comp-bar-ap" style={{ width: `${comp.apPct}%` }} /> : null}
+        </div>
+      </div>
+      <div className="team-comp-traits">
+        <span
+          className={`team-comp-trait${comp.needs.frontline ? " is-missing" : comp.frontline.length ? " is-present" : ""}`}
+          title={comp.frontline.length ? `Frontline: ${comp.frontline.join(", ")}` : "No frontline tank"}
+        >
+          Frontline <b>{comp.frontline.length}</b>
+        </span>
+        <span
+          className={`team-comp-trait${comp.hardCc.length ? " is-present" : ""}`}
+          title={comp.hardCc.length ? `Hard CC: ${comp.hardCc.join(", ")}` : "No hard crowd control"}
+        >
+          Hard CC <b>{comp.hardCc.length}</b>
+        </span>
+        <span
+          className={`team-comp-trait${comp.healing.length ? " is-present" : ""}`}
+          title={comp.healing.length ? `Healing: ${comp.healing.join(", ")}` : "No dedicated healing"}
+        >
+          Healing <b>{comp.healing.length}</b>
+        </span>
+        {comp.callouts.map((callout) => (
+          <span
+            key={callout.id}
+            className={`team-comp-callout tone-${callout.tone}`}
+            title={callout.detail}
+          >
+            {callout.label}
+          </span>
+        ))}
+      </div>
+      {isCard && suggestions.length > 0 ? (
+        <div className="team-comp-suggestions">
+          <span className="team-comp-suggestions-label">Fill gaps</span>
+          <div className="team-comp-suggestion-list">
+            {suggestions.map((item) => (
+              <span key={item.key} className="team-comp-suggestion">
+                <Icon src={portraitUrl(item.championId, item.name)} name={item.name} className="team-comp-suggestion-icon" />
+                <b>{item.name}</b>
+                <span className="team-comp-suggestion-meta">
+                  {item.source === "choice" ? "Choice" : "Bench"} · {item.fills.join(" + ")}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ChampSelectTeamComp({ roster, offer, benchOptions }) {
+  const inChampSelect = Boolean(roster && roster.champSelect);
+  const allies = useMemo(() => (inChampSelect ? allyTeamPlayers(roster) : []), [inChampSelect, roster]);
+  const comp = useMemo(() => analyzeTeamComp(allies), [allies]);
+  const suggestions = useMemo(
+    () =>
+      suggestGapFillers(comp, {
+        teamPlayers: allies,
+        offerChampions: offer && offer.champions ? offer.champions : [],
+        benchOptions: benchOptions || [],
+      }),
+    [comp, allies, offer, benchOptions],
+  );
+  if (!inChampSelect || !comp.knownCount) return null;
+  return (
+    <section className="team-comp-card" id="champ-select-team-comp" aria-label="Team composition">
+      <header className="team-comp-card-head">
+        <div className="kicker">Team composition</div>
+        <p className="champ-meta team-comp-card-sub">Damage split and roles from your current lobby</p>
+      </header>
+      <TeamCompSummary players={allies} variant="card" suggestions={suggestions} />
+    </section>
+  );
+}
+
 function PlayersView({ roster }) {
   const blocks = teamBlocks(roster);
   const you = youPlayer(roster);
@@ -1444,6 +1546,7 @@ function PlayersView({ roster }) {
               </h2>
               <TeamParty block={block} duos={duos} />
             </header>
+            <TeamCompSummary players={block.players} variant="strip" />
             <div className="scout-panel-grid scout-grid-head" aria-hidden="true">
               <span className="scout-h-player">Player</span>
               <span className="scout-h-rank">Rank</span>
