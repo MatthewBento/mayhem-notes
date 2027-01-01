@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Images,
   Binoculars,
   Check,
   Monitor,
@@ -17,6 +18,7 @@ import {
   Settings,
   Sparkles,
 } from "lucide-react";
+import Skins from "./Skins.jsx";
 import { setAppearance } from "../appearance.mjs";
 import desktopStateApi from "../../shared/desktopState.js";
 import liveGuideApi from "../../shared/liveGuide.js";
@@ -270,6 +272,7 @@ export default function App() {
           {[
             ["live", "Live Game", Binoculars],
             ["builds", "Fun Builds", Compass],
+            ["skins", "Skins", Images],
             ["history", "History", History],
             ["recaps", "Year in LoL", Sparkles],
             ["settings", "Settings", Settings],
@@ -317,6 +320,7 @@ export default function App() {
 
       <main key={tab} className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
         {tab !== "settings" && <UpdateBanner update={ui.update} />}
+        {tab === "skins" && <Skins />}
         {tab === "live" && (
           <section>
             <header className="live-hero">
