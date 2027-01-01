@@ -6,6 +6,13 @@ contextBridge.exposeInMainWorld("mayhem", {
   report:()=>ipcRenderer.invoke("local-report"),
   fetchOwnedSkins: () => ipcRenderer.invoke("owned-skins"),
   fetchHistoryGame: (payload) => ipcRenderer.invoke("history-game-detail", payload),
+  loadLeaderboards: (options) => ipcRenderer.invoke("leaderboards-load", options),
+  refreshLeaderboards: () => ipcRenderer.invoke("leaderboards-refresh"),
+  onLeaderboardsUpdate: (callback) => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on("leaderboards-update", listener);
+    return () => ipcRenderer.removeListener("leaderboards-update", listener);
+  },
   onState: (callback) => {
     const listener = (_event, state) => callback(state);
     ipcRenderer.on("state", listener);
@@ -47,20 +54,4 @@ contextBridge.exposeInMainWorld("mayhem", {
   removeItemSets: () => ipcRenderer.invoke("remove-item-sets"),
   selectBuild: (payload) => ipcRenderer.invoke("select-build", payload),
   hudNudge: (dx, dy) => ipcRenderer.invoke("hud-nudge", dx, dy),
-  yearInSetBounds: (bounds) => ipcRenderer.invoke("yearin-set-bounds", bounds),
-  yearInSetVisible: (visible) => ipcRenderer.invoke("yearin-set-visible", visible),
-  yearInSetContentVisible: (visible) => ipcRenderer.invoke("yearin-set-content-visible", visible),
-  yearInLoad: (payload) => ipcRenderer.invoke("yearin-load", payload),
-  yearInReload: () => ipcRenderer.invoke("yearin-reload"),
-  yearInOpenExternal: () => ipcRenderer.invoke("yearin-open-external"),
-  onYearInLoadState: (callback) => {
-    const listener = (_event, state) => callback(state);
-    ipcRenderer.on("yearin-load-state", listener);
-    return () => ipcRenderer.removeListener("yearin-load-state", listener);
-  },
-  onYearInMeasure: (callback) => {
-    const listener = () => callback();
-    ipcRenderer.on("yearin-measure", listener);
-    return () => ipcRenderer.removeListener("yearin-measure", listener);
-  },
 });

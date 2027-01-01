@@ -2,72 +2,6 @@
 
 const fs = require("fs");
 const path = require("path");
-const {
-  app,
-  BrowserWindow,
-  Menu,
-  Tray,
-  ipcMain,
-  globalShortcut,
-  shell,
-  screen,
-  nativeImage,
-} = require("electron");
-const { loadStats } = require("./dataSync");
-const { loadChampionPage } = require("./championPage");
-const { fetchLiveClientData } = require("./liveClient");
-const { createLiveMatch } = require("./liveMatch");
-const { withTimeout } = require("./lobbyHistory");
-const {
-  watchCards,
-  gameWindow,
-  gameFocusSample,
-  startFocusWatch,
-  stopFocusWatch,
-  applyClickThrough,
-} = require("./gameWindow");
-const { createGameFocusLoop, FOCUS_MS } = require("./gameFocus");
-const { findSkillAnchor } = require("../shared/skillAnchor");
-const { measureHud } = require("../shared/hudMeasure");
-const { captureGame, readOfferFromScreen, readOfferFromPng, warmWorker, resetOfferCache, resetTitleHashCache } = require("./ocr");
-const {
-  overlayWindowOptions,
-  overlayIgnoreMouseEvents,
-  shouldApplyBounds,
-  overlayAlwaysOnTopLevel,
-} = require("../shared/overlayWindow");
-const { ocrDelayMs, shouldPrefetchChampion, shouldScanOffer } = require("../shared/offerDetect");
-const { matchAugmentName } = require("../shared/matchName");
-const { buildOfferNotes, rarityLabel } = require("../shared/facts");
-const { championNameOf, indexData } = require("../shared/catalog");
-const { formatStatsDate } = require("../shared/patch");
-const { interpretRoster, interpretChampSelectRoster } = require("../shared/roster");
-const { attachLobbyScout } = require("../shared/lobbyScout");
-const { parseNormalizedHistory } = require("../shared/matchHistory");
-const { allowedExternalUrl } = require("../shared/profiles");
-const {
-  readFunBuilds,
-  indexFunBuilds,
-  indexItems,
-  championMeta,
-  buildsForLiveChampion,
-  funBuildCallout,
-} = require("../shared/funBuilds");
-const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
-const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shared/settings");
-const {
-  emptyChampOfferForegroundState,
-  resetChampOfferForegroundState,
-  shouldForegroundChampOffer,
-  markChampOfferForegrounded,
-} = require("../shared/champSelectOfferForeground");
-const { createYearInLolView } = require("./yearInLolView");
-const {
-  resolveYearInAccount,
-  normalizeYearInAccount,
-  YEARIN_CURRENT_YEAR,
-  yearInLolRecapUrl,
-} = require("../shared/yearInLol");
 const { splitRiotId } = require("../shared/profiles");
 const { importPlan, combineImportResults, importFailureMessage } = require("../shared/runeImport");
 const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
@@ -165,7 +99,6 @@ function extendCatalog(catalog, entries) {
 let tray = null;
 let overlay = null;
 let desktop = null;
-let yearInLolView = null;
 let overlayReady = false;
 let desktopReady = false;
 let live = { inGame: false, isMayhem: false };
@@ -259,7 +192,6 @@ function applyPhaseNavigation(target) {
   if (!target) return;
   desktopTab = target.tab;
   liveView = target.liveView;
-  if (yearInLolView) yearInLolView.setVisible(false);
   // Update a hidden window's content without bringing it out of the tray.
   if (desktop && !desktop.isDestroyed()) {
     desktop.webContents.send("desktop-state", desktopPayload("force"));
@@ -711,45 +643,6 @@ function desktopMode() {
   return snapshotMode;
 }
 
-function yearInLolFallbackIdentity() {
-  if (!liveMatch || typeof liveMatch.localIdentity !== "function") return null;
-  const identity = liveMatch.localIdentity();
-  const ids = splitRiotId(identity.localRiotId, identity.localGameName, identity.localTagLine);
-  if (!ids.name || !ids.tag) return null;
-  return {
-    gameName: ids.name,
-    tagLine: ids.tag,
-    region: (roster && roster.region) || "",
-  };
-}
-
-function desktopYearInAccount() {
-  return resolveYearInAccount({
-    settingsAccount: settings.yearInLol,
-    roster,
-    fallback: yearInLolFallbackIdentity(),
-  });
-}
-
-function selectedYearInLolYear() {
-  const saved = Number(settings.yearInLolYear);
-  if (Number.isFinite(saved) && saved >= 2021) return saved;
-  return YEARIN_CURRENT_YEAR;
-}
-
-function sendYearInLoadState(state) {
-  if (!desktop || desktop.isDestroyed()) return;
-  desktop.webContents.send("yearin-load-state", state);
-}
-
-function ensureYearInLolView() {
-  if (yearInLolView) return yearInLolView;
-  yearInLolView = createYearInLolView(() => desktop, {
-    onLoadState: sendYearInLoadState,
-  });
-  return yearInLolView;
-}
-
 function currentUpdateActivity() {
   return updateActivity(live.inGame, liveMatch?.currentSnapshot().phase);
 }
@@ -759,7 +652,6 @@ function desktopPayload(kind) {
   const patch = desktopPatch();
   const build = visibleChampionBuild();
   const mode = desktopMode();
-  const yearInAccount = desktopYearInAccount();
   if (kind === "boot" || kind === "force" || kind === "catalog") {
     return bootDesktopPayload({
       tab: desktopTab,
@@ -787,8 +679,6 @@ function desktopPayload(kind) {
       appVersion: app.getVersion(),
       importPlan: currentImportPlan(),
       counterTips: enemyCounterTips(roster, { items: live?.items }),
-      yearInAccount,
-      yearInLolYear: selectedYearInLolYear(),
       ...avoidPayload(),
     });
   }
@@ -810,8 +700,6 @@ function desktopPayload(kind) {
     appVersion: app.getVersion(),
     importPlan: currentImportPlan(),
     counterTips: enemyCounterTips(roster, { items: live?.items }),
-    yearInAccount,
-    yearInLolYear: selectedYearInLolYear(),
     ...avoidPayload(),
   });
 }
@@ -965,35 +853,23 @@ function createDesktop(show, tab) {
   desktop.loadFile(fs.existsSync(builtDesktop) ? builtDesktop : path.join(__dirname, "..", "renderer", "desktop.html"));
   desktop.once("ready-to-show", () => {
     if (show) desktop.show();
-    if (desktopTab === "recaps") {
-      ensureYearInLolView().setVisible(true);
-    }
   });
   desktop.on("close", (event) => {
     if (shouldHideToTrayOnClose({ isQuitting, headless, simDesktop, screenshotPath })) {
       event.preventDefault();
-      if (yearInLolView) yearInLolView.setVisible(false);
-      desktop.hide();
+          desktop.hide();
     }
   });
   desktop.on("closed", () => {
-    if (yearInLolView) {
-      yearInLolView.destroy();
-      yearInLolView = null;
-    }
     desktop = null;
     desktopReady = false;
-  });
-  desktop.on("resize", () => {
-    desktop?.webContents?.send("yearin-measure");
   });
 }
 
 function focusDesktopForChampOffer() {
   try {
     createDesktop(true, "live");
-    if (yearInLolView) yearInLolView.setVisible(false);
-    if (!desktop || desktop.isDestroyed()) return;
+      if (!desktop || desktop.isDestroyed()) return;
     if (desktop.isMinimized()) desktop.restore();
     desktop.show();
     if (process.platform === "win32") {
@@ -1782,8 +1658,6 @@ function applySimDesktop() {
     desktopTab = "live";
     liveView = "guide";
     loadDesktopLiveFixture();
-  } else if (mode === "recaps" || mode === "yearinlol" || mode === "year-in-lol") {
-    desktopTab = "recaps";
   } else if (mode === "history") {
     desktopTab = "history";
     loadDesktopLiveFixture();
@@ -2013,6 +1887,7 @@ async function fillMayhemBenchOptions(session, champByNumeric) {
   let rows = [];
   try {
     const { loadModeStats } = require("./champSelectStats");
+const { loadLeaderboards, startLeaderboardsRefreshLoop, stopLeaderboardsRefreshLoop } = require("./leaderboardsService");
     const index = await loadModeStats(app.getPath("userData"), "mayhem");
     rows = (index && index.rows) || [];
   } catch (_error) {
@@ -2225,7 +2100,7 @@ function registerIpc() {
     },12000);
     sendState({ desktop: "boot" });
     if (screenshotPath && simDesktop) {
-      const delay = String(desktopTab) === "recaps" ? 18000 : 4500;
+      const delay = 4500;
       setTimeout(captureAndQuit, delay);
     }
   });
@@ -2237,41 +2112,13 @@ function registerIpc() {
     if (
       nextTab === "live" ||
       nextTab === "builds" ||
+      nextTab === "leaderboards" ||
       nextTab === "skins" ||
       nextTab === "settings" ||
-      nextTab === "history" ||
-      nextTab === "recaps"
+      nextTab === "history"
     ) {
       desktopTab = nextTab;
     }
-    const view = yearInLolView || ensureYearInLolView();
-    view.setVisible(desktopTab === "recaps");
-  });
-  ipcMain.handle("yearin-set-bounds", (_event, bounds) => {
-    ensureYearInLolView().setBounds(bounds);
-  });
-  ipcMain.handle("yearin-set-visible", (_event, visible) => {
-    ensureYearInLolView().setVisible(Boolean(visible));
-  });
-  ipcMain.handle("yearin-set-content-visible", (_event, visible) => {
-    ensureYearInLolView().setContentVisible(Boolean(visible));
-  });
-  ipcMain.handle("yearin-load", async (_event, payload) => {
-    const account = desktopYearInAccount();
-    const year = Number(payload && payload.year) || selectedYearInLolYear();
-    if (payload && payload.year) {
-      settings.yearInLolYear = year;
-      saveSettings();
-    }
-    return ensureYearInLolView().loadRecap(account || {}, year);
-  });
-  ipcMain.handle("yearin-reload", async () => ensureYearInLolView().reload());
-  ipcMain.handle("yearin-open-external", async () => {
-    const account = desktopYearInAccount();
-    const url = yearInLolRecapUrl({ ...account, year: selectedYearInLolYear() });
-    if (!url) return false;
-    await shell.openExternal(url);
-    return true;
   });
   ipcMain.handle("avoid-add", (_event, payload) => {
     const player = payload && payload.player;
@@ -2304,6 +2151,26 @@ function registerIpc() {
     return { ok: true };
   });
   ipcMain.handle("local-report",localReport);
+  ipcMain.handle("leaderboards-load", async (_event, options) => {
+    return loadLeaderboards(app.getPath("userData"), {
+      force: Boolean(options && options.force),
+      onUpdate: (snapshot) => {
+        if (desktop && !desktop.isDestroyed()) {
+          desktop.webContents.send("leaderboards-update", snapshot);
+        }
+      },
+    });
+  });
+  ipcMain.handle("leaderboards-refresh", async () => {
+    return loadLeaderboards(app.getPath("userData"), {
+      force: true,
+      onUpdate: (snapshot) => {
+        if (desktop && !desktop.isDestroyed()) {
+          desktop.webContents.send("leaderboards-update", snapshot);
+        }
+      },
+    });
+  });
   ipcMain.handle("owned-skins", event => readOwnedSkins(withClientRequest,
     () => clientConnected && !simDesktop && desktop && !desktop.isDestroyed() && event.sender === desktop.webContents));
   ipcMain.handle("history-game-detail", async (_event, payload) => {
@@ -2577,6 +2444,11 @@ async function boot() {
     createTray();
     if (!startHidden) {
       createDesktop(true, desktopTab);
+  startLeaderboardsRefreshLoop(app.getPath("userData"), (snapshot) => {
+    if (desktop && !desktop.isDestroyed()) {
+      desktop.webContents.send("leaderboards-update", snapshot);
+    }
+  });
     }
     if (!simDesktop) {
       lcuWs = createLcuWsClient({
@@ -2674,6 +2546,7 @@ app.on("second-instance", () => createDesktop(true));
 app.on("window-all-closed", () => {
   if (headless) app.quit();
 });
+app.on("will-quit", () => { stopLeaderboardsRefreshLoop(); });
 app.on("before-quit", () => {
   isQuitting = true;
 });

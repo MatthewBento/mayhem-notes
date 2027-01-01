@@ -272,7 +272,7 @@ test("clicking a subset choice sends no write if the action becomes inactive", a
 
 test("forced live navigation returns to champion choices from manually opened tabs", () => {
   const { createUiState, applyDesktopPayload, bootDesktopPayload, liveDesktopPayload } = require("../src/shared/desktopState");
-  for (const manualTab of ["settings", "history", "builds", "recaps", "live"]) {
+  for (const manualTab of ["settings", "history", "builds", "live"]) {
     let ui = applyDesktopPayload(createUiState(), bootDesktopPayload({ tab: "live" }));
     let renderedTab = manualTab;
     const receive = payload => {

@@ -117,9 +117,6 @@ function allowedExternalUrl(url) {
       host === "www.blitz.gg" ||
       host === "wasfun.lol" ||
       host === "www.wasfun.lol" ||
-      host === "yearin.lol" ||
-      host === "www.yearin.lol" ||
-      host.endsWith(".yearin.lol") ||
       host === "reddit.com" ||
       host === "www.reddit.com" ||
       host === "old.reddit.com"

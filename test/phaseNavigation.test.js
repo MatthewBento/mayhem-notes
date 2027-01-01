@@ -73,11 +73,9 @@ test("phase navigation forces Players even when the renderer tab is stale", () =
 
   for (const hidden of [false, true]) {
     const sent = [];
-    let recapVisible = true;
     const context = {
       desktopTab: "history",
       liveView: "guide",
-      yearInLolView: { setVisible: (v) => { recapVisible = v; } },
       desktop: {
         isDestroyed: () => false,
         isVisible: () => !hidden,
@@ -90,7 +88,6 @@ test("phase navigation forces Players even when the renderer tab is stale", () =
     context.apply(nav.onEvent(phaseEvent("Lobby")));
     assert.equal(sent.length, 1);
     assert.equal(sent[0][0], "desktop-state");
-    assert.equal(recapVisible, false);
 
     // ui.tab can still say live while the user manually opened Settings or History.
     let ui = applyDesktopPayload(createUiState(), bootDesktopPayload({ tab: "live", liveView: "guide" }));

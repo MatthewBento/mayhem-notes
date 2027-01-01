@@ -48,8 +48,6 @@ function bootDesktopPayload(state) {
     appVersion: (state && state.appVersion) || "",
     importPlan: (state && state.importPlan) || null,
     counterTips: (state && state.counterTips) || [],
-    yearInAccount: (state && state.yearInAccount) || null,
-    yearInLolYear: (state && state.yearInLolYear) || 0,
     avoidList: (state && state.avoidList) || [],
     avoidAlert: (state && state.avoidAlert) || [],
   };
@@ -78,8 +76,6 @@ function liveDesktopPayload(state) {
     appVersion: (state && state.appVersion) || "",
     importPlan: (state && state.importPlan) || null,
     counterTips: (state && state.counterTips) || [],
-    yearInAccount: (state && state.yearInAccount) || null,
-    yearInLolYear: (state && state.yearInLolYear) || 0,
     avoidList: (state && state.avoidList) || [],
     avoidAlert: (state && state.avoidAlert) || [],
   };
@@ -116,8 +112,6 @@ function createUiState() {
     appVersion: "",
     importPlan: null,
     counterTips: [],
-    yearInAccount: null,
-    yearInLolYear: 0,
     avoidList: [],
     avoidAlert: [],
     clientConnected: false,
@@ -166,8 +160,6 @@ function applyDesktopPayload(ui, payload) {
     appVersion: current.appVersion || "",
     importPlan: current.importPlan,
     counterTips: current.counterTips || [],
-    yearInAccount: current.yearInAccount,
-    yearInLolYear: current.yearInLolYear || 0,
     avoidList: current.avoidList || [],
     avoidAlert: current.avoidAlert || [],
     clientConnected: current.clientConnected,
@@ -303,12 +295,6 @@ function applyDesktopPayload(ui, payload) {
   }
   if (payload && Object.prototype.hasOwnProperty.call(payload, "counterTips")) {
     next.counterTips = payload.counterTips || [];
-  }
-  if (payload && Object.prototype.hasOwnProperty.call(payload, "yearInAccount")) {
-    next.yearInAccount = payload.yearInAccount || null;
-  }
-  if (payload && Object.prototype.hasOwnProperty.call(payload, "yearInLolYear")) {
-    next.yearInLolYear = Number(payload.yearInLolYear) || 0;
   }
   if (payload && Object.prototype.hasOwnProperty.call(payload, "avoidList")) {
     next.avoidList = Array.isArray(payload.avoidList) ? payload.avoidList : [];
