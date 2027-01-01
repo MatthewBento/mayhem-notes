@@ -15,8 +15,6 @@ const DEFAULT_SETTINGS = {
   autoImportSpells: false,
   autoAddItemSets: false,
   autoImportLoadout: false,
-  yearInLol: { gameName: "", tagLine: "", region: "" },
-  yearInLolYear: 0,
 };
 
 function asBool(value) {
@@ -56,24 +54,7 @@ function normalizeSettings(saved) {
     autoImportSpells,
     autoAddItemSets: asBool(source.autoAddItemSets),
     autoImportLoadout: autoImportRunes && autoImportSpells,
-    yearInLol: normalizeYearInLolSettings(source.yearInLol),
-    yearInLolYear: normalizeYearInLolYear(source.yearInLolYear),
   };
-}
-
-function normalizeYearInLolSettings(raw) {
-  const source = raw && typeof raw === "object" ? raw : {};
-  return {
-    gameName: String(source.gameName || "").trim(),
-    tagLine: String(source.tagLine || "").trim(),
-    region: String(source.region || "").trim().toLowerCase(),
-  };
-}
-
-function normalizeYearInLolYear(value) {
-  const year = Number(value);
-  if (!Number.isFinite(year) || year < 2021 || year > 2030) return 0;
-  return Math.round(year);
 }
 
 function publicSettings(settings, installKind = "") {
@@ -92,8 +73,6 @@ function publicSettings(settings, installKind = "") {
     autoHud: next.autoHud,
     hudScale: next.hudScale,
     hudNudge: next.hudNudge,
-    yearInLol: next.yearInLol,
-    yearInLolYear: next.yearInLolYear,
   };
 }
 

@@ -4,8 +4,8 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { rolldown } = require("rolldown");
 
-let App, BuildsView, SettingsView, RecapsView, filterMatches;
-let LiveStart, Appearance, recapSettings, PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers;
+let App, BuildsView, SettingsView, filterMatches;
+let LiveStart, Appearance, PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers;
 
 async function bundleJsx(input, extraExport) {
   const bundle = await rolldown({
@@ -34,17 +34,15 @@ async function bundleJsx(input, extraExport) {
 before(async () => {
   const app = await bundleJsx(
     "src/renderer/desktop-app/App.jsx",
-    "BuildsView, SettingsView, RecapsView, filterMatches, LiveStart, Appearance, recapSettings, PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers",
+    "BuildsView, SettingsView, filterMatches, LiveStart, Appearance, PlayersView, HistoryView, HistoryScoreboard, HistoryMatch, BuildCard, BenchStrip, ChampionOffer, canScoutPlayers",
   );
   ({
     default: App,
     BuildsView,
     SettingsView,
-    RecapsView,
     filterMatches,
     LiveStart,
     Appearance,
-    recapSettings,
     PlayersView,
     HistoryView,
     HistoryScoreboard,
@@ -134,10 +132,10 @@ test("live players show a likely duo under the correct team and keep streaks on 
   const games = Array.from({ length: 4 }, (_, i) => ({ gameId: i + 1, teamId: 100, win: false }));
   const roster = attachLobbyScout({ blue, red, inGame: true }, { Darius: games, Akshan: games, Lux: games });
   const html = render(PlayersView, { roster });
-  assert.match(html, /Enemy Team.*Likely duo.*Darius \+ Akshan \(4 games\)/);
+  assert.match(html, /Enemy Team[\s\S]*duo-group-chip[\s\S]*Likely Duo: Darius[^"]*Akshan[\s\S]*4g/);
   assert.match(html, /Your Team.*Enemy Team/);
   assert.match(html, /scout-grid-head/);
-  assert.doesNotMatch(html, /has-duo|Duo:|Likely five-stack/);
+  assert.doesNotMatch(html, /has-duo|Likely 5-Stack/);
   assert.match(html, /form-streak loss-streak[^<]*4-game loss streak/);
   assert.doesNotMatch(html, /form-micro|shared games with|Match notes|Recent form is summarized/);
   assert.ok(canScoutPlayers(roster));
@@ -154,9 +152,7 @@ test("only ten distinct repeat pairs on the same five-player team suggest a five
     Object.fromEntries(red.map(({ puuid }) => [puuid, games])),
   );
   const html = render(PlayersView, { roster });
-  assert.match(html, /Your Team.*No repeat pairs.*Enemy Team.*<details class="duo-callout-bar"><summary>.*Likely five-stack.*All 10 pairs/);
-  assert.match(html, /Current parties are unconfirmed/);
-  assert.equal(html.match(/duo-pair-mark/g).length, 10);
+  assert.match(html, /Enemy Team[\s\S]*duo-group-chip[\s\S]*Likely 5-Stack/);
   for (const [row] of html.matchAll(/<article.*?<\/article>/g)) {
     assert.doesNotMatch(row, /duo-pair-mark|Duo:/);
   }
@@ -171,8 +167,8 @@ test("only ten distinct repeat pairs on the same five-player team suggest a five
     { ...missing, games: 2 },
   );
   const partial = render(PlayersView, { roster });
-  assert.match(partial, /Enemy Team.*Possible four-stack.*9 repeat pairs/);
-  assert.doesNotMatch(partial, /Likely five-stack/);
+  assert.match(partial, /Enemy Team[\s\S]*Possible 4-Stack/);
+  assert.doesNotMatch(partial, /Likely 5-Stack/);
 });
 
 test("team summaries separate groups and keep overlapping links as pair evidence", () => {
@@ -185,16 +181,15 @@ test("team summaries separate groups and keep overlapping links as pair evidence
       firstPuuid: blue[a].puuid, secondPuuid: blue[b].puuid,
     }));
     const html = render(PlayersView, { roster: { blue, red: [], inGame: true, scout: { duos } } });
-    assert.equal(html.match(/duo-pair-mark/g).length, links.length);
-    return html.match(/<summary>(.*?)<\/summary>/)[1].replace(/<[^>]*>/g, "");
+    return [...html.matchAll(/class="duo-group-chip"[^>]*title="([^"]+)"/g)].map(m => m[1]).join(" | ");
   }
   const trio = [[0, 1], [0, 2], [1, 2]];
   const split = summary([...trio, [3, 4, 6]]);
-  assert.match(split, /Likely trio · Lux \+ Garen \+ Ashe.*Likely duo · Kindred \+ Vex/);
-  assert.equal(summary([...trio, [0, 3], [1, 3], [2, 3]]), "Likely four-stack · Lux + Garen + Ashe + Kindred");
-  assert.equal(summary([[0, 1], [1, 2, 7]]), "Possible duo · Garen + Ashe (7 games) · 2 repeat pairs total");
-  assert.equal(summary([[0, 1], [3, 4]]).match(/Likely duo/g).length, 2);
-  assert.match(summary([[0, 1], [1, 2, 9], [2, 3]]), /Possible duo · Lux \+ Garen.*Possible duo · Ashe \+ Kindred/);
+  assert.match(split, /Likely Trio: Lux \+ Garen \+ Ashe.*Likely Duo: Kindred \+ Vex/);
+  assert.match(summary([...trio, [0, 3], [1, 3], [2, 3]]), /Likely 4-Stack: Lux \+ Garen \+ Ashe \+ Kindred/);
+  assert.match(summary([[0, 1], [1, 2, 7]]), /Possible Duo: Garen \+ Ashe · 7 games together/);
+  assert.equal(summary([[0, 1], [3, 4]]).match(/Likely Duo/g).length, 2);
+  assert.match(summary([[0, 1], [1, 2, 9], [2, 3]]), /Possible Duo: Lux \+ Garen.*Possible Duo: Ashe \+ Kindred/);
 });
 
 test("live players show last-game rematch tags without breaking compact rows", () => {
@@ -441,7 +436,59 @@ test("component order preserves purchase sequence and omits an empty disclosure"
   const build = { title: "Example", items: [{ name: "Boots" }], plan: {} };
   assert.doesNotMatch(render(BuildCard, { build }), /View component order/);
   build.plan.steps = ["Sword ×2", "Boots → Upgrade"];
-  assert.match(render(BuildCard, { build }), /<ol>.*>Start<.*Sword ×2.*>1<.*Boots → Upgrade.*<\/ol>/);
+  const legacy = render(BuildCard, { build });
+  assert.match(legacy, /component-step-label">Start<.*Sword x2.*component-step-label">1<.*Boots.*Upgrade.*<\/ol>/);
+  build.plan.stepItems = [
+    [{ id: 1055, gameItemId: "1055", name: "Doran's Blade", count: 1 }, { id: 2003, gameItemId: "2003", name: "Health Potion", count: 2 }],
+    [{ id: 1036, gameItemId: "1036", name: "Long Sword", count: 1 }, { id: 3153, gameItemId: "3153", name: "Blade of the Ruined King", count: 1 }],
+  ];
+  const html = render(BuildCard, { build });
+  assert.match(html, /component-step-label">Start</);
+  assert.match(html, /component-step-label">1</);
+  // Icons come from the same Data Dragon source as the final build, with hover names.
+  assert.match(html, /class="component-icon" title="Health Potion x2" role="img" aria-label="Health Potion x2"><img[^>]*\/item\/2003\.png/);
+  assert.match(html, /class="component-qty" aria-hidden="true">x2</);
+  assert.match(html, /title="Blade of the Ruined King" role="img" aria-label="Blade of the Ruined King"><img[^>]*\/item\/3153\.png/);
+  assert.equal((html.match(/component-chevron/g) || []).length, 2);
+  assert.doesNotMatch(html, /Doran's Blade →|→/);
+});
+
+test("fun build plans expose structured component steps with item ids", () => {
+  const { attachPlans } = require("../src/main/funPlan");
+  const { indexFunBuilds, indexItems, championMeta } = require("../src/shared/funBuilds");
+  const copy = indexFunBuilds(require("../bundled/fun-builds.json"), {
+    itemsByName: indexItems(require("../bundled/arammayhem/items.json")),
+    champions: championMeta(require("../bundled/arammayhem/champions.json")),
+  });
+  attachPlans(copy);
+  const planned = Object.values(copy.byId).filter((b) => b.plan);
+  assert.ok(planned.length > 0);
+  for (const build of planned) {
+    assert.equal(build.plan.stepItems.length, build.plan.steps.length);
+    for (const step of build.plan.stepItems) for (const item of step) {
+      assert.ok(Number(item.id) > 0);
+      assert.ok(item.name && !/×/.test(item.name));
+      assert.ok(item.count >= 1);
+    }
+  }
+});
+
+test("Live header keeps one fixed height on Build guide and Players", () => {
+  const css = require("node:fs").readFileSync("src/renderer/desktop-app/styles.css", "utf8");
+  assert.match(css, /\.live-hero, \.select-lobby \.live-hero \{[^}]*height: 92px;[^}]*padding-block: 16px;/);
+  assert.doesNotMatch(css, /\.select-lobby \.live-hero \{ min-height: 72px/);
+});
+
+test("Skins fullscreen dialog is centered and animates open and close", () => {
+  const fs = require("node:fs");
+  const css = fs.readFileSync("src/renderer/desktop-app/skins.css", "utf8");
+  assert.match(css, /\.art-dialog \{[^}]*position: fixed;[^}]*top: 50%;[^}]*left: 50%;/);
+  assert.match(css, /@starting-style/);
+  assert.match(css, /\.art-dialog\.is-closing/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.art-dialog/);
+  const jsx = fs.readFileSync("src/renderer/desktop-app/Skins.jsx", "utf8");
+  assert.match(jsx, /onCancel=/);
+  assert.match(jsx, /is-closing/);
 });
 
 test("idle Live screen explains connection state and offers both shortcuts", () => {
@@ -459,17 +506,10 @@ test("appearance exposes independent palette and system mode choices", () => {
   assert.equal(html.match(/aria-pressed="false"/g).length, 3);
 });
 
-test("incomplete Riot IDs cannot overwrite a saved account, but an empty field can clear it", () => {
-  assert.equal(recapSettings("Player", "na"), null);
-  assert.equal(recapSettings("Player#", "na"), null);
-  assert.deepEqual(recapSettings("Player#123", "na"), { gameName: "Player", tagLine: "123", region: "na" });
-  assert.deepEqual(recapSettings(" ", ""), { gameName: "", tagLine: "", region: "" });
-});
-
 test("desktop navigation retains six named buttons and one current page", () => {
   const html = render(App);
   assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(hit => hit[1]),
-    ["live", "builds", "skins", "history", "recaps", "settings"]);
+    ["live", "leaderboards", "builds", "skins", "history", "settings"]);
   assert.equal(html.match(/aria-current="page"/g).length, 1);
   assert.match(html, /aria-current="page" data-tab="live"/);
   assert.match(html, /aria-expanded="true" aria-label="Collapse sidebar"/);
@@ -517,18 +557,11 @@ test("build search distinguishes loading, no results and the selected build", ()
   assert.match(render(BuildsView, { funBuilds, query: "lux" }), /1 champion<.*aria-pressed="true".*Moonlight/);
 });
 
-test("recap setup identifies the chosen season and the Riot ID field", () => {
-  const html = render(RecapsView, { year: 2024, settings: {} });
-  assert.match(html, /aria-pressed="true">2024</);
-  assert.match(html, /aria-label="Riot ID"/);
-  assert.match(html, /<strong>2024<\/strong>/);
-});
-
 test("every settings shortcut targets a focusable section", () => {
   const html = render(SettingsView, { settings: {} });
   const links = html.match(/<nav class="settings-index".*?<\/nav>/)[0];
   const labels = [...links.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(match => match[1]);
-  assert.equal(labels.length, 8);
+  assert.equal(labels.length, 7);
   for (const label of labels) {
     assert.ok(html.includes('id="' + label.toLowerCase().replace(" ", "-") + '" tabindex="-1"'), label);
   }
@@ -569,7 +602,7 @@ test("navigation and theme changes survive sidebar toggles and tab switches", as
       assert.equal(toggle.getAttribute("aria-expanded"), "false");
     }
     assert.equal(container.querySelector(".brand").getAttribute("aria-label"), "Mayhem Notes");
-    for (const tab of ["builds", "history", "recaps", "live", "settings"]) {
+    for (const tab of ["builds", "history", "live", "settings"]) {
       await click('[data-tab="' + tab + '"]');
       assert.equal(container.querySelectorAll('[aria-current="page"]').length, 1);
       assert.equal(container.querySelector('[aria-current="page"]').dataset.tab, tab);

@@ -15,13 +15,18 @@ import {
   PanelLeftOpen,
   RotateCw,
   Search,
+  Link2,
   Settings,
+  Trophy,
+  User,
   Sparkles,
   UserX,
   TriangleAlert,
   X,
 } from "lucide-react";
 import Skins from "./Skins.jsx";
+import Leaderboards from "./Leaderboards.jsx";
+import { groupTeamDuos } from "../../shared/lobbyScout.js";
 import { setAppearance } from "../appearance.mjs";
 import desktopStateApi from "../../shared/desktopState.js";
 import liveGuideApi from "../../shared/liveGuide.js";
@@ -38,24 +43,6 @@ import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import championOfferViewApi from "../../shared/championOfferView.js";
 import personalNotesApi from "../../shared/personalNotes.js";
 import teamCompApi from "../../shared/teamComp.js";
-import {
-  YEARIN_RECAP_YEARS,
-  YEARIN_CURRENT_YEAR,
-  parseRiotIdInput,
-} from "../../shared/yearInLol.js";
-import {
-  draftFromSources,
-  hasSavedYearInAccount,
-  recapsCancelEditDraft,
-  recapsEmbedReady,
-  recapsLoadSignature,
-  savedYearInAccount,
-  shouldShowRecapsSetup,
-  shouldSyncRecapsDraft,
-  shouldTriggerRecapsLoad,
-  runRecapRequest,
-  recapsNativeContentVisible,
-} from "../../shared/yearInRecapsUi.js";
 
 const {
   MAX_NOTE_LENGTH,
@@ -84,7 +71,6 @@ const {
 
 const SIDEBAR_PREF_KEY = "mayhem-sidebar-collapsed";
 
-const YEARIN_REGIONS = ["na", "euw", "eune", "kr", "oce", "br", "lan", "las", "tr", "ru", "jp", "ph", "sg", "th", "tw", "vn"];
 
 function readSidebarCollapsed() {
   try {
@@ -278,10 +264,10 @@ export default function App() {
         <nav className="nav">
           {[
             ["live", "Live Game", Binoculars],
+            ["leaderboards", "Leaderboards", Trophy],
             ["builds", "Fun Builds", Compass],
             ["skins", "Skins", Images],
             ["history", "History", History],
-            ["recaps", "Year in LoL", Sparkles],
             ["settings", "Settings", Settings],
           ].map(([id, label, IconCmp]) => (
             <button
@@ -324,9 +310,10 @@ export default function App() {
         </div>
       </aside>
 
-      <main key={tab} className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
+      <main key={tab} className={`main view-${tab}${tab === "builds" || tab === "history" ? " main-fill" : ""}`}>
         {tab !== "settings" && <UpdateBanner update={ui.update} />}
         {tab === "live" && <AvoidAlertBanner alert={ui.avoidAlert || []} />}
+        {tab === "leaderboards" && <Leaderboards patchFallback={patch} />}
         {tab === "skins" && <Skins connected={!!ui.clientConnected} />}
         {tab === "live" && (
           <section className={panels.showPlayers && roster.champSelect ? "select-lobby" : undefined}>
@@ -479,17 +466,6 @@ export default function App() {
           />
         )}
 
-        {tab === "recaps" && (
-          <RecapsView
-            account={ui.yearInAccount}
-            year={ui.yearInLolYear || YEARIN_CURRENT_YEAR}
-            settings={ui.settings}
-            connected={ui.clientConnected}
-            roster={roster}
-            persist={persist}
-            sidebarCollapsed={sidebarCollapsed}
-          />
-        )}
 
         {tab === "settings" && (
           <SettingsView
@@ -757,7 +733,23 @@ function GuideView({
               {tips.map((tip) => (
                 <section key={tip.id || tip.title}>
                   <b>{tip.title}</b>
-                  <span>{tip.enemies.join(", ")}</span>
+                  {tip.enemyChampions?.length ? (
+                    <span className="enemy-advice-icons" role="list" aria-label={tip.enemies.join(", ")}>
+                      {tip.enemyChampions.map((champ, i) => (
+                        <span
+                          className="enemy-advice-icon"
+                          role="listitem"
+                          key={(champ.championId || champ.championName) + "-" + i}
+                          title={champ.championName || champ.championId}
+                          aria-label={champ.championName || champ.championId}
+                        >
+                          <Icon src={portraitUrl(champ.championId, champ.championName)} name={champ.championName} />
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span>{tip.enemies.join(", ")}</span>
+                  )}
                   <p>{tip.detail}</p>
                 </section>
               ))}
@@ -1705,97 +1697,114 @@ function PlayersView({ roster, offer, benchOptions, avoidList = [] }) {
   );
 }
 
-function teamGroups(ids, pairs) {
-  // On a five-player side we can check every subset. Each new member
-  // needs repeat games with everyone already in the group.
-  const candidates = [];
-  function extend(members, start, games) {
-    if (members.length >= 2) candidates.push({ members, games });
-    if (members.length === 5) return;
-    for (let i = start; i < ids.length; i++) {
-      const links = members.map((j) => pairs.get(`${j}-${i}`));
-      if (links.every(Boolean)) {
-        extend([...members, i], i + 1, games + links.reduce((sum, link) => sum + link.games, 0));
-      }
-    }
-  }
-  extend([], 0, 0);
-
-  // A five-player team fits at most two groups. Break size ties by
-  // how many players we can cover, then by combined pair history.
-  candidates.sort((a, b) => b.members.length - a.members.length || b.games - a.games);
-  const overlaps = (a, b) => a.members.some((i) => b.members.includes(i));
-  let best = [];
-  let bestGames = 0;
-  for (const group of candidates) {
-    if (group.members.length < candidates[0].members.length) break;
-    const partner = candidates.find((other) => !overlaps(group, other));
-    const choice = partner ? [group, partner] : [group];
-    const games = group.games + (partner?.games ?? 0);
-    if (choice.length > best.length || (choice.length === best.length && games > bestGames)) {
-      best = choice;
-      bestGames = games;
-    }
-  }
-  return best.map((group) => ({
-    ...group,
-    ambiguous: candidates.some((other) => other !== group &&
-      other.members.length === group.members.length && overlaps(group, other)),
-  }));
+function DuoAvatar({ player }) {
+  const champ = player?.championName || "";
+  const riotId = player?.riotId || "";
+  const tooltip = champ && riotId ? `${champ} · ${riotId}` : champ || riotId || "Picking";
+  const cid = player?.championId || "";
+  return (
+    <span className="duo-avatar-wrap" title={tooltip} aria-label={tooltip}>
+      {cid ? (
+        <img
+          className="duo-avatar"
+          src={portraitUrl(cid)}
+          alt={champ || riotId || "Player"}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span className="duo-avatar duo-avatar-fallback" aria-hidden="true">
+          <User size={13} />
+        </span>
+      )}
+    </span>
+  );
 }
 
 function TeamParty({ block, duos }) {
-  const ids = block.players.map((player) => player.puuid);
-  const pairs = new Map();
-  for (const duo of duos) {
-    if (duo.side !== block.side || !(duo.games >= 3) || !duo.firstPuuid || !duo.secondPuuid) continue;
-    const a = ids.indexOf(duo.firstPuuid);
-    const b = ids.indexOf(duo.secondPuuid);
-    if (a < 0 || b < 0 || a === b) continue;
-    const key = `${Math.min(a, b)}-${Math.max(a, b)}`;
-    if (!pairs.has(key) || pairs.get(key).games < duo.games) pairs.set(key, duo);
-  }
-
+  const [expanded, setExpanded] = useState(false);
+  const { groups, pairs } = groupTeamDuos(block.players, duos, block.side);
   const pending = block.players.some((player) => player.scout?.status === "pending");
-  if (!pairs.size) {
+
+  if (!groups.length) {
+    if (!pending) return null;
     return (
-      <div className="duo-callout-bar">
-        {pending ? "Checking history…" : "No repeat pairs found in available history"}
+      <div className="duo-strip duo-strip-pending" role="status">
+        <span className="duo-pending-dot" aria-hidden="true" />
+        <span>Checking party…</span>
       </div>
     );
   }
 
-  const rows = [...pairs.values()];
-  const groups = teamGroups(ids, pairs);
-  const groupedPairs = groups.reduce((sum, { members }) => sum + members.length * (members.length - 1) / 2, 0);
-  const labels = { 2: "duo", 3: "trio", 4: "four-stack", 5: "five-stack" };
+  const byPuuid = new Map(block.players.map((p) => [p.puuid, p]));
+
   return (
-    <details className="duo-callout-bar">
-      <summary>
-        {groups.map(({ members, ambiguous, games }) => {
-          const size = members.length;
-          const names = members.map((i) => block.players[i].championName || block.players[i].riotId || "Picking");
+    <div className="duo-strip-wrap">
+      <div className="duo-strip">
+        {groups.map((group) => {
+          const key = group.memberIndices.join("-");
+          const memberNames = group.members
+            .map((p) => (p.championName && p.riotId ? `${p.championName} (${p.riotId})` : p.championName || p.riotId || "Picking"))
+            .join(" + ");
+          const title = `${group.ambiguous ? "Possible" : "Likely"} ${group.label}: ${memberNames} · ${group.games}${group.size > 2 ? "+" : ""} games together`;
           return (
-            <span className="party-group" key={members.join("-")}>
-              <strong>{ambiguous ? "Possible" : "Likely"} {labels[size]}</strong>
-              {" · "}
-              {size === 5 ? "All 10 pairs played together 3+ times" : names.join(" + ")}
-              {size === 2 && ` (${games} games)`}
-            </span>
+            <button
+              type="button"
+              key={key}
+              className={`duo-group-chip${expanded ? " is-open" : ""}`}
+              title={title}
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
+            >
+              <span className="duo-avatars">
+                {group.members.map((member, idx) => (
+                  <span className="duo-avatar-slot" key={member.puuid || idx}>
+                    {idx > 0 && <Link2 size={11} className="duo-link-icon" aria-hidden="true" />}
+                    <DuoAvatar player={member} />
+                  </span>
+                ))}
+              </span>
+              <span className="duo-group-tag">
+                {group.ambiguous ? "Possible " : ""}
+                {group.label}
+              </span>
+              <span
+                className="duo-games-badge"
+                title={`${group.games}${group.size > 2 ? "+" : ""} games played together`}
+              >
+                {group.games}{group.size > 2 ? "+" : ""}g
+              </span>
+            </button>
           );
         })}
-        {pairs.size > groupedPairs && <span> · {pairs.size} repeat pairs total</span>}
-        {pending && <span> · Checking history…</span>}
-      </summary>
-      <p>Each pair played 3+ games as teammates, possibly in different matches. Current parties are unconfirmed.</p>
-      <ul>
-        {rows.map(({ first, second, games, firstPuuid, secondPuuid }) => (
-          <li key={`${firstPuuid}-${secondPuuid}`}>
-            {first} + {second} <span className="duo-pair-mark">{games} games</span>
-          </li>
-        ))}
-      </ul>
-    </details>
+        {pending && (
+          <span className="duo-strip-pending" role="status">
+            <span className="duo-pending-dot" aria-hidden="true" />
+          </span>
+        )}
+      </div>
+      {expanded && pairs.length > 0 && (
+        <div className="duo-drawer">
+          <div className="duo-drawer-list">
+            {pairs.map((pair) => {
+              const p1 = byPuuid.get(pair.firstPuuid) || { championName: pair.first };
+              const p2 = byPuuid.get(pair.secondPuuid) || { championName: pair.second };
+              return (
+                <div className="duo-drawer-pair" key={`${pair.firstPuuid}-${pair.secondPuuid}`}>
+                  <span className="duo-avatars">
+                    <DuoAvatar player={p1} />
+                    <Link2 size={11} className="duo-link-icon" aria-hidden="true" />
+                    <DuoAvatar player={p2} />
+                  </span>
+                  <span className="duo-games-badge">{pair.games} games</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="duo-drawer-note">3+ games as teammates in recent history</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -2219,6 +2228,72 @@ function BuildsView({
   );
 }
 
+// Component order steps as item icons. New plans carry stepItems; older string
+// steps ("Sword ×2 → Boots") are split and matched to known plan items by name.
+function componentOrderSteps(plan) {
+  if (!plan) return [];
+  if (Array.isArray(plan.stepItems) && plan.stepItems.length) {
+    return plan.stepItems.map((step) => (step || []).map((item) => ({
+      id: item.gameItemId || item.id,
+      name: item.name || "",
+      icon: item.icon || "",
+      count: Number(item.count) || 1,
+    })));
+  }
+  const known = new Map();
+  for (const item of [...(plan.items?.final || []), ...(plan.items?.starter || []), ...(plan.items?.core || [])]) {
+    const name = String(item.name || "").replace(/\s*×\s*\d+$/, "").trim().toLowerCase();
+    if (name && !known.has(name)) known.set(name, item);
+  }
+  return (plan.steps || []).map((step) => String(step).split("→").map((part) => {
+    const text = part.trim();
+    const match = text.match(/^(.*?)\s*×\s*(\d+)$/);
+    const name = (match ? match[1] : text).trim();
+    const found = known.get(name.toLowerCase());
+    return {
+      id: found ? (found.gameItemId || found.id) : "",
+      name,
+      icon: found?.icon || "",
+      count: match ? Number(match[2]) : 1,
+    };
+  }).filter((item) => item.name));
+}
+
+function ComponentOrder({ plan }) {
+  const steps = componentOrderSteps(plan);
+  if (!steps.length) return null;
+  return (
+    <details className="component-order">
+      <summary>View component order</summary>
+      <ol className="component-steps">
+        {steps.map((step, i) => (
+          <li className="component-step" key={i}>
+            <span className="component-step-label">{i || "Start"}</span>
+            <span className="component-step-icons">
+              {step.map((item, j) => {
+                const label = item.count > 1 ? item.name + " x" + item.count : item.name;
+                return (
+                  <span className="component-step-part" key={j}>
+                    {j ? <ChevronRight className="component-chevron" size={14} aria-hidden="true" /> : null}
+                    {item.id || item.icon ? (
+                      <span className="component-icon" title={label} role="img" aria-label={label}>
+                        <Icon src={item.icon || itemUrl(item.id)} name={item.name} />
+                        {item.count > 1 ? <span className="component-qty" aria-hidden="true">x{item.count}</span> : null}
+                      </span>
+                    ) : (
+                      <span className="component-icon-missing" title={label}>{label}</span>
+                    )}
+                  </span>
+                );
+              })}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 function BuildCard({ build }) {
   const [status, setStatus] = useState("");
   const items = build.plan?.items?.final || build.items || [];
@@ -2245,7 +2320,23 @@ function BuildCard({ build }) {
           </button>
         ) : null}
       </header>
-      {build.whyItWorks ? <p className="fun-build-why">{build.whyItWorks}</p> : null}
+      {build.hook || build.whyItWorks ? <p className="fun-build-hook">{build.hook || build.whyItWorks}</p> : null}
+      {Array.isArray(build.howItWorks) && build.howItWorks.length ? (
+        <section className="fun-build-section fun-build-copy">
+          <div className="section-label">How it works</div>
+          <ul className="fun-build-bullets">
+            {build.howItWorks.map((line, idx) => <li key={idx}>{line}</li>)}
+          </ul>
+        </section>
+      ) : null}
+      {Array.isArray(build.playPattern) && build.playPattern.length ? (
+        <section className="fun-build-section fun-build-copy">
+          <div className="section-label">Play pattern</div>
+          <ul className="fun-build-bullets">
+            {build.playPattern.map((line, idx) => <li key={idx}>{line}</li>)}
+          </ul>
+        </section>
+      ) : null}
       {augments.length ? (
         <section className="fun-build-section">
           <div className="section-label">Augments</div>
@@ -2262,19 +2353,7 @@ function BuildCard({ build }) {
       {items.length ? (
         <section className="fun-build-section">
           <div className="section-label">{build.plan ? "Suggested final build" : "Core Items"}</div>
-          {build.plan?.steps?.length ? (
-            <details className="component-order">
-              <summary>View component order</summary>
-              <ol>
-                {build.plan.steps.map((step, i) => (
-                  <li className="advice-row" key={i}>
-                    <strong>{i || "Start"}</strong>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          ) : null}
+          {build.plan?.steps?.length || build.plan?.stepItems?.length ? <ComponentOrder plan={build.plan} /> : null}
           <div className="item-row final-items">
             {items.map((item) => (
               <ItemTile key={item.gameItemId || item.name} item={item} />
@@ -2284,290 +2363,6 @@ function BuildCard({ build }) {
       ) : null}
       {status ? <p role="status" className="champ-meta fun-build-status">{status}</p> : null}
     </article>
-  );
-}
-
-function RecapsView({ account, year, settings, connected, roster, persist, sidebarCollapsed }) {
-  const surfaceRef = useRef(null);
-  const [yearSel, setYearSel] = useState(year || YEARIN_CURRENT_YEAR);
-  const [riotInput, setRiotInput] = useState("");
-  const [region, setRegion] = useState("");
-  const [formStatus, setFormStatus] = useState("");
-  const [embedPhase, setEmbedPhase] = useState("idle");
-  const [embedMessage, setEmbedMessage] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [sessionConfirmed, setSessionConfirmed] = useState(() =>
-    Boolean(savedYearInAccount(settings)),
-  );
-  const draftDirtyRef = useRef(false);
-  const requestRef = useRef(null);
-  const signature = recapsLoadSignature(settings, yearSel);
-  const saved = (settings && settings.yearInLol) || {};
-  const embedReady = recapsEmbedReady({ settings, sessionConfirmed, editing });
-  const showSetup = shouldShowRecapsSetup({ settings, sessionConfirmed, editing });
-  const showNativeEmbed = recapsNativeContentVisible({ embedReady, showSetup, embedPhase });
-  const displayAccount = savedYearInAccount(settings) || account;
-
-  useEffect(() => {
-    if (sessionConfirmed) return;
-    if (savedYearInAccount(settings)) setSessionConfirmed(true);
-  }, [settings, sessionConfirmed]);
-
-  useEffect(() => {
-    if (!shouldSyncRecapsDraft({ editing, draftDirty: draftDirtyRef.current })) return;
-    const draft = draftFromSources({ account, settings, roster });
-    setRiotInput(draft.riotInput);
-    setRegion(draft.region);
-  }, [account, settings, roster, editing]);
-
-  useEffect(() => {
-    if (year) setYearSel(year);
-  }, [year]);
-
-  const measure = () => {
-    const el = surfaceRef.current;
-    if (!el || !window.mayhem) return;
-    const rect = el.getBoundingClientRect();
-    window.mayhem.yearInSetBounds({
-      x: Math.round(rect.left),
-      y: Math.round(rect.top),
-      width: Math.round(rect.width),
-      height: Math.round(rect.height),
-    });
-  };
-
-  useEffect(() => {
-    if (!window.mayhem) return undefined;
-    window.mayhem.yearInSetVisible(true);
-    measure();
-    const el = surfaceRef.current;
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => measure()) : null;
-    if (el && observer) observer.observe(el);
-    const offMeasure = window.mayhem.onYearInMeasure?.(() => measure());
-    window.addEventListener("resize", measure);
-    return () => {
-      window.mayhem.yearInSetVisible(false);
-      observer?.disconnect();
-      offMeasure?.();
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
-
-  useEffect(() => {
-    const t = setTimeout(measure, 280);
-    return () => clearTimeout(t);
-  }, [sidebarCollapsed]);
-
-  useEffect(() => {
-    if (!window.mayhem?.yearInSetContentVisible) return undefined;
-    window.mayhem.yearInSetContentVisible(showNativeEmbed);
-    return () => {
-      window.mayhem.yearInSetContentVisible(false);
-    };
-  }, [showNativeEmbed]);
-
-  function requestRecap(reload = false) {
-    return runRecapRequest(requestRef, signature,
-      () => reload ? window.mayhem.yearInReload() : window.mayhem.yearInLoad({ year: yearSel }),
-      (phase, message) => {
-        setEmbedPhase(phase);
-        setEmbedMessage(message);
-      },
-    );
-  }
-
-  useEffect(() => {
-    if (!shouldTriggerRecapsLoad({ signature, editing, embedReady })) return;
-    if (requestRef.current?.signature !== signature) requestRecap();
-  }, [signature, yearSel, editing, embedReady]);
-
-  async function saveAccount() {
-    const parsed = parseRiotIdInput(riotInput);
-    if (!parsed) {
-      setFormStatus("Enter your Riot ID as Name#TAG.");
-      return;
-    }
-    setFormStatus("");
-    draftDirtyRef.current = false;
-    await persist({
-      yearInLol: {
-        gameName: parsed.gameName,
-        tagLine: parsed.tagLine,
-        region: String(region || "").trim().toLowerCase(),
-      },
-    });
-    setSessionConfirmed(true);
-    setEditing(false);
-  }
-
-  async function chooseYear(nextYear) {
-    if (nextYear === yearSel) return;
-    setYearSel(nextYear);
-    setFormStatus("");
-    await persist({ yearInLolYear: nextYear });
-  }
-
-  function cancelAccountEdit() {
-    const draft = recapsCancelEditDraft({ account, settings });
-    draftDirtyRef.current = false;
-    setRiotInput(draft.riotInput);
-    setRegion(draft.region);
-    setFormStatus("");
-    setEditing(false);
-  }
-
-  const setupHint =
-    account && account.source === "roster"
-      ? "Using the Riot ID from your current game."
-      : account && account.source === "lcu"
-        ? "Using the signed-in League client account."
-        : connected
-          ? "Enter your Riot ID if League hasn’t filled it in yet."
-          : "Enter your Riot ID or sign in to League.";
-
-  return (
-    <div className="recaps-page" onScroll={measure}>
-      <header className="recaps-toolbar panel">
-        <div className="recaps-toolbar-top">
-          <PageHeading icon={Sparkles} title="Year in LoL" />
-          <div className="recaps-actions">
-            <button
-              type="button"
-              className="btn-ghost"
-              title="Reload recap"
-              aria-label="Reload recap"
-              disabled={!embedReady || embedPhase === "loading"}
-              onClick={() => requestRecap(embedPhase === "ready")}
-            >
-              <RotateCw size={16} />
-            </button>
-            <button
-              type="button"
-              className="btn-ghost"
-              title="Open in browser"
-              aria-label="Open in browser"
-              disabled={!embedReady}
-              onClick={() => window.mayhem?.yearInOpenExternal()}
-            >
-              <ExternalLink size={16} />
-            </button>
-          </div>
-        </div>
-        <div className="seg recaps-years" role="group" aria-label="Recap year">
-          {YEARIN_RECAP_YEARS.map((y) => (
-            <button
-              key={y}
-              type="button"
-              className={`seg-btn${yearSel === y ? " active" : ""}`}
-              aria-pressed={yearSel === y}
-              onClick={() => chooseYear(y)}
-            >
-              {y}
-            </button>
-          ))}
-        </div>
-        {showSetup ? (
-          <div className="recaps-setup">
-            <p className="champ-meta recaps-setup-hint">{setupHint}</p>
-            <div className="recaps-fields">
-              <input
-                className="recaps-input"
-                type="text"
-                placeholder="Name#TAG"
-                aria-label="Riot ID"
-                value={riotInput}
-                onChange={(e) => {
-                  draftDirtyRef.current = true;
-                  setRiotInput(e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") saveAccount();
-                }}
-              />
-              <select
-                className="recaps-select"
-                value={region}
-                onChange={(e) => {
-                  draftDirtyRef.current = true;
-                  setRegion(e.target.value);
-                }}
-                aria-label="Region"
-              >
-                <option value="">Region</option>
-                {YEARIN_REGIONS.map((code) => (
-                  <option key={code} value={code}>
-                    {code.toUpperCase()}
-                  </option>
-                ))}
-              </select>
-              <button type="button" className="btn-gold" onClick={saveAccount}>
-                Load recap
-              </button>
-              {editing && (sessionConfirmed || hasSavedYearInAccount(settings)) ? (
-                <button type="button" className="btn-ghost recaps-cancel" onClick={cancelAccountEdit}>
-                  Cancel
-                </button>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <div className="recaps-account-row">
-            <p className="recaps-account-line">
-              <span className="recaps-account-id">{displayAccount?.riotId || riotInput}</span>
-              {displayAccount?.region || region ? (
-                <span className="recaps-account-region">
-                  {(displayAccount?.region || region).toUpperCase()}
-                </span>
-              ) : null}
-            </p>
-            <button
-              type="button"
-              className="link-chip recaps-edit"
-              onClick={() => {
-                draftDirtyRef.current = false;
-                const draft = recapsCancelEditDraft({ account, settings });
-                setRiotInput(draft.riotInput);
-                setRegion(draft.region);
-                setEditing(true);
-              }}
-            >
-              Change account
-            </button>
-          </div>
-        )}
-        {formStatus ? <p className="champ-meta recaps-status" role="status">{formStatus}</p> : null}
-      </header>
-      <div
-        ref={surfaceRef}
-        className={`recaps-surface${embedReady ? "" : " recaps-surface-empty"}`}
-        aria-label="YearIn.LoL recap"
-        aria-busy={embedPhase === "loading" ? "true" : "false"}
-      >
-        {!embedReady ? (
-          <div className="waiting recaps-empty">
-            <strong>{yearSel}</strong>
-            <h2>Your season in League</h2>
-            <p>Choose a year and load your account to see your YearIn.LoL recap.</p>
-          </div>
-        ) : embedPhase === "loading" ? (
-          <div className="waiting recaps-overlay" role="status">
-            <p>Loading your {yearSel} recap…</p>
-          </div>
-        ) : embedPhase === "error" ? (
-          <div className="waiting recaps-overlay recaps-error" role="alert">
-            <p>{embedMessage || "Couldn't load recap."}</p>
-            <div className="recaps-error-actions">
-              <button type="button" className="btn-gold" onClick={() => requestRecap()}>
-                Retry
-              </button>
-              <button type="button" className="btn-ghost recaps-open-ext" onClick={() => window.mayhem?.yearInOpenExternal()}>
-                Open in browser
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </div>
   );
 }
 
@@ -2612,12 +2407,6 @@ function Appearance() {
       </div>
     </section>
   );
-}
-
-function recapSettings(input, region) {
-  const parsed = parseRiotIdInput(input);
-  if (input.trim() && !parsed) return null;
-  return { gameName: parsed?.gameName || "", tagLine: parsed?.tagLine || "", region };
 }
 
 function AvoidListSettings({ avoidList }) {
@@ -2681,20 +2470,11 @@ function AvoidListSettings({ avoidList }) {
 
 function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion, avoidList }) {
   const next = settings || {};
-  const [draft, setDraft] = useState(null);
-  const [accountStatus, setAccountStatus] = useState("");
-  const saving = accountStatus === "Saving…";
-  const saved = next.yearInLol || {};
-  const { riotInput, region } = draft || {
-    riotInput: saved.gameName && saved.tagLine ? saved.gameName + "#" + saved.tagLine : "",
-    region: saved.region || "",
-  };
-  const account = recapSettings(riotInput, region);
   return (
     <div className="page">
       <PageHeading icon={Settings} title="Settings" />
       <nav className="settings-index" aria-label="Settings sections">
-        {["Appearance", "Account", "Updates", "Imports", "Champ select", "Overlay", "Startup", "Cleanup"].map(label => (
+        {["Appearance", "Updates", "Imports", "Champ select", "Overlay", "Startup", "Cleanup"].map(label => (
           <button key={label} type="button" onClick={() => {
             const section = document.getElementById(label.toLowerCase().replace(" ", "-"));
             section?.focus({ preventScroll: true });
@@ -2704,58 +2484,6 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
       </nav>
       <div className="settings-sections">
         <Appearance />
-        <section className="panel" id="account" tabIndex={-1}>
-          <h2 className="kicker">Year in LoL account</h2>
-          <div className="champ-meta" style={{ marginBottom: 12 }}>
-            Enter your Riot ID as Name#TAG, or leave it blank to use your current game.
-          </div>
-          <form
-            className="recaps-fields settings-recaps"
-            onSubmit={async event => {
-              event.preventDefault();
-              if (!draft || !account || saving) return;
-              setAccountStatus("Saving…");
-              try {
-                await persist({ yearInLol: account });
-                setDraft(null);
-                setAccountStatus(account.gameName ? "Account saved." : "Saved Riot ID cleared.");
-              } catch {
-                setAccountStatus("Couldn’t save the account. Try again.");
-              }
-            }}
-          >
-            <input
-              className="recaps-input"
-              type="text"
-              aria-label="Riot ID for Year in LoL"
-              placeholder="Name#TAG"
-              value={riotInput}
-              aria-invalid={!account}
-              readOnly={saving}
-              onChange={event => {
-                setAccountStatus("");
-                setDraft({ riotInput: event.target.value, region });
-              }}
-            />
-            <select
-              className="recaps-select"
-              value={region}
-              disabled={saving}
-              onChange={event => {
-                setAccountStatus("");
-                setDraft({ riotInput, region: event.target.value });
-              }}
-              aria-label="Year in LoL region"
-            >
-              <option value="">Region</option>
-              {YEARIN_REGIONS.map(code => (
-                <option key={code} value={code}>{code.toUpperCase()}</option>
-              ))}
-            </select>
-            <button type="submit" className="btn-gold" disabled={!draft || !account || saving}>Save account</button>
-          </form>
-          {accountStatus && <p role="status" className="champ-meta recaps-status">{accountStatus}</p>}
-        </section>
         <section className="panel" id="updates" tabIndex={-1}>
           <h2 className="kicker">Updates</h2>
           <div className="setting-row">

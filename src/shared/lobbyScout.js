@@ -548,6 +548,79 @@ function attachLobbyScout(roster, historiesByPuuid = {}, options = {}) {
   return roster;
 }
 
+
+function groupTeamDuos(players = [], duos = [], side = "") {
+  const ids = players.map((player) => player && player.puuid);
+  const pairs = new Map();
+  for (const duo of duos || []) {
+    if (!duo || (side && duo.side !== side) || !(duo.games >= 3) || !duo.firstPuuid || !duo.secondPuuid) continue;
+    const a = ids.indexOf(duo.firstPuuid);
+    const b = ids.indexOf(duo.secondPuuid);
+    if (a < 0 || b < 0 || a === b) continue;
+    const key = `${Math.min(a, b)}-${Math.max(a, b)}`;
+    if (!pairs.has(key) || pairs.get(key).games < duo.games) {
+      pairs.set(key, duo);
+    }
+  }
+  if (!pairs.size) return { groups: [], pairs: [] };
+
+  const candidates = [];
+  function extend(members, start, games) {
+    if (members.length >= 2) candidates.push({ members, games });
+    if (members.length === 5) return;
+    for (let i = start; i < ids.length; i++) {
+      const links = members.map((j) => pairs.get(`${j}-${i}`));
+      if (links.every(Boolean)) {
+        extend([...members, i], i + 1, games + links.reduce((sum, link) => sum + link.games, 0));
+      }
+    }
+  }
+  extend([], 0, 0);
+
+  candidates.sort((a, b) => b.members.length - a.members.length || b.games - a.games);
+  const overlaps = (a, b) => a.members.some((i) => b.members.includes(i));
+  let best = [];
+  let bestGames = 0;
+  for (const group of candidates) {
+    if (group.members.length < candidates[0].members.length) break;
+    const partner = candidates.find((other) => !overlaps(group, other));
+    const choice = partner ? [group, partner] : [group];
+    const games = group.games + (partner ? partner.games : 0);
+    if (choice.length > best.length || (choice.length === best.length && games > bestGames)) {
+      best = choice;
+      bestGames = games;
+    }
+  }
+
+  const labels = { 2: "Duo", 3: "Trio", 4: "4-Stack", 5: "5-Stack" };
+  const groups = best.map((group) => {
+    const size = group.members.length;
+    const pairGames = [];
+    for (let x = 0; x < size; x++) {
+      for (let y = x + 1; y < size; y++) {
+        const p = pairs.get(`${group.members[x]}-${group.members[y]}`);
+        if (p) pairGames.push(p.games);
+      }
+    }
+    const minGames = pairGames.length ? Math.min(...pairGames) : group.games;
+    const maxGames = pairGames.length ? Math.max(...pairGames) : group.games;
+    return {
+      members: group.members.map((idx) => players[idx]).filter(Boolean),
+      memberIndices: group.members,
+      size,
+      label: labels[size] || `${size}-Stack`,
+      games: size === 2 ? group.games : minGames,
+      maxGames,
+      ambiguous: candidates.some((other) => other !== group && other.members.length === size && overlaps(group, other)),
+    };
+  });
+
+  return {
+    groups,
+    pairs: [...pairs.values()].sort((a, b) => b.games - a.games),
+  };
+}
+
 module.exports = {
   MIN_STREAK,
   MIN_FORM_GAMES,
@@ -564,6 +637,7 @@ module.exports = {
   lobbyAverageScore,
   lobbySummary,
   attachLobbyScout,
+  groupTeamDuos,
   rankScoreFromPlayer,
   randomChampionMode,
 };
