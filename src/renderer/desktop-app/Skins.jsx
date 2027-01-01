@@ -23,19 +23,47 @@ function Showcase({ skins }) {
   const [variant, setVariant] = useState(null);
   const dialog = useRef(null);
   const top = useRef(null);
+  const closeTimer = useRef(null);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  const openDialog = () => {
+    clearTimeout(closeTimer.current);
+    setClosing(false);
+    setExpanded(true);
+    dialog.current.showModal();
+  };
+  // Play the close animation first, then actually close the dialog.
+  const closeDialog = () => {
+    const el = dialog.current;
+    if (!el || !el.open || closing) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { el.close(); return; }
+    setClosing(true);
+    closeTimer.current = setTimeout(() => {
+      el.close();
+      setClosing(false);
+    }, 200);
+  };
   const skin = skins[index];
   const variants = [null, ...skin.chromas];
 
   return <>
     <div className="art-stage" ref={top}>
-      <button className="art-splash" aria-label={"Enlarge " + skin.name} onClick={() => { setExpanded(true); dialog.current.showModal(); }}>
+      <button className="art-splash" aria-label={"Enlarge " + skin.name} onClick={openDialog}>
         <Photo key={skin.id} src={skin.splash} fallback={skin.centered || skin.tile} label={skin.name} />
         <Maximize2 size={18} />
         <span><small>{skin.legacy ? "Legacy · " : ""}Splash art</small>{skin.name}</span>
       </button>
       <Photo key={variant?.id || skin.id} previews={previewOptions(skin, variant)} label={variant?.name || skin.name} />
     </div>
-    <dialog ref={dialog} aria-label={skin.name} className="art-dialog" onClose={() => setExpanded(false)} onClick={() => dialog.current.close()}>
+    <dialog
+      ref={dialog}
+      aria-label={skin.name}
+      className={closing ? "art-dialog is-closing" : "art-dialog"}
+      onClose={() => { setExpanded(false); setClosing(false); }}
+      onCancel={(event) => { event.preventDefault(); closeDialog(); }}
+      onClick={closeDialog}
+    >
       {expanded && <Photo key={skin.id} src={skin.splash} fallback={skin.centered || skin.tile} label={skin.name} />}
       <button aria-label="Close splash art"><X /></button>
     </dialog>

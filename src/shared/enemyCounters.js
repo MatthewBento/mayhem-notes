@@ -43,6 +43,12 @@ function traitFor(player, traits) {
   return index[champKey(player.championId)] || index[champKey(player.championName)] || null;
 }
 
+function champsOf(players) {
+  return players
+    .filter((player) => player && (player.championId || player.championName))
+    .map((player) => ({ championId: player.championId || "", championName: player.championName || player.championId }));
+}
+
 function namesOf(players) {
   return players.map((player) => player.championName || player.championId).filter(Boolean);
 }
@@ -80,6 +86,7 @@ function enemyCounterTips(roster, options = {}) {
       id: "heal",
       title: "Healing",
       enemies: namesOf(healers.map((row) => row.player)),
+      enemyChampions: champsOf(healers.map((row) => row.player)),
       detail: "This enemy team has real healing. Anti-heal items cut that down: Oblivion Orb for magic damage, Executioner's Calling for physical damage.",
     });
   }
@@ -90,6 +97,7 @@ function enemyCounterTips(roster, options = {}) {
       id: "ap",
       title: "Magic damage",
       enemies: namesOf(ap.map((row) => row.player)),
+      enemyChampions: champsOf(ap.map((row) => row.player)),
       detail: "Most of this enemy team deals magic damage. Magic resist items such as Mercury's Treads or Kaenic Rookern help you stay in the fight.",
     });
   }
@@ -100,6 +108,7 @@ function enemyCounterTips(roster, options = {}) {
       id: "ad",
       title: "Physical damage",
       enemies: namesOf(ad.map((row) => row.player)),
+      enemyChampions: champsOf(ad.map((row) => row.player)),
       detail: "Most of this enemy team deals physical damage. Armor items such as Plated Steelcaps or Frozen Heart help against repeated attacks.",
     });
   }
@@ -110,6 +119,7 @@ function enemyCounterTips(roster, options = {}) {
       id: "tank",
       title: "Tanks",
       enemies: namesOf(tanks.map((row) => row.player)),
+      enemyChampions: champsOf(tanks.map((row) => row.player)),
       detail: "Several enemies are tanks. Armor penetration, magic penetration, or Black Cleaver helps once they stack resistances.",
     });
   }
@@ -120,6 +130,7 @@ function enemyCounterTips(roster, options = {}) {
       id: "cc",
       title: "Crowd control",
       enemies: namesOf(cc.map((row) => row.player)),
+      enemyChampions: champsOf(cc.map((row) => row.player)),
       detail: "This enemy team has multiple hard crowd-control kits. Mercury's Treads, tenacity, or Quicksilver Sash helps you recover from locks.",
     });
   }

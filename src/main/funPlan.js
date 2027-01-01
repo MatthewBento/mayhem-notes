@@ -45,12 +45,18 @@ function planFor(build, variants) {
   const blocks = shopBlocks({final:ids,situational:[]},championIds[build.championId]);
   const steps = blocks.filter(b=>/^(Starting|Mana start|Core build order|Shadowflame|Quest|Finish item)/.test(b.type))
     .map(b=>b.items.map(({id,count})=>(names.get(Number(id)) || id)+(count>1?" ×"+count:"")).join(" → "));
+  // Structured copy of each step so the UI can draw item icons instead of plain text.
+  const stepItems = blocks.filter(b=>/^(Starting|Mana start|Core build order|Shadowflame|Quest|Finish item)/.test(b.type))
+    .map(b=>b.items.map(({id,count})=>({
+      id:Number(id), gameItemId:String(id), name:String(names.get(Number(id)) || id), count,
+      icon:"https://ddragon.leagueoflegends.com/cdn/"+version+"/img/item/"+id+".png",
+    })));
   const starter = blocks[0].items.map(({id,count})=>({
     id:Number(id), name:names.get(Number(id))+(count>1?" ×"+count:""),
     icon:"https://ddragon.leagueoflegends.com/cdn/"+version+"/img/item/"+id+".png",
   }));
   const name = shortFunBuildName(build.title,build.champion);
-  return {name,steps,slug:slugify(build.id),shopName:build.champion+" · "+name,
+  return {name,steps,stepItems,slug:slugify(build.id),shopName:build.champion+" · "+name,
     funBuildId:build.id,skills:ranked[0]?.skills,skillOrder:ranked[0]?.skillOrder,
     items:{final,core:final,starter,boots:[],situational:[]}};
 }
