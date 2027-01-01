@@ -2000,6 +2000,59 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
+.history-board-team {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 12px;
+}
+.history-board-team.ally { border-top: 2px solid var(--positive); }
+.history-board-team.enemy { border-top: 2px solid var(--negative); }
+.history-board-team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+}
+.history-board-team-head h3 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.history-board-team-sep, .history-board-sub-sep { color: var(--subtle); font-weight: 400; flex: 0 0 auto; }
+.history-board-team-head .team-damage {
+  margin-left: auto;
+  color: var(--secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.history-board-result {
+  font-size: 11px;
+  letter-spacing: .04em;
+  font-weight: 700;
+}
+.history-board-result.win { color: var(--positive); }
+.history-board-result.loss { color: var(--negative); }
+.portrait-fallback-neutral {
+  background: var(--rule);
+  color: transparent;
+}
+.history-board-row.is-you {
+  background: color-mix(in srgb, var(--positive) 8%, transparent);
+  border-radius: 6px;
+}
+
 .history-board-columns,
 .history-board-row {
   display: grid;
@@ -2009,12 +2062,20 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
 }
 .history-board-columns {
   padding: 2px 8px 6px;
+  color: var(--secondary);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
 }
 .history-board-col-kda { text-align: center; }
 .history-board-row {
   padding: 6px 8px;
   min-height: 46px;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
 }
+.history-board-columns + .history-board-row { border-top: 0; }
 .history-board-portrait { width: 32px; height: 32px; border-radius: 7px; }
 .history-board-main { min-width: 0; display: grid; gap: 1px; }
 .history-board-names {
@@ -2025,6 +2086,8 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
   flex-wrap: nowrap;
 }
 .history-board-names strong {
+  color: var(--ink);
+  font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2037,7 +2100,18 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
   font-size: 11px;
   line-height: 1.3;
 }
+.history-board-you {
+  flex: 0 0 auto;
+  color: var(--positive);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
 .history-board-riot {
+  color: var(--secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-width: 0;
   flex: 0 1 auto;
 }
@@ -2228,6 +2302,7 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
 .history-meta { margin-top: 4px; column-gap: 14px; font-variant-numeric: tabular-nums; }
 .history-meta strong, .advice-row div > strong { color: var(--ink); }
 .history-augments { margin: 0; padding: 0; list-style: none; }
+.history-card .history-augments li { padding: 0; background: transparent; display: flex; }
 .history-alternative { display: inline-block; margin-left: 8px; }
 .history-items img, .history-items .portrait-fallback {
   width: 26px;
