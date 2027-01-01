@@ -68,7 +68,7 @@ function isNewerChannelBuild(latest, current) {
   return false;
 }
 
-function interpretChannelManifest(manifest, current, kind, localRuntimeFingerprint) {
+function interpretChannelManifest(manifest, current, kind = "setup", localRuntimeFingerprint) {
   const parsed = parseManifest(manifest);
   if (!parsed) {
     return { ok: false, available: false, message: "Couldn't read the update manifest." };
@@ -79,8 +79,10 @@ function interpretChannelManifest(manifest, current, kind, localRuntimeFingerpri
     Boolean(localRuntimeFingerprint) &&
     parsed.runtimeFingerprint === String(localRuntimeFingerprint).toLowerCase();
   const canBundle = Boolean(sameRuntime && parsed.bundle);
-  const exeAsset =
-    kind === "portable" ? parsed.portable : parsed.setup || parsed.portable;
+  const exeAsset = kind === "setup" ? parsed.setup : parsed.portable;
+  if (available && !canBundle && !exeAsset) {
+    return { ok: false, available: false, message: "This update is missing a valid Windows installer." };
+  }
   return {
     ok: true,
     available,

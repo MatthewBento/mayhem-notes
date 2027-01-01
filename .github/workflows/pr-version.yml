@@ -1,0 +1,34 @@
+name: PR version
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check the PR version against its main branch base
+        run: |
+          node <<'NODE'
+          const { execFileSync } = require("node:child_process");
+          const { version } = require("./package.json");
+          const lock = require("./package-lock.json");
+          const base = JSON.parse(execFileSync("git", ["show", "HEAD^1:package.json"])).version;
+          const parts = version.split(".").map(Number);
+          const previous = base.split(".").map(Number);
+          const changed = parts.findIndex((part, i) => part !== previous[i]);
+          if (!/^\d+\.\d+\.\d+$/.test(version) || changed < 0 || parts[changed] < previous[changed]) {
+            throw Error(`Bump the patch version above ${base} or choose a newer minor or major release.`);
+          }
+          if (lock.version !== version || lock.packages[""].version !== version) {
+            throw Error("Update both root versions in package-lock.json to match package.json.");
+          }
+          NODE

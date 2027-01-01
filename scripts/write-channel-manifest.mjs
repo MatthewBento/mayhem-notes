@@ -24,15 +24,21 @@ async function main() {
   const tag = "continuous";
   const base = `https://github.com/MatthewBento/mayhem-notes/releases/download/${tag}`;
   const commit7 = buildMeta.commit.slice(0, 7);
-  const portableName = `MayhemNotes-Portable-${version}-${commit7}.exe`;
-  const bundleName = `MayhemNotes-bundle-${commit7}.zip`;
-  const portablePath = path.join(root, "dist-channel", portableName);
-  const bundlePath = path.join(root, "dist-channel", "MayhemNotes-bundle.zip");
-  if (!fs.existsSync(portablePath) || !fs.existsSync(bundlePath)) {
-    console.error("Missing commit-specific portable exe or bundle zip.");
-    process.exit(1);
+  const outDir = path.join(root, "dist-channel");
+  async function stage(source) {
+    const { name: stem, ext } = path.parse(source);
+    const name = `${stem}-${commit7}${ext}`;
+    const target = path.join(outDir, name);
+    fs.copyFileSync(source, target);
+    const size = fs.statSync(target).size;
+    if (!size) throw new Error(`Empty channel asset: ${name}`);
+    return { name, url: `${base}/${name}`, size, sha256: await sha256(target) };
   }
-  const [portableHash, bundleHash] = await Promise.all([sha256(portablePath), sha256(bundlePath)]);
+  const [setup, portable, bundle] = await Promise.all([
+    stage(path.join(root, "dist", `MayhemNotes-Setup-${version}.exe`)),
+    stage(path.join(root, "dist", `MayhemNotes-Portable-${version}.exe`)),
+    stage(path.join(outDir, "MayhemNotes-bundle.zip")),
+  ]);
   const manifest = {
     schema: 1,
     version,
@@ -40,21 +46,10 @@ async function main() {
     commit: buildMeta.commit,
     builtAt: buildMeta.builtAt,
     runtimeFingerprint: String(buildMeta.runtimeFingerprint || "").toLowerCase(),
-    portable: {
-      name: portableName,
-      url: `${base}/${portableName}`,
-      size: fs.statSync(portablePath).size,
-      sha256: portableHash,
-    },
-    bundle: {
-      name: bundleName,
-      url: `${base}/${bundleName}`,
-      size: fs.statSync(bundlePath).size,
-      sha256: bundleHash,
-    },
+    setup,
+    portable,
+    bundle,
   };
-  const outDir = path.join(root, "dist-channel");
-  fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2));
   console.log(JSON.stringify(manifest, null, 2));
 }

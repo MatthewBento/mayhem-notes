@@ -1,7 +1,7 @@
 {
   "name": "mayhem-notes",
   "productName": "Mayhem Notes",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "A League of Legends companion with champion builds, ARAM Mayhem augment tips and personal notes.",
   "main": "src/bootstrap.js",
@@ -89,6 +89,7 @@
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "shortcutName": "Mayhem Notes",
       "artifactName": "MayhemNotes-Setup-${version}.${ext}"
     },

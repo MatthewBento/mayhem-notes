@@ -66,7 +66,7 @@ function mockUpdater(t, isPackaged = false) {
     const release = {
       tag_name: version,
       assets: ["Setup", "Portable"].map(kind => ({
-        name: `MayhemNotes-${kind}-${version}.exe`, browser_download_url: "https://example.invalid/start",
+        name: `MayhemNotes-${kind}-${version.replace(/^v/i, "")}.exe`, browser_download_url: "https://example.invalid/start",
       })),
     };
     let body = pathname === "/file" ? "binary" : JSON.stringify(release);
@@ -99,6 +99,7 @@ test("release fallback respects the running bundle and still offers newer update
   assert.equal(newer.available, true);
   assert.equal(newer.latestVersion, "0.6.10");
   assert.equal(newer.updateMode, "full");
+  assert.equal(newer.assetName, "MayhemNotes-Portable-0.6.10.exe");
 
   channel.build = 6;
   const nextBuild = await updater.check();
@@ -132,6 +133,12 @@ test("update redirects open one destination, serialize installs and recover from
   channel.version = "1.1.0";
   channel.build = 2;
   channel.portable.name = "MayhemNotes-Portable-1.1.0.exe";
+  channel.setup = {
+    name: "MayhemNotes-Setup-1.1.0.exe",
+    url: "https://example.invalid/setup",
+    size: 10,
+    sha256: "e".repeat(64),
+  };
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "mayhem-updater-"));
   t.after(() => fs.rmSync(userDataDir, { recursive: true, force: true }));
   const updater = createUpdater({ currentVersion: "1.0.0", userDataDir });
@@ -145,7 +152,7 @@ test("update redirects open one destination, serialize installs and recover from
   fail = false;
   const installed = await updater.downloadAndInstall();
   assert.equal(installed.status, "downloaded");
-  assert.ok(installed.localFile);
+  assert.equal(path.basename(installed.localFile), channel.portable.name);
   assert.equal(probe.mock.callCount(), 1);
   assert.equal((await updater.check()).localFile, installed.localFile);
   channel.version = "1.2.0";
@@ -212,6 +219,8 @@ test("a cached setup download waits for idle even on a repeated install request"
   const codeChannel = require("../src/main/codeChannel");
   channel.version = "1.1.0";
   channel.setup = { ...channel.portable, name: "MayhemNotes-Setup-1.1.0.exe" };
+  channel.portable.url = "https://example.invalid/portable";
+  channel.portable.sha256 = "a".repeat(64);
   t.mock.method(codeChannel, "runningBuildRecord", () => ({ version: "1.0.0", build: 1 }));
   t.mock.method(codeChannel, "packagedRuntimeFingerprint", () => "");
   t.mock.method(codeChannel, "clearActiveBundle", () => {});
@@ -225,6 +234,7 @@ test("a cached setup download waits for idle even on a repeated install request"
   busy = true;
   const downloaded = await pending;
   assert.equal(downloaded.status, "downloaded");
+  assert.match(path.basename(downloaded.localFile), /^MayhemNotes-Setup-.*\.exe$/);
   await updater.downloadAndInstall();
   assert.equal(launch.mock.callCount(), 0);
   busy = false;

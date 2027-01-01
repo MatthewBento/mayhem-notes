@@ -30,12 +30,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: node scripts/window-helper.js
       - name: Stamp channel build metadata
         shell: bash
         run: node scripts/write-channel-build.mjs "0" "${{ github.event.pull_request.head.sha || github.sha }}"
-      - run: npm run build:desktop
-      - run: npm run tessdata
+      - run: npm run dist:win
       - run: node scripts/pack-channel-bundle.mjs
-      - run: npm run dist:win:portable
+      - run: node scripts/write-channel-manifest.mjs
       - run: npm run smoke:channel
