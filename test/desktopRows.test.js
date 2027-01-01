@@ -524,8 +524,26 @@ test("navigation and theme changes survive sidebar toggles and tab switches", as
   const click = async selector => act(async () => container.querySelector(selector).click());
   try {
     await act(async () => root.render(createElement(App)));
+    {
+      const toggle = container.querySelector(".sidebar-toggle");
+      assert.equal(toggle.textContent, "");
+      assert.equal(toggle.querySelectorAll("svg").length, 1);
+      assert.equal(toggle.querySelector("svg").getAttribute("aria-hidden"), "true");
+      assert.equal(toggle.getAttribute("aria-label"), "Collapse sidebar");
+      assert.equal(toggle.getAttribute("title"), "Collapse sidebar");
+      assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    }
     await click(".sidebar-toggle");
     assert.equal(view.document.documentElement.dataset.sidebar, "collapsed");
+    {
+      const toggle = container.querySelector(".sidebar-toggle");
+      assert.equal(toggle.textContent, "");
+      assert.equal(toggle.querySelectorAll("svg").length, 1);
+      assert.equal(toggle.querySelector("svg").getAttribute("aria-hidden"), "true");
+      assert.equal(toggle.getAttribute("aria-label"), "Expand sidebar");
+      assert.equal(toggle.getAttribute("title"), "Expand sidebar");
+      assert.equal(toggle.getAttribute("aria-expanded"), "false");
+    }
     assert.equal(container.querySelector(".brand").getAttribute("aria-label"), "Mayhem Notes");
     for (const tab of ["builds", "history", "recaps", "live", "settings"]) {
       await click('[data-tab="' + tab + '"]');
@@ -541,6 +559,15 @@ test("navigation and theme changes survive sidebar toggles and tab switches", as
     await click('[data-tab="history"]');
     await click('[data-tab="settings"]');
     assert.equal(view.document.documentElement.dataset.sidebar, "expanded");
+    {
+      const toggle = container.querySelector(".sidebar-toggle");
+      assert.equal(toggle.textContent, "");
+      assert.equal(toggle.querySelectorAll("svg").length, 1);
+      assert.equal(toggle.querySelector("svg").getAttribute("aria-hidden"), "true");
+      assert.equal(toggle.getAttribute("aria-label"), "Collapse sidebar");
+      assert.equal(toggle.getAttribute("title"), "Collapse sidebar");
+      assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    }
     assert.equal(container.querySelector('.theme-options [aria-pressed="true"]').textContent, "Rift");
     assert.match(container.querySelector('.appearance .seg [aria-pressed="true"]').textContent, /Dark/);
   } finally {
