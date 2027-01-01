@@ -320,7 +320,7 @@ export default function App() {
 
       <main key={tab} className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
         {tab !== "settings" && <UpdateBanner update={ui.update} />}
-        {tab === "skins" && <Skins />}
+        {tab === "skins" && <Skins connected={!!ui.clientConnected} />}
         {tab === "live" && (
           <section>
             <header className="live-hero">

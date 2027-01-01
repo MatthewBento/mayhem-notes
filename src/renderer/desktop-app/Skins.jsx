@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { ArrowLeft, Images, Maximize2, Search, X } from "lucide-react";
-import { catalog, previewOptions } from "./catalog.mjs";
+import { catalog, filterOwned, previewOptions } from "./catalog.mjs";
 
 function Photo({ src, fallback, label = "", lazy = false, previews }) {
   const [failed, setFailed] = useState([]);
@@ -67,7 +67,14 @@ function Showcase({ skins }) {
 
 const normalize = value => value.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 
-export default function Skins() {
+const notices = {
+  disconnected: "Connect to League and sign in to see owned skins.",
+  loading: "Checking your League account and skins…",
+  unverified: "Couldn’t verify your account. Sign in to League and retry.",
+  unavailable: "Couldn’t read your skin collection from League.",
+};
+
+export default function Skins({ connected }) {
   const [champion, setChampion] = useState(null);
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState(null);
@@ -75,6 +82,29 @@ export default function Skins() {
   const id = champion?.id || 0;
   const heading = useRef(null);
   const scroll = useRef(0);
+  const [ownedOnly, setOwnedOnly] = useState(false);
+  const [inventory, setInventory] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!connected || !ownedOnly) {
+      setInventory(null);
+      return;
+    }
+    let cancelled = false;
+    let timer;
+    async function refresh() {
+      try {
+        const result = await window.mayhem.fetchOwnedSkins();
+        if (cancelled) return;
+        setInventory(result);
+        if (result.status === "ready") timer = setTimeout(refresh, 15000);
+      } catch {
+        if (!cancelled) setInventory({ status: "unavailable" });
+      }
+    }
+    refresh();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [connected, ownedOnly, attempt]);
   useEffect(() => {
     const controller = new AbortController();
     catalog(id, controller.signal).then(data => {
@@ -97,26 +127,39 @@ export default function Skins() {
     setChampion(next);
   }
 
-  const matches = rows?.filter(c => normalize(c.name).includes(normalize(query)));
+  const status = !connected ? "disconnected" : ownedOnly ? inventory?.status || "loading" : null;
+  const visible = ownedOnly && status !== "ready" ? [] : filterOwned(rows, id, ownedOnly ? inventory?.ids : null);
+  const matches = visible?.filter(c => normalize(c.name).includes(normalize(query)));
   return <section className="art-page">
     <header ref={heading}>
       <div className="page-heading">
         {champion ? <button className="art-back" onClick={() => navigate(null)} aria-label="All champions"><ArrowLeft size={19} /></button> : <Images />}
         <div>
           <h1>{champion?.name || "Skins"}</h1>
-          <small>{rows?.length ? champion ? rows.length + " skins · " + rows.reduce((sum,s) => sum + s.chromas.length,0) + " chromas"
+          <small>{rows?.length && (!ownedOnly || status === "ready") ? champion ? visible.length + " skins · " + visible.reduce((sum,s) => sum + s.chromas.length,0) + " chromas"
             : matches.length + " champions" : "Champion collection"}</small>
         </div>
       </div>
+      <label className="art-owned">
+        <input type="checkbox" checked={ownedOnly} disabled={!connected && !ownedOnly}
+          onChange={e => { scroll.current = 0; setOwnedOnly(e.target.checked); }} />
+        Show owned skins
+      </label>
       {!champion && <label><Search size={17} />
         <input type="search" aria-label="Search champions" placeholder="Search champions" value={query}
           onChange={e => {scroll.current = 0;setQuery(e.target.value);}} />
       </label>}
     </header>
-    {!rows ? <p role="status">Loading {champion ? "skins" : "champions"}…</p> :
+    {notices[status] && <p role="status">{notices[status]}{" "}
+      {connected && ownedOnly && status !== "loading" && <button className="btn-ghost"
+        onClick={() => {setInventory(null); setAttempt(v => v + 1);}}>Retry</button>}
+    </p>}
+    {ownedOnly && status !== "ready" ? null :
+      !rows ? <p role="status">Loading {champion ? "skins" : "champions"}…</p> :
       !rows.length ? <p role="alert">Couldn’t load the collection. <button className="btn-ghost"
         onClick={() => {setRows(null);setRetry(v => v+1);}}>Retry</button></p> :
-      champion ? <Showcase skins={rows} /> :
+      !visible.length ? <p role="status">{champion ? "No owned skins for " + champion.name + "." : "No owned skins found in this catalog."}</p> :
+      champion ? <Showcase key={ownedOnly ? visible.map(s => s.id).join(",") : "all"} skins={visible} /> :
       matches.length ? <div className="art-grid">
         {matches.map(c => <button key={c.id} onClick={() => navigate(c)}>
           <Photo src={c.icon} lazy /><strong>{c.name}</strong>

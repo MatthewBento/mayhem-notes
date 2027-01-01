@@ -1,6 +1,13 @@
 const root = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global";
 const cache = new Map();
 
+export function filterOwned(rows, championId, ids) {
+  if (!rows || !ids) return rows;
+  // League encodes the champion ID in all but the final three skin digits.
+  const allowed = new Set(championId ? ids : ids.map(id => Math.floor(id / 1000)));
+  return rows.filter(row => allowed.has(row.id));
+}
+
 export function asset(path) {
   const local = path?.toLowerCase();
   if (!local?.startsWith("/lol-game-data/assets/") || local.includes("..")) return "";
