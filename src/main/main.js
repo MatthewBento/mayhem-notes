@@ -2,6 +2,65 @@
 
 const fs = require("fs");
 const path = require("path");
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  Tray,
+  ipcMain,
+  globalShortcut,
+  shell,
+  screen,
+  nativeImage,
+} = require("electron");
+const { loadStats } = require("./dataSync");
+const { loadChampionPage } = require("./championPage");
+const { fetchLiveClientData } = require("./liveClient");
+const { createLiveMatch } = require("./liveMatch");
+const { withTimeout } = require("./lobbyHistory");
+const {
+  watchCards,
+  gameWindow,
+  gameFocusSample,
+  startFocusWatch,
+  stopFocusWatch,
+  applyClickThrough,
+} = require("./gameWindow");
+const { createGameFocusLoop, FOCUS_MS } = require("./gameFocus");
+const { findSkillAnchor } = require("../shared/skillAnchor");
+const { measureHud } = require("../shared/hudMeasure");
+const { captureGame, readOfferFromScreen, readOfferFromPng, warmWorker, resetOfferCache, resetTitleHashCache } = require("./ocr");
+const {
+  overlayWindowOptions,
+  overlayIgnoreMouseEvents,
+  shouldApplyBounds,
+  overlayAlwaysOnTopLevel,
+} = require("../shared/overlayWindow");
+const { ocrDelayMs, shouldPrefetchChampion, shouldScanOffer } = require("../shared/offerDetect");
+const { matchAugmentName } = require("../shared/matchName");
+const { buildOfferNotes, rarityLabel } = require("../shared/facts");
+const { championNameOf, indexData } = require("../shared/catalog");
+const { formatStatsDate } = require("../shared/patch");
+const { interpretRoster, interpretChampSelectRoster } = require("../shared/roster");
+const { attachLobbyScout } = require("../shared/lobbyScout");
+const { parseNormalizedHistory } = require("../shared/matchHistory");
+const { allowedExternalUrl } = require("../shared/profiles");
+const {
+  readFunBuilds,
+  indexFunBuilds,
+  indexItems,
+  championMeta,
+  buildsForLiveChampion,
+  funBuildCallout,
+} = require("../shared/funBuilds");
+const { bootDesktopPayload, liveDesktopPayload } = require("../shared/desktopState");
+const { DEFAULT_SETTINGS, normalizeSettings, publicSettings } = require("../shared/settings");
+const {
+  emptyChampOfferForegroundState,
+  resetChampOfferForegroundState,
+  shouldForegroundChampOffer,
+  markChampOfferForegrounded,
+} = require("../shared/champSelectOfferForeground");
 const { splitRiotId } = require("../shared/profiles");
 const { importPlan, combineImportResults, importFailureMessage } = require("../shared/runeImport");
 const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
