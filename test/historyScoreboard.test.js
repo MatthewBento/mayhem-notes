@@ -208,3 +208,44 @@ test("ranks fall back to cache or stay unknown when the League client is offline
     assert.equal(player.puuid, undefined);
   }
 });
+
+test("team headers separate team name, result and total damage", () => {
+  const { Window } = require("happy-dom");
+  const window = new Window();
+  window.document.body.innerHTML = render(sampleDetail());
+  const headers = [...window.document.querySelectorAll(".history-board-team-head")];
+  assert.equal(headers.length, 2);
+  const clean = (node) => node.textContent.replace(/\s+/g, " ").trim();
+  assert.deepEqual([...headers[0].children].map((node) => node.tagName), ["H3", "SPAN"]);
+  assert.equal(clean(headers[0].querySelector("h3")), "Your team · Defeat");
+  assert.equal(clean(headers[1].querySelector("h3")), "Enemies · Victory");
+  assert.equal(headers[0].querySelector(".history-board-result").className, "history-board-result loss");
+  assert.equal(headers[1].querySelector(".history-board-result").className, "history-board-result win");
+  assert.equal(clean(headers[0].querySelector(".team-damage")), "17.9k total damage");
+  assert.equal(clean(headers[1].querySelector(".team-damage")), "40.0k total damage");
+
+  const partial = sampleDetail();
+  partial.enemy.win = null;
+  partial.enemy.players[0].damage = null;
+  window.document.body.innerHTML = render(partial);
+  const partialHeader = window.document.querySelector(".history-board-team.enemy .history-board-team-head");
+  assert.equal(clean(partialHeader), "Enemies");
+
+  const css = fs.readFileSync("src/renderer/desktop-app/styles.css", "utf8");
+  const rule = (selector) => {
+    const at = css.lastIndexOf("\n" + selector + " {");
+    assert.ok(at >= 0, selector + " is styled");
+    return css.slice(at, css.indexOf("}", at));
+  };
+  const head = rule(".history-board-team-head");
+  assert.match(head, /display: flex/);
+  assert.match(head, /justify-content: space-between/);
+  assert.match(head, /gap: [^;]+/);
+  assert.match(rule(".history-board-team-head h3"), /gap: \d+px/);
+  assert.match(rule(".history-board-team-head .team-damage"), /color: var\(--secondary\)/);
+  assert.match(rule(".history-board-result.win"), /color: var\(--positive\)/);
+  assert.match(rule(".history-board-result.loss"), /color: var\(--negative\)/);
+  assert.match(rule(".history-board-team"), /background: var\(--surface\)/);
+  assert.match(rule(".history-board-riot"), /text-overflow: ellipsis/);
+  window.close?.();
+});

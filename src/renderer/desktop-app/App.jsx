@@ -914,6 +914,7 @@ function HistoryBoardPlayerRow({ player, side, maxDamage }) {
         </div>
         <div className="history-board-sub">
           {player.riotId ? <span className="history-board-riot" title={player.riotId}>{player.riotId}</span> : null}
+          {player.riotId ? <span className="history-board-sub-sep" aria-hidden="true">·</span> : null}
           <span className={`history-board-rank tier-${rank.tier}${rank.missing ? " is-missing" : ""}`} title={rank.title}>
             {rank.label}
           </span>
@@ -965,11 +966,20 @@ function HistoryBoardTeam({ side, team, maxDamage }) {
   return (
     <section className={`history-board-team ${side}`}>
       <header className="history-board-team-head">
-        <h3>{side === "ally" ? "Your team" : "Enemies"}</h3>
-        {damage !== null && <span className="team-damage">{historyScoreboardApi.formatDamage(damage)} damage</span>}
-        {winLabel ? (
-          <span className={`history-board-result ${team.win ? "win" : "loss"}`}>{winLabel}</span>
-        ) : null}
+        <h3>
+          <span>{side === "ally" ? "Your team" : "Enemies"}</span>
+          {winLabel ? (
+            <>
+              {" "}<span className="history-board-team-sep" aria-hidden="true">·</span>{" "}
+              <span className={`history-board-result ${team.win ? "win" : "loss"}`}>{winLabel}</span>
+            </>
+          ) : null}
+        </h3>
+        {damage !== null && (
+          <span className="team-damage" title={`${damage.toLocaleString()} damage to champions`}>
+            {historyScoreboardApi.formatDamage(damage)} total damage
+          </span>
+        )}
       </header>
       <div className="history-board-columns" aria-hidden="true">
         <span className="history-board-col-icon" />
