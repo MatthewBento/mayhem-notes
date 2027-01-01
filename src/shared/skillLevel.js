@@ -54,7 +54,7 @@ function maxOrderFrom(skills, skillOrder) {
     .filter((letter, index, list) => list.indexOf(letter) === index);
 }
 
-function expandMaxOrder(maxOrder) {
+function expandMaxOrder(maxOrder, published = []) {
   const order = maxOrderFrom(maxOrder);
   const basics = order.filter((letter) => BASIC.includes(letter));
   for (const letter of BASIC) {
@@ -63,7 +63,10 @@ function expandMaxOrder(maxOrder) {
   const path = [];
   const ranks = { Q: 0, W: 0, E: 0, R: 0 };
   for (let level = 1; level <= 18; level += 1) {
-    let pick = level <= 3 ? basics[level - 1] : "";
+    // Keep legal published picks, then finish from ranks actually spent.
+    const requested = published[level - 1];
+    let pick = canRank(requested, ranks, level) ? requested : "";
+    if (!pick && level <= 3) pick = basics.find(key => !ranks[key]);
     if (R_LEVELS.has(level) && canRank("R", ranks, level)) pick = "R";
     if (!pick) {
       pick = basics.find((letter) => canRank(letter, ranks, level)) || "";
@@ -101,18 +104,12 @@ function invested(input) {
 }
 
 function skillPathFor(build) {
-  const special = alternatePath(String(build?.championId || "").toLowerCase(), maxOrderFrom(build?.skills, build?.skillOrder));
+  const order = maxOrderFrom(build?.skills, build?.skillOrder);
+  const special = alternatePath(String(build?.championId || "").toLowerCase(), order);
   if (special) return special;
   const path = normalizePath(build && build.skillPath);
-  if (path.length >= 18) return path.slice(0, 18);
-  if (path.length > 0 && path.length < 18) {
-    const order = maxOrderFrom(build?.skills, build?.skillOrder);
-    const filled = expandMaxOrder(order.length ? order : path);
-    return path.concat(filled.slice(path.length)).slice(0, 18);
-  }
-  const maxOrder = maxOrderFrom(build && build.skills, build && build.skillOrder);
-  if (!maxOrder.length) return [];
-  return expandMaxOrder(maxOrder);
+  if (!path.length && !order.length) return [];
+  return expandMaxOrder(order.length ? order : path, path);
 }
 
 function nextSkillToLevel(input = {}) {
