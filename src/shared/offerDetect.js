@@ -1,9 +1,9 @@
 "use strict";
 
 const IDLE_MS = 4000;
-const PRE_MS = 1200;
-const WATCH_MS = 350;
-const HOLD_MS = 420;
+const PRE_MS = 800;
+const WATCH_MS = 180;
+const HOLD_MS = 360;
 
 function ocrDelayMs({ inGame = false, isMayhem = false, level = 0, cardsVisible = false } = {}) {
   if (!inGame || !isMayhem) return IDLE_MS;

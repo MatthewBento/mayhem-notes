@@ -29,7 +29,7 @@ const {
 const { createGameFocusLoop, FOCUS_MS } = require("./gameFocus");
 const { findSkillAnchor } = require("../shared/skillAnchor");
 const { measureHud } = require("../shared/hudMeasure");
-const { captureGame, readOfferFromScreen, readOfferFromPng, warmWorker, resetOfferCache } = require("./ocr");
+const { captureGame, readOfferFromScreen, readOfferFromPng, warmWorker, resetOfferCache, resetTitleHashCache } = require("./ocr");
 const {
   overlayWindowOptions,
   overlayIgnoreMouseEvents,
@@ -71,13 +71,21 @@ const {
 const { splitRiotId } = require("../shared/profiles");
 const { importPlan, combineImportResults, importFailureMessage } = require("../shared/runeImport");
 const { synergyCallouts, readLiveAugments } = require("../shared/augmentSynergy");
-const { updateActivity } = require("../shared/updates");
+const { updateActivity, detectInstallKind } = require("../shared/updates");
+const { nextPollDelayMs } = require("../shared/pollSchedule");
+const {
+  shouldHideToTrayOnClose,
+  resolveStartWithWindows,
+  shouldStartHidden,
+  loginItemOptions,
+} = require("../shared/trayBehavior");
 const { createUpdater } = require("./updater");
 const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
 const { enemyCounterTips } = require("../shared/enemyCounters");
-const { findClientAuth, lcuRequest, readMatchHistoryGame, readRankedStats, summonerPuuid } = require("./lcu");
+const { findClientAuth, lcuRequest, readMatchHistoryGame, readRankedStats, summonerPuuid, watchLockfile } = require("./lcu");
+const { createLcuWsClient } = require("./lcuWs");
 const { readOwnedSkins } = require("./ownedSkins");
 const { createHistoryGameService } = require("./historyGameService");
 const { applyRunes, applySpells, addItemSet, removeBlitzSets, removeMayhemItemSets } = require("./lcuWriter");
@@ -90,8 +98,16 @@ const { overlayShouldShow } = require("../shared/overlayView");
 const CREDIT_URL = "https://arammayhem.com/data/";
 const { itemSetFromChoice } = require("./shopSync");
 const { markSelectedBuild } = require("../shared/matchAdvice");
-const POLL_MS = 1000;
+const startHidden = shouldStartHidden(process.argv);
 let focusRegainedAt = 0;
+let isQuitting = false;
+let lcuWs = null;
+let stopLockfileWatch = null;
+let lastPhase = "";
+let lastGameWindowPollAt = 0;
+let wsWakeTimer = null;
+let pendingPollOptions = null;
+const prefetchedOffers = new Set();
 
 function timingLog(label, ms) {
   if (!Number.isFinite(ms)) return;
@@ -232,6 +248,20 @@ function loadSettings() {
   }
 }
 
+function currentInstallKind() {
+  return detectInstallKind(process.env, app.isPackaged);
+}
+
+function applyLoginItemSettings() {
+  if (process.platform !== "win32" || !app.isPackaged || headless || simDesktop || screenshotPath) return;
+  try {
+    const enabled = resolveStartWithWindows(settings.startWithWindows, currentInstallKind());
+    app.setLoginItemSettings(loginItemOptions(enabled));
+  } catch (error) {
+    log("Login item settings: " + error.message);
+  }
+}
+
 function saveSettings() {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
   fs.writeFileSync(settingsFile(), JSON.stringify(settings));
@@ -269,6 +299,7 @@ function resetGame(championName) {
   choices.clear();
   session.taken = [];
   session.championName = championName || "";
+  resetTitleHashCache();
   resetOffer();
 }
 
@@ -645,7 +676,7 @@ function desktopPayload(kind) {
       liveFunBuilds: liveFunBuildsPayload(),
       liveGuide: liveGuidePayload(),
       liveView,
-      settings: publicSettings(settings),
+      settings: publicSettings(settings, currentInstallKind()),
       clientConnected,
       champSelect,
       benchOptions,
@@ -667,7 +698,7 @@ function desktopPayload(kind) {
     championBuild: build,
     liveFunBuilds: liveFunBuildsPayload(),
     liveGuide: liveGuidePayload(),
-    settings: publicSettings(settings),
+    settings: publicSettings(settings, currentInstallKind()),
     clientConnected,
     champSelect,
     benchOptions,
@@ -720,9 +751,16 @@ function overlayStateKey(state) {
 }
 
 function syncOverlayVisibility(state) {
-  if (!overlay || overlay.isDestroyed() || simName || simLevelup) return;
+  if (simName || simLevelup) return;
   const shouldShow = Boolean(state.overlayActive && gameView?.active !== false);
+  if (shouldShow && (!overlay || overlay.isDestroyed())) {
+    createOverlay();
+  }
+  if (!overlay || overlay.isDestroyed()) return;
   if (shouldShow && !overlayShown) {
+    if (gameView?.bounds && shouldApplyBounds(overlay.getBounds(), gameView.bounds)) {
+      overlay.setBounds(gameView.bounds);
+    }
     overlay.showInactive();
     overlayShown = true;
     if (focusRegainedAt) {
@@ -746,9 +784,12 @@ function sendState(options) {
     syncOverlayVisibility(state);
   }
   if (desktop && !desktop.isDestroyed()) {
-    desktop.webContents.send("state", state);
-    const desktopKind = (options && options.desktop) || (desktopReady ? "live" : "boot");
-    desktop.webContents.send("desktop-state", desktopPayload(desktopKind));
+    const forceDesktop = Boolean(options && (options.forceDesktop || options.desktop === "force" || options.desktop === "boot"));
+    if (desktop.isVisible() || forceDesktop || !desktopReady) {
+      desktop.webContents.send("state", state);
+      const desktopKind = (options && options.desktop) || (desktopReady ? "live" : "boot");
+      desktop.webContents.send("desktop-state", desktopPayload(desktopKind));
+    }
   }
 }
 
@@ -796,10 +837,11 @@ function createDesktop(show, tab) {
   if (tab) desktopTab = tab;
   if (desktop && !desktop.isDestroyed()) {
     if (show) {
+      if (desktop.isMinimized()) desktop.restore();
       desktop.show();
       desktop.focus();
     }
-    sendState({ desktop: forceTab ? "force" : "live" });
+    sendState({ desktop: forceTab ? "force" : "live", forceDesktop: Boolean(show) });
     return;
   }
   desktop = new BrowserWindow({
@@ -824,6 +866,13 @@ function createDesktop(show, tab) {
     if (show) desktop.show();
     if (desktopTab === "recaps") {
       ensureYearInLolView().setVisible(true);
+    }
+  });
+  desktop.on("close", (event) => {
+    if (shouldHideToTrayOnClose({ isQuitting, headless, simDesktop, screenshotPath })) {
+      event.preventDefault();
+      if (yearInLolView) yearInLolView.setVisible(false);
+      desktop.hide();
     }
   });
   desktop.on("closed", () => {
@@ -870,10 +919,11 @@ function createTray() {
     { label: "Open Mayhem Notes", click: () => createDesktop(true) },
     { label: "Hide notes", click: () => { resetOffer(); sendState(); } },
     { type: "separator" },
-    { label: "Quit", click: () => app.quit() },
+    { label: "Quit", click: () => { isQuitting = true; app.quit(); } },
   ]);
   tray.setContextMenu(menu);
   tray.on("click", () => createDesktop(true));
+  tray.on("double-click", () => createDesktop(true));
 }
 
 async function ensureChampionPage(championId) {
@@ -890,34 +940,54 @@ async function ensureChampionPage(championId) {
   const resolvedId = row?.championId || championId;
   const slug = row?.slug || String(championId).toLowerCase();
   const dir = app.getPath("userData");
+  const applyChampionPage = (page) => {
+    if (request !== pageRequest || !page) return;
+    championPage = page;
+    if (liveMatch && typeof liveMatch.rebuildChampionBuild === "function") {
+      Promise.resolve()
+        .then(() => liveMatch.rebuildChampionBuild())
+        .then((next) => {
+          const currentId = currentChampionId();
+          if (next && (!currentId || !next.championId || String(next.championId).toLowerCase() === String(currentId).toLowerCase() || String(next.championName || "").toLowerCase() === String(live.championName || "").toLowerCase())) {
+            championBuild = next;
+          }
+          sendState();
+        })
+        .catch(() => sendState());
+      return;
+    }
+    sendState();
+  };
+  const applyGrades = (grades) => {
+    if (request !== pageRequest) return;
+    gradePage = { championId: resolvedId, grades };
+    if (grades) extendCatalog(stats.catalog, Object.values(grades));
+    timingLog("gradesArrivedMs", Date.now() - gradesStarted);
+    sendState();
+  };
   await Promise.all([
-    loadChampionPage(dir, { championId: resolvedId, slug }).then(page => {
-      if (request !== pageRequest) return;
-      championPage = page;
-      if (liveMatch && typeof liveMatch.rebuildChampionBuild === "function") {
-        Promise.resolve()
-          .then(() => liveMatch.rebuildChampionBuild())
-          .then((next) => {
-            const currentId = currentChampionId();
-            if (next && (!currentId || !next.championId || String(next.championId).toLowerCase() === String(currentId).toLowerCase() || String(next.championName || "").toLowerCase() === String(live.championName || "").toLowerCase())) {
-              championBuild = next;
-            }
-            sendState();
-          })
-          .catch(() => sendState());
-        return;
-      }
-      sendState();
-    }),
-    loadGrades(dir, row?.name?.en || championId, stats.statsPatch).then(grades => {
-      if (request !== pageRequest) return;
-      gradePage = { championId: resolvedId, grades };
-      if (grades) extendCatalog(stats.catalog, Object.values(grades));
-      timingLog("gradesArrivedMs", Date.now() - gradesStarted);
-      sendState();
-    }),
+    loadChampionPage(dir, { championId: resolvedId, slug }, { onRefresh: applyChampionPage }).then(applyChampionPage),
+    loadGrades(dir, row?.name?.en || championId, stats.statsPatch, { onRefresh: applyGrades }).then(applyGrades),
   ]);
   if (request === pageRequest) pageRefresh = Date.now() + (gradePage?.grades && championPage ? 86400000 : 900000);
+}
+
+function prefetchChampionOffers(champions) {
+  if (!Array.isArray(champions) || !champions.length || !stats) return;
+  const dir = app.getPath("userData");
+  for (const champ of champions) {
+    const id = champ && (champ.championId || champ.name);
+    if (!id) continue;
+    const row = stats.champions.find((item) => item.championId === id || item.name?.en === id);
+    const resolvedId = row?.championId || id;
+    const slug = row?.slug || String(id).toLowerCase();
+    const key = `${resolvedId}:${stats.statsPatch}`;
+    if (prefetchedOffers.has(key)) continue;
+    prefetchedOffers.add(key);
+    if (prefetchedOffers.size > 32) prefetchedOffers.clear();
+    loadChampionPage(dir, { championId: resolvedId, slug }).catch(() => {});
+    loadGrades(dir, row?.name?.en || id, stats.statsPatch).catch(() => {});
+  }
 }
 
 let gameView = null;
@@ -953,7 +1023,12 @@ const gameFocusLoop = createGameFocusLoop({
     } else {
       gameView.active = active;
     }
-    if (active && prev === false) focusRegainedAt = Date.now();
+    if (active && prev === false) {
+      focusRegainedAt = Date.now();
+      if (live.inGame && live.isMayhem && (Number(live.level) || 0) >= 3 && !ocrBusy) {
+        scheduleOcr(true);
+      }
+    }
     syncOverlayVisibility(viewState());
   },
 });
@@ -998,19 +1073,25 @@ async function updateWindow() {
   }
   syncFocusLoop();
   const previous = gameView;
-  const pollStarted = Date.now();
+  const now = Date.now();
+  const skipSpawn = Boolean(gameFocusLoop.focusApplied() && gameView?.detected && now - lastGameWindowPollAt < 3000);
+  const pollStarted = now;
   try {
-    const polled = await gameWindow();
-    timingLog("focusPollWindowMs", Date.now() - pollStarted);
-    if (!gameView) gameView = polled;
-    else {
-      gameView.bounds = polled.bounds;
-      gameView.detected = polled.detected;
-      gameView.scale = polled.scale;
-      if (!gameFocusLoop.focusApplied() || gameFocusLoop.pollMayApplyActive(polled.active)) {
-        gameView.active = polled.active;
+    if (!skipSpawn) {
+      const polled = await gameWindow();
+      lastGameWindowPollAt = Date.now();
+      timingLog("focusPollWindowMs", lastGameWindowPollAt - pollStarted);
+      if (!gameView) gameView = polled;
+      else {
+        gameView.bounds = polled.bounds;
+        gameView.detected = polled.detected;
+        gameView.scale = polled.scale;
+        if (!gameFocusLoop.focusApplied() || gameFocusLoop.pollMayApplyActive(polled.active)) {
+          gameView.active = polled.active;
+        }
       }
     }
+
     if (!gameView.active) return;
     const bounds = gameView.bounds;
     if (previous?.scale !== gameView.scale || JSON.stringify(previous?.bounds) !== JSON.stringify(bounds)) {
@@ -1045,10 +1126,52 @@ async function updateWindow() {
 }
 
 let refreshing = false;
-async function refreshLive() {
-  if (refreshing) return;
+function scheduleLivePoll(immediate = false) {
+  if (headless || simDesktop || (simName && !simDesktop)) return;
+  if (pollTimer) clearTimeout(pollTimer);
+  const delay = immediate
+    ? 0
+    : nextPollDelayMs({
+        clientConnected,
+        wsConnected: Boolean(lcuWs && lcuWs.isConnected()),
+        phase: lastPhase,
+        inGame: Boolean(live.inGame),
+      });
+  pollTimer = setTimeout(async () => {
+    pollTimer = null;
+    await refreshLive();
+    scheduleLivePoll();
+  }, delay);
+}
+
+function triggerLiveRefresh(options = {}) {
+  pendingPollOptions = { ...(pendingPollOptions || {}), ...options };
+  if (wsWakeTimer) return;
+  wsWakeTimer = setTimeout(async () => {
+    wsWakeTimer = null;
+    const nextOptions = pendingPollOptions;
+    pendingPollOptions = null;
+    await refreshLive(nextOptions);
+    scheduleLivePoll();
+  }, 20);
+}
+
+async function refreshLive(pollOptions) {
+  if (refreshing) {
+    if (pollOptions) pendingPollOptions = { ...(pendingPollOptions || {}), ...pollOptions };
+    return;
+  }
   refreshing = true;
-  try { await pollLive(); } finally { refreshing = false; }
+  try {
+    await pollLive(pollOptions);
+  } finally {
+    refreshing = false;
+    if (pendingPollOptions) {
+      const queued = pendingPollOptions;
+      pendingPollOptions = null;
+      triggerLiveRefresh(queued);
+    }
+  }
 }
 
 const scoutWindow = require("./scoutWindow");
@@ -1064,16 +1187,27 @@ function updateScout(next) {
   });
 }
 
-async function pollLive() {
+async function pollLive(pollOptions) {
   if (simName && !simDesktop) return;
   if (simDesktop) return;
+  const prevInGame = Boolean(live.inGame);
+  const prevLevel = Number(live.level) || 0;
   try {
     if (liveMatch) {
       const next = await withTimeout(
-        Promise.resolve().then(() => liveMatch.poll()),
+        Promise.resolve().then(() =>
+          liveMatch.poll({
+            wsConnected: Boolean(lcuWs && lcuWs.isConnected()),
+            ...(pollOptions || {}),
+          }),
+        ),
         7000,
         "Live poll timed out",
       );
+      lastPhase = next.phase || "";
+      if (lcuWs && typeof liveMatch.currentAuth === "function") {
+        lcuWs.syncAuth(liveMatch.currentAuth());
+      }
       updateScout(next);
       const liveNext = next.live;
       if(wasInGame&&!liveNext.inGame&&["InProgress","Reconnect","GameStart"].includes(next.phase)&&++missingLive<5){
@@ -1147,12 +1281,24 @@ async function pollLive() {
         championPage = null;
         pageChampion = "";
       }
+      if (champSelect?.offer?.champions?.length) {
+        prefetchChampionOffers(champSelect.offer.champions);
+      }
       if (shouldPrefetchChampion({
         isMayhem: Boolean(liveNext.isMayhem || (next.mode && next.mode.isMayhem)),
         championId: mayhemChamp,
         champSelect: Boolean(next.champSelect),
         inGame: Boolean(liveNext.inGame),
       })) ensureChampionPage(mayhemChamp);
+      const nextLevel = Number(liveNext.level) || 0;
+      const crossedAugmentLevel =
+        liveNext.inGame &&
+        liveNext.isMayhem &&
+        ((prevLevel < 3 && nextLevel >= 3) ||
+          (nextLevel !== prevLevel && (nextLevel === 7 || nextLevel === 11 || nextLevel === 15)));
+      if ((!prevInGame && liveNext.inGame) || crossedAugmentLevel) {
+        scheduleOcr(true);
+      }
     } else {
       const next = await fetchLiveClientData();
       live = next;
@@ -1257,7 +1403,7 @@ async function refreshOcr() {
   }
 }
 
-function scheduleOcr() {
+function scheduleOcr(immediate = false) {
   if (ocrTimer) clearTimeout(ocrTimer);
   const watching = gameView?.active && live.isMayhem && !session.manual;
   let delay = ocrDelayMs({
@@ -1266,7 +1412,9 @@ function scheduleOcr() {
     level: live.level,
     cardsVisible: session.offerIds.some(Boolean),
   });
-  if (watching) {
+  if (immediate && watching && (Number(live.level) || 0) >= 3) {
+    delay = 0;
+  } else if (watching) {
     if (pendingTitles) delay = 35;
     else if (retryRead) delay = 130;
     else if (rimWatch) delay = 750; // Safety check while native title events are active.
@@ -2016,8 +2164,9 @@ function registerIpc() {
     if (patch && patch.hudNudge) next.hudNudge = { ...settings.hudNudge, ...patch.hudNudge };
     settings = normalizeSettings(next);
     saveSettings();
-    sendState();
-    return publicSettings(settings);
+    applyLoginItemSettings();
+    sendState({ forceDesktop: true });
+    return publicSettings(settings, currentInstallKind());
   });
   ipcMain.handle("personal-note-load", (_event, payload) => {
     const championId = Number(payload && payload.championId) || 0;
@@ -2270,16 +2419,41 @@ async function boot() {
   createOverlay();
   warmWorker();
   if (!headless) {
+    applyLoginItemSettings();
     createTray();
-    createDesktop(true, desktopTab);
+    if (!startHidden) {
+      createDesktop(true, desktopTab);
+    }
+    if (!simDesktop) {
+      lcuWs = createLcuWsClient({
+        onEvent: (event) => {
+          const uri = String(event?.uri || "");
+          if (
+            uri.includes("/lol-champ-select/v1/session") ||
+            uri.includes("/lol-lobby-team-builder/champ-select/v1/subset-champion-list")
+          ) {
+            triggerLiveRefresh({ forceChampSelect: true, forceGameflow: true });
+          } else if (uri.includes("/lol-gameflow/v1/")) {
+            triggerLiveRefresh({ forceGameflow: true, forceChampSelect: true });
+          }
+        },
+        onStatus: (wsUp) => {
+          log(`LCU websocket ${wsUp ? "connected" : "disconnected"}`);
+          scheduleLivePoll();
+        },
+      });
+      stopLockfileWatch = watchLockfile(() => {
+        if (!clientConnected) triggerLiveRefresh({ forceGameflow: true });
+      });
+    }
     if(!simDesktop)globalShortcut.register("CommandOrControl+Shift+F9",localReport);
     if (!simDesktop) globalShortcut.register("CommandOrControl+Shift+L", () => {
       scoutMuted = !scoutMuted;
       if (scoutMuted) scoutWindow.close();
     });
     globalShortcut.register("CommandOrControl+Shift+M", () => createDesktop(true, "live"));
-    await refreshLive();
-    pollTimer = setInterval(refreshLive, POLL_MS);
+    await refreshLive({ forceGameflow: true, forceChampSelect: true });
+    scheduleLivePoll();
     scheduleOcr();
     if (!simDesktop) {
       updater.check().then((next) => {
@@ -2337,13 +2511,20 @@ app.on("second-instance", () => createDesktop(true));
 app.on("window-all-closed", () => {
   if (headless) app.quit();
 });
+app.on("before-quit", () => {
+  isQuitting = true;
+});
 app.on("will-quit", () => {
-  scoutWindow.close();
+  isQuitting = true;
+  lcuWs?.close();
+  stopLockfileWatch?.();
+  if (wsWakeTimer) clearTimeout(wsWakeTimer);
+  scoutWindow.destroy();
   require("./spellReminder").hide();
   rimWatch?.kill();
   gameFocusLoop.stop();
   stopFocusWatch();
   globalShortcut.unregisterAll();
-  if (pollTimer) clearInterval(pollTimer);
+  if (pollTimer) clearTimeout(pollTimer);
   if (ocrTimer) clearTimeout(ocrTimer);
 });

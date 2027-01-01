@@ -58,6 +58,11 @@ const { publishedSkills, applyPublishedSkills } = require("../shared/publishedSk
 const { champSelectOptions, statsModeFor, indexChampStats } = require("../shared/champSelectStats");
 const { loadModeStats } = require("./champSelectStats");
 const { championIds } = require("../../bundled/shop.json");
+const {
+  IN_GAME_PHASES,
+  shouldPollLiveClientWhenIdle,
+  shouldPollGameflowInGame,
+} = require("../shared/pollSchedule");
 
 function createLiveMatch(options = {}) {
   const ranksByPuuid = {};
@@ -79,6 +84,10 @@ function createLiveMatch(options = {}) {
   });
   let matchKey = "";
   let region = "";
+  let lastAuthKey = "";
+  let lastAuth = null;
+  let lastGameflowAt = 0;
+  let lastIdleLiveCheckAt = 0;
   let catalog = options.catalog || { champions: [] };
   const syncShop = (options.createShopSync || require("./shopSync").createShopSync)({
     log: typeof options.log === "function" ? options.log : () => {},
@@ -1167,8 +1176,11 @@ function createLiveMatch(options = {}) {
     return confirmedLocalChampionId || 0;
   }
 
-  async function poll() {
+  async function poll(pollOptions = {}) {
     const pollStarted = Date.now();
+    const wsConnected = Boolean(pollOptions && pollOptions.wsConnected);
+    const forceGameflow = Boolean(pollOptions && pollOptions.forceGameflow);
+    const forceChampSelect = Boolean(pollOptions && pollOptions.forceChampSelect);
     let auth = null;
     let session = null;
     let freshSelect = null;
@@ -1179,45 +1191,72 @@ function createLiveMatch(options = {}) {
     } catch (_error) {
       auth = null;
     }
+    const nextAuthKey = auth && auth.port && auth.password ? `${auth.port}:${auth.password}` : "";
+    if (nextAuthKey !== lastAuthKey) {
+      lastAuthKey = nextAuthKey;
+      lastGameflowAt = 0;
+      if (!nextAuthKey) region = "";
+    }
+    lastAuth = auth;
     clientConnected = Boolean(auth);
     if (auth) {
-      const regionStarted = Date.now();
-      const gameflowStarted = Date.now();
-      const champStarted = Date.now();
-      const [regionSettled, gameflowSettled, champSettled] = await Promise.allSettled([
-        withTimeout(Promise.resolve().then(() => getRegion(auth)), 1800, "Region lookup timed out"),
-        withTimeout(Promise.resolve().then(() => getGameflow(auth)), 1800, "Gameflow timed out"),
-        readChampSelectSession(auth),
-      ]);
-      if (regionSettled.status === "fulfilled") {
-        logTiming("regionMs", Date.now() - regionStarted);
-        const nextRegion = regionFromLocale(regionSettled.value);
-        if (nextRegion) region = nextRegion;
-      } else {
-        logTiming("regionMs", Date.now() - regionStarted);
-        /* keep the last known region */
-      }
-      if (gameflowSettled.status === "fulfilled") {
-        logTiming("gameflowMs", Date.now() - gameflowStarted);
-        session = gameflowSettled.value;
-        gameflowFresh = true;
-      } else {
-        logTiming("gameflowMs", Date.now() - gameflowStarted);
-        session = null;
+      const fastInGame =
+        !forceGameflow &&
+        !forceChampSelect &&
+        Boolean(lastLive && lastLive.inGame) &&
+        Boolean(lastSession && IN_GAME_PHASES.has(lastSession.phase)) &&
+        !shouldPollGameflowInGame(wsConnected, lastGameflowAt, pollStarted);
+
+      if (fastInGame) {
+        session = lastSession;
         gameflowFresh = false;
-      }
-      if (champSettled.status === "fulfilled") {
-        logTiming("champSelectMs", Date.now() - champStarted);
-        freshSelect = champSettled.value.session;
-        selectSession = applyChampSelectResult(champSettled.value);
       } else {
-        logTiming("champSelectMs", Date.now() - champStarted);
-        selectSession = applyChampSelectResult({
-          session: null,
-          fetchId: champSelectFetchSeq,
-          timedOut: true,
-          stale: false,
-        });
+        const needRegion = !region;
+        const skipChampSelect =
+          !forceChampSelect &&
+          Boolean(lastSession && IN_GAME_PHASES.has(lastSession.phase) && lastLive && lastLive.inGame);
+        const regionStarted = Date.now();
+        const gameflowStarted = Date.now();
+        const champStarted = Date.now();
+        const [regionSettled, gameflowSettled, champSettled] = await Promise.allSettled([
+          needRegion
+            ? withTimeout(Promise.resolve().then(() => getRegion(auth)), 1800, "Region lookup timed out")
+            : Promise.resolve(null),
+          withTimeout(Promise.resolve().then(() => getGameflow(auth)), 1800, "Gameflow timed out"),
+          skipChampSelect ? Promise.resolve(null) : readChampSelectSession(auth),
+        ]);
+        if (needRegion) {
+          logTiming("regionMs", Date.now() - regionStarted);
+          if (regionSettled.status === "fulfilled") {
+            const nextRegion = regionFromLocale(regionSettled.value);
+            if (nextRegion) region = nextRegion;
+          }
+        }
+        if (gameflowSettled.status === "fulfilled") {
+          logTiming("gameflowMs", Date.now() - gameflowStarted);
+          session = gameflowSettled.value;
+          gameflowFresh = true;
+          lastGameflowAt = Date.now();
+        } else {
+          logTiming("gameflowMs", Date.now() - gameflowStarted);
+          session = null;
+          gameflowFresh = false;
+        }
+        if (!skipChampSelect) {
+          if (champSettled.status === "fulfilled") {
+            logTiming("champSelectMs", Date.now() - champStarted);
+            freshSelect = champSettled.value.session;
+            selectSession = applyChampSelectResult(champSettled.value);
+          } else {
+            logTiming("champSelectMs", Date.now() - champStarted);
+            selectSession = applyChampSelectResult({
+              session: null,
+              fetchId: champSelectFetchSeq,
+              timedOut: true,
+              stale: false,
+            });
+          }
+        }
       }
     } else {
       session = null;
@@ -1235,11 +1274,20 @@ function createLiveMatch(options = {}) {
       previous: lastSession,
     });
     let payload = null;
-    if (shouldFetchLiveClient(provisionalSession, selectSession)) {
+    const idleWithoutClient = !auth && !(lastLive && lastLive.inGame);
+    const allowLiveFetch =
+      shouldFetchLiveClient(provisionalSession, selectSession) &&
+      (!idleWithoutClient || shouldPollLiveClientWhenIdle(lastIdleLiveCheckAt, pollStarted));
+    if (allowLiveFetch) {
+      if (idleWithoutClient) lastIdleLiveCheckAt = pollStarted;
       try {
         payload = await withTimeout(Promise.resolve().then(() => fetchLive()), 1200, "Live client timed out");
       } catch (_error) {
         payload = null;
+      }
+      if (!payload && lastLive && lastLive.inGame) {
+        // Force a fresh gameflow check on the next poll if the game may have ended.
+        lastGameflowAt = 0;
       }
     }
 
@@ -1425,6 +1473,7 @@ function createLiveMatch(options = {}) {
 
   return {
     poll,
+    currentAuth: () => lastAuth,
     setCatalog,
     ranksByPuuid,
     currentBuild,

@@ -6,6 +6,12 @@ const { interpretLiveData } = require("../shared/liveClient");
 const LIVE_HOST = "127.0.0.1";
 const LIVE_PORT = 2999;
 const LIVE_PATH = "/liveclientdata/allgamedata";
+const liveAgent = new https.Agent({
+  keepAlive: true,
+  keepAliveMsecs: 15000,
+  maxSockets: 4,
+  rejectUnauthorized: false,
+});
 
 function fetchLivePayload(options = {}) {
   const host = options.host || LIVE_HOST;
@@ -28,6 +34,7 @@ function fetchLivePayload(options = {}) {
         host,
         port,
         path: requestPath,
+        agent: liveAgent,
         rejectUnauthorized: false,
         timeout: timeoutMs,
         headers: { Accept: "application/json" },

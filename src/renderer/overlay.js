@@ -6,6 +6,13 @@ const skillEl = document.getElementById("skill-highlight");
 const hudMock = document.getElementById("hud-mock");
 
 let lastNudge = {};
+let lastLayoutKey = "";
+let lastSceneKey = "";
+let lastNotesKey = "";
+let lastNotesAnchorKey = "";
+let lastSkillKey = "";
+let lastAppearanceKey = "";
+let lastShoppingKey = "";
 
 function iconNode(card) {
   const source = card.icon || "";
@@ -28,10 +35,32 @@ function placeholder(name) {
   return node;
 }
 
-function renderNotes(notes, visible, championName) {
+function applyNoteAppearance(appearance) {
+  const a = appearance || {};
+  notesEl.style.opacity = (a.opacity || 100) / 100;
+  for (const el of notesEl.querySelectorAll(".note")) {
+    el.style.borderTopColor = a.accent || "";
+    el.style.height = a.compact ? "45px" : "";
+    const title = el.querySelector("b");
+    if (title) title.style.fontSize = (a.size || 14) + "px";
+  }
+}
+
+function renderNotes(notes, visible, championName, appearance) {
+  const key = JSON.stringify({ visible: Boolean(visible), championName: championName || "", notes: notes || [] });
+  if (key === lastNotesKey) {
+    const appKey = JSON.stringify(appearance || {});
+    if (appKey !== lastAppearanceKey) {
+      applyNoteAppearance(appearance);
+      lastAppearanceKey = appKey;
+    }
+    return;
+  }
+  lastNotesKey = key;
   notesEl.replaceChildren();
   notesEl.hidden = !visible;
   if (!visible) return;
+  const fragment = document.createDocumentFragment();
   for (const note of notes) {
     const card = document.createElement("div");
     card.className = "note";
@@ -40,8 +69,8 @@ function renderNotes(notes, visible, championName) {
 
     const grade = document.createElement("strong");
     grade.className = "grade";
-    const letter = note.ability || (note.grade==="S++"||note.grade==="S+"?note.grade:displayGrade(note));
-    if(letter.length>1)grade.style.fontSize="14px";
+    const letter = note.ability || (note.grade === "S++" || note.grade === "S+" ? note.grade : displayGrade(note));
+    if (letter.length > 1) grade.style.fontSize = "14px";
     grade.dataset.grade = note.grade || "";
     grade.dataset.tone = note.best ? "gold" : gradeTone(note.grade);
     grade.textContent = letter;
@@ -52,7 +81,13 @@ function renderNotes(notes, visible, championName) {
     const title = document.createElement("b");
     title.textContent = note.name || "";
     const subtitle = document.createElement("small");
-    const line = note.destiny?pillSubtitle(note,championName):note.reroll?{detail:"Weak set · reroll option"}:note.context?{detail:note.context}:pillSubtitle(note, championName);
+    const line = note.destiny
+      ? pillSubtitle(note, championName)
+      : note.reroll
+        ? { detail: "Weak set · reroll option" }
+        : note.context
+          ? { detail: note.context }
+          : pillSubtitle(note, championName);
     if (line.topPick) {
       const mark = document.createElement("span");
       mark.className = "top-label";
@@ -72,11 +107,17 @@ function renderNotes(notes, visible, championName) {
       badge.textContent = chip;
       card.appendChild(badge);
     }
-    notesEl.appendChild(card);
+    fragment.appendChild(card);
   }
+  notesEl.appendChild(fragment);
+  applyNoteAppearance(appearance);
+  lastAppearanceKey = JSON.stringify(appearance || {});
 }
 
 function renderScene(scene) {
+  const key = JSON.stringify(scene || null);
+  if (key === lastSceneKey) return;
+  lastSceneKey = key;
   const sceneEl = document.getElementById("scene");
   if (!scene) {
     sceneEl.hidden = true;
@@ -87,6 +128,7 @@ function renderScene(scene) {
   document.getElementById("scene-sub").textContent = scene.subtitle || "";
   const cards = document.getElementById("cards");
   cards.replaceChildren();
+  const fragment = document.createDocumentFragment();
   for (const card of scene.cards || []) {
     const node = document.createElement("div");
     node.className = "augment";
@@ -100,18 +142,25 @@ function renderScene(scene) {
     effect.className = "effect";
     effect.textContent = card.effect || "";
     node.append(iconNode(card), name, rarity, effect);
-    cards.appendChild(node);
+    fragment.appendChild(node);
   }
+  cards.appendChild(fragment);
 }
 
 function renderSkillHighlight(highlight, hud, sim) {
+  const key = JSON.stringify({ highlight: highlight || null, hud: hud || null, sim: Boolean(sim) });
+  if (key === lastSkillKey) return;
+  lastSkillKey = key;
   if (hudMock) hudMock.hidden = !(sim && highlight && highlight.visible);
   if (!highlight || !highlight.visible || !highlight.ability) {
     skillEl.hidden = true;
     return;
   }
   const slot = hudSlot(highlight.ability, hud);
-  if (!slot) { skillEl.hidden = true; return; }
+  if (!slot) {
+    skillEl.hidden = true;
+    return;
+  }
   const badge = skillEl.querySelector(".skill-badge");
   badge.textContent = "▲  " + highlight.ability;
   const sheen = document.createElement("span");
@@ -136,6 +185,7 @@ function renderSkillHighlight(highlight, hud, sim) {
 
 function iconsSettled() {
   const images = Array.from(document.images);
+  if (!images.length) return Promise.resolve();
   const waits = images.map((image) => {
     if (image.complete) return Promise.resolve();
     return new Promise((resolve) => {
@@ -151,11 +201,22 @@ function iconsSettled() {
 
 function layout(nudge) {
   lastNudge = nudge || {};
+  const key = `${window.innerWidth}x${window.innerHeight}`;
+  if (key === lastLayoutKey) return;
+  lastLayoutKey = key;
   const { x, y, scale } = stageLayout(window.innerWidth, window.innerHeight);
   stage.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
 }
 
 function placeNotes(frame, nudge) {
+  const key = JSON.stringify({
+    frame: frame || null,
+    nudge: nudge || null,
+    w: window.innerWidth,
+    h: window.innerHeight,
+  });
+  if (key === lastNotesAnchorKey) return;
+  lastNotesAnchorKey = key;
   const stageBox = stageLayout(window.innerWidth, window.innerHeight);
   const anchor = overlayPillAnchor({
     frame,
@@ -170,6 +231,16 @@ function placeNotes(frame, nudge) {
   notesEl.style.setProperty("--pitch", anchor.pitch + "px");
 }
 
+function renderShopping(shopping) {
+  const key = JSON.stringify(shopping || []);
+  if (key === lastShoppingKey) return;
+  lastShoppingKey = key;
+  const shop = document.getElementById("death-shop") || document.body.appendChild(document.createElement("div"));
+  shop.id = "death-shop";
+  shop.hidden = !shopping?.length;
+  shop.textContent = "Shop · " + (shopping || []).join("   /   ");
+}
+
 let toldReady = false;
 
 window.mayhem.onState(async (state) => {
@@ -177,20 +248,9 @@ window.mayhem.onState(async (state) => {
   layout(state.nudge);
   renderScene(state.scene);
   placeNotes(state.cardFrame, state.nudge);
-  renderNotes(state.notes || [], state.visible, state.championName);
+  renderNotes(state.notes || [], state.visible, state.championName, state.appearance);
   renderSkillHighlight(state.skillHighlight, state.hud, state.sim);
-  const a=state.appearance||{};
-  notesEl.style.opacity=(a.opacity||100)/100;
-  for(const el of notesEl.querySelectorAll(".note")){
-    el.style.borderTopColor=a.accent||"";
-    if(a.compact)el.style.height="45px";
-    const title=el.querySelector("b");
-    if(title)title.style.fontSize=(a.size||14)+"px";
-  }
-  const shop=document.getElementById("death-shop")||document.body.appendChild(document.createElement("div"));
-  shop.id="death-shop";
-  shop.hidden=!state.shopping?.length;
-  shop.textContent="Shop · "+(state.shopping||[]).join("   /   ");
+  renderShopping(state.shopping);
   if (!toldReady) {
     toldReady = true;
     await iconsSettled();
@@ -198,4 +258,8 @@ window.mayhem.onState(async (state) => {
   }
 });
 
-window.addEventListener("resize", () => layout(lastNudge));
+window.addEventListener("resize", () => {
+  lastLayoutKey = "";
+  lastNotesAnchorKey = "";
+  layout(lastNudge);
+});

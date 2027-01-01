@@ -10,7 +10,16 @@ const {
   lcuAuthHeader,
 } = require("../shared/lockfile");
 
+const { shouldCheckProcessFallback } = require("../shared/pollSchedule");
+
 const LCU_HOST = "127.0.0.1";
+const lcuAgent = new https.Agent({
+  keepAlive: true,
+  keepAliveMsecs: 15000,
+  maxSockets: 8,
+  rejectUnauthorized: false,
+});
+let lastProcessScanAt = 0;
 
 function readLockfile(file) {
   try {
@@ -62,9 +71,14 @@ function readProcessCommandLines() {
   });
 }
 
-async function findClientAuth() {
+async function findClientAuth(options = {}) {
   const fromFile = findLockfileAuth();
   if (fromFile) return fromFile;
+  const now = Date.now();
+  if (!options.forceProcessScan && !shouldCheckProcessFallback(lastProcessScanAt, now)) {
+    return null;
+  }
+  lastProcessScanAt = now;
   const lines = await readProcessCommandLines();
   for (const line of lines) {
     const parsed = parseClientArgs(line);
@@ -112,6 +126,7 @@ function lcuRequest(auth, method, apiPath, body, timeout = 2500) {
         port: auth.port,
         path: apiPath,
         method: verb,
+        agent: lcuAgent,
         rejectUnauthorized: false,
         timeout,
         headers,
@@ -261,6 +276,57 @@ async function readSummonerByRiotId(auth, gameName, tagLine) {
   return null;
 }
 
+function watchLockfile(onChange) {
+  const path = require("path");
+  const dirs = new Set();
+  for (const file of lockfileCandidates(clientDir ? [clientDir] : [])) {
+    const dir = path.dirname(file);
+    try {
+      if (fs.existsSync(dir)) dirs.add(dir);
+    } catch {
+      /* ignore inaccessible directory */
+    }
+  }
+  const watchers = [];
+  let timer = null;
+  const notify = () => {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      try {
+        onChange();
+      } catch {
+        /* ignore */
+      }
+    }, 80);
+  };
+  for (const dir of dirs) {
+    try {
+      const watcher = fs.watch(dir, { persistent: false }, (_eventType, filename) => {
+        if (!filename || String(filename).toLowerCase() === "lockfile") notify();
+      });
+      watcher.on("error", () => {});
+      watchers.push(watcher);
+    } catch {
+      /* ignore watch failures */
+    }
+  }
+  return () => {
+    if (timer) clearTimeout(timer);
+    for (const watcher of watchers) {
+      try {
+        watcher.close();
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+}
+
+function resetAuthThrottleForTests() {
+  lastProcessScanAt = 0;
+}
+
 module.exports = {
   clientDirectory: () => clientDir,
   LCU_HOST,
@@ -277,4 +343,6 @@ module.exports = {
   readSummonerByRiotId,
   readSummonerByPuuid,
   summonerPuuid,
+  watchLockfile,
+  resetAuthThrottleForTests,
 };
