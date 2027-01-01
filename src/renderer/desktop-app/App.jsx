@@ -1102,17 +1102,6 @@ function HistoryMatch({ match }) {
             <time className="history-date" dateTime={date.toISOString()} title={matchDate.format(date)}>{matchDate.format(date)}</time>
           ) : null}
         </span>
-        {match.items?.length ? (
-          <span className="history-items" role="group" aria-label="Items">
-            <span className="history-items-inner">
-              {match.items.slice(0, 6).map((item, i) => (
-                <span className="history-summary-item" key={i} title={item.name} role="img" aria-label={item.name || String(item.id)}>
-                  <Icon src={itemUrl(item.id)} name={item.name} />
-                </span>
-              ))}
-            </span>
-          </span>
-        ) : null}
         <span className="history-stats">
           <span className="history-summary-kda" aria-label={kda ? "KDA " + kda.kills + " / " + kda.deaths + " / " + kda.assists : "KDA unavailable"}>
             {kda ? (
@@ -1133,6 +1122,17 @@ function HistoryMatch({ match }) {
             {match.damage != null && <span className="history-summary-damage">Damage <strong>{match.damage.toLocaleString()}</strong></span>}
           </span>
         </span>
+        {match.items?.length ? (
+          <span className="history-items" role="group" aria-label="Items">
+            <span className="history-items-inner">
+              {match.items.slice(0, 6).map((item, i) => (
+                <span className="history-summary-item" key={i} title={item.name} role="img" aria-label={item.name || String(item.id)}>
+                  <Icon src={itemUrl(item.id)} name={item.name} />
+                </span>
+              ))}
+            </span>
+          </span>
+        ) : null}
         {expandable && <ChevronRight className="history-arrow" size={16} aria-hidden="true" />}
       </Row>
       {expandable && (
