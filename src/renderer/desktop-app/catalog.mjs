@@ -14,6 +14,13 @@ export function roster(rows) {
     .sort((a,b) => a.name.localeCompare(b.name, "en"));
 }
 
+export function previewOptions(skin, variant) {
+  if (variant) return [{ src: variant.image, caption: variant.name || "Chroma" }];
+  const portrait = { src: skin.portrait, caption: "Loading screen art" };
+  const model = { src: skin.model, caption: "Original model" };
+  return skin.chromas.length ? [model, portrait] : [portrait, model];
+}
+
 export function collection(data) {
   return data.skins.map(s => {
     const splash = asset(s.uncenteredSplashPath || s.splashPath);

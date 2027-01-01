@@ -1,20 +1,26 @@
 import { useEffect, useState, useRef } from "react";
 import { ArrowLeft, Images, Maximize2, Search, X } from "lucide-react";
-import { catalog } from "./catalog.mjs";
+import { catalog, previewOptions } from "./catalog.mjs";
 
-function Photo({ src, fallback, label = "", lazy = false, onFallback }) {
+function Photo({ src, fallback, label = "", lazy = false, previews }) {
   const [failed, setFailed] = useState([]);
-  const url = [src, fallback].find(path => path && !failed.includes(path));
-  if (!url) return <span className="art-missing">{label ? "Preview unavailable" : "◇"}</span>;
-  return <img src={url} alt={label} loading={lazy ? "lazy" : "eager"} decoding="async"
-    onError={() => { setFailed(list => [...list, url]); onFallback?.(); }} />;
+  const options = previews || [{ src }, { src: fallback }];
+  const current = options.find(option => option.src && !failed.includes(option.src));
+  const url = current?.src;
+  const image = url ? <img src={url} alt={label} loading={lazy ? "lazy" : "eager"} decoding="async"
+    onError={() => setFailed(list => [...list, url])} />
+    : <span className="art-missing">{label ? "Preview unavailable" : "◇"}</span>;
+  if (!previews) return image;
+  return <div className="art-model">
+    <div className="art-preview">{image}</div>
+    <small>{current?.caption || label}</small>
+  </div>;
 }
 
 function Showcase({ skins }) {
   const [expanded, setExpanded] = useState(false);
   const [index, select] = useState(0);
   const [variant, setVariant] = useState(null);
-  const [portrait, setPortrait] = useState(false);
   const dialog = useRef(null);
   const top = useRef(null);
   const skin = skins[index];
@@ -27,11 +33,7 @@ function Showcase({ skins }) {
         <Maximize2 size={18} />
         <span><small>{skin.legacy ? "Legacy · " : ""}Splash art</small>{skin.name}</span>
       </button>
-      <div className="art-model">
-        <Photo key={variant?.id || skin.id} src={variant ? variant.image : skin.model} fallback={variant ? "" : skin.portrait}
-          onFallback={() => { if (!variant) setPortrait(true); }} label={variant?.name || skin.name} />
-        <small>{variant?.name || (portrait || !skin.model ? "Loading screen art" : "Original model")}</small>
-      </div>
+      <Photo key={variant?.id || skin.id} previews={previewOptions(skin, variant)} label={variant?.name || skin.name} />
     </div>
     <dialog ref={dialog} aria-label={skin.name} className="art-dialog" onClose={() => setExpanded(false)} onClick={() => dialog.current.close()}>
       {expanded && <Photo key={skin.id} src={skin.splash} fallback={skin.centered || skin.tile} label={skin.name} />}
@@ -53,7 +55,6 @@ function Showcase({ skins }) {
       {skins.map((s,i) => <button key={s.id} aria-pressed={index === i} onClick={() => {
         select(i);
         setVariant(null);
-        if (index !== i) setPortrait(false);
         top.current.scrollIntoView({block:"nearest"});
       }}>
         <Photo src={s.tile} fallback={s.centered} lazy />
