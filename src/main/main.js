@@ -83,6 +83,16 @@ const { createUpdater } = require("./updater");
 const codeChannel = require("./codeChannel");
 const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
+const { readAvoidList, writeAvoidList } = require("./avoidListStore");
+const {
+  addAvoided,
+  removeAvoided,
+  setAvoidNote,
+  findAvoided,
+  createAvoidAlertState,
+  updateAvoidAlert,
+  dismissAvoidAlert,
+} = require("../shared/avoidList");
 const { enemyCounterTips } = require("../shared/enemyCounters");
 const { findClientAuth, lcuRequest, readMatchHistoryGame, readRankedStats, summonerPuuid, watchLockfile } = require("./lcu");
 const { createLcuWsClient } = require("./lcuWs");
@@ -160,6 +170,82 @@ let overlayReady = false;
 let desktopReady = false;
 let live = { inGame: false, isMayhem: false };
 let roster = null;
+let avoidAlertState = createAvoidAlertState();
+let avoidForegroundSession = 0;
+let avoidPreviewList = null;
+
+function avoidListNow() {
+  if (avoidPreviewList) return avoidPreviewList;
+  try {
+    return readAvoidList(app.getPath("userData"));
+  } catch (_error) {
+    return [];
+  }
+}
+
+function currentAvoidPhase() {
+  try {
+    return (liveMatch && typeof liveMatch.currentSnapshot === "function" && liveMatch.currentSnapshot().phase) || "";
+  } catch (_error) {
+    return "";
+  }
+}
+
+function refreshAvoidAlert() {
+  avoidAlertState = updateAvoidAlert(avoidAlertState, {
+    roster,
+    list: avoidListNow(),
+    phase: currentAvoidPhase(),
+  });
+  maybeForegroundForAvoid();
+  return avoidAlertState;
+}
+
+function avoidPayload() {
+  const state = refreshAvoidAlert();
+  return {
+    avoidList: avoidListNow(),
+    avoidAlert: (state.visible || []).map((hit) => ({
+      key: hit.key,
+      name: hit.name,
+      champion: hit.champion,
+      relation: hit.relation,
+      label: hit.label,
+      note: hit.note,
+      addedAt: hit.addedAt,
+    })),
+  };
+}
+
+// Bring the window forward for an avoid alert only under the same conditions that
+// bring it forward for Mayhem champion choices, and only while it sits in the tray.
+function maybeForegroundForAvoid() {
+  try {
+    if (simDesktop || headless || screenshotPath) return;
+    if (!avoidAlertState.visible || !avoidAlertState.visible.length) return;
+    if (avoidForegroundSession === avoidAlertState.session) return;
+    if (!desktop || desktop.isDestroyed() || desktop.isVisible()) return;
+    const phase = currentAvoidPhase();
+    const offer = champSelect && champSelect.offer;
+    const mode = desktopMode();
+    if (phase !== "ChampSelect" || !offer || !Array.isArray(offer.champions) || offer.champions.length < 2) return;
+    if (!(mode && mode.isMayhem)) return;
+    if (settings.foregroundChampSelectOffer === false) return;
+    avoidForegroundSession = avoidAlertState.session;
+    focusDesktopForChampOffer();
+  } catch (error) {
+    log("Avoid alert foreground: " + error.message);
+  }
+}
+
+function avoidGameId() {
+  try {
+    const snap = liveMatch && liveMatch.currentSnapshot && liveMatch.currentSnapshot();
+    return (snap && snap.gameId && snap.gameId !== "pending" ? String(snap.gameId) : "") || (lastGameId || "");
+  } catch (_error) {
+    return "";
+  }
+}
 let championBuild = null;
 let clientConnected = false;
 let champSelect = null;
@@ -703,6 +789,7 @@ function desktopPayload(kind) {
       counterTips: enemyCounterTips(roster, { items: live?.items }),
       yearInAccount,
       yearInLolYear: selectedYearInLolYear(),
+      ...avoidPayload(),
     });
   }
   return liveDesktopPayload({
@@ -725,6 +812,7 @@ function desktopPayload(kind) {
     counterTips: enemyCounterTips(roster, { items: live?.items }),
     yearInAccount,
     yearInLolYear: selectedYearInLolYear(),
+    ...avoidPayload(),
   });
 }
 
@@ -1194,7 +1282,8 @@ function updateScout(next) {
   if (!next.phase || !["ChampSelect","GameStart","InProgress","Reconnect"].includes(next.phase)) scoutMuted=false;
   if (next.phase === "ChampSelect" || ["Lobby","EndOfGame","GameStart"].includes(next.phase)) scoutStarted = false;
   if (next.live?.inGame && next.live.gameTime > 0) scoutStarted = true;
-  scoutWindow.update(next,settings.showScoutPanel && !scoutMuted && !scoutStarted).catch(error=>{
+  const avoidHits = refreshAvoidAlert().visible || [];
+  scoutWindow.update({ ...next, avoidAlert: avoidHits },settings.showScoutPanel && !scoutMuted && !scoutStarted).catch(error=>{
     scoutWindow.close();
     log("Scouting panel: "+error.message);
   });
@@ -1776,6 +1865,22 @@ function applySimDesktop() {
     liveView = "players";
     loadDesktopLiveFixture();
     seedPlayersDuoDemo();
+  } else if (mode === "avoid") {
+    desktopTab = "live";
+    liveView = "players";
+    loadDesktopLiveFixture();
+    seedPlayersDuoDemo();
+    const everyone = [...(roster.blue || []), ...(roster.red || [])].filter((player) => !player.you && !player.hidden && !player.anonymous);
+    const you = [...(roster.blue || []), ...(roster.red || [])].find((player) => player.you);
+    const side = (you && you.team) || "blue";
+    const ally = everyone.find((player) => player.team === side);
+    const enemy = everyone.find((player) => player.team !== side);
+    let preview = [];
+    if (ally) preview = addAvoided(preview, ally, { note: "Left the game early", addedAt: "2026-12-28T20:00:00.000Z" }).list;
+    if (enemy) preview = addAvoided(preview, enemy, { addedAt: "2026-12-30T20:00:00.000Z" }).list;
+    const extra = everyone.find((player) => player !== ally && player !== enemy && player.team === side);
+    if (extra) preview = addAvoided(preview, extra, { addedAt: "2026-12-20T20:00:00.000Z" }).list;
+    avoidPreviewList = preview;
   } else if (mode === "velkoz" || mode === "live-velkoz") {
     desktopTab = "live";
     liveView = "guide";
@@ -2167,6 +2272,36 @@ function registerIpc() {
     if (!url) return false;
     await shell.openExternal(url);
     return true;
+  });
+  ipcMain.handle("avoid-add", (_event, payload) => {
+    const player = payload && payload.player;
+    const dir = app.getPath("userData");
+    const result = addAvoided(readAvoidList(dir), player, {
+      note: payload && typeof payload.note === "string" ? payload.note : undefined,
+      gameId: avoidGameId(),
+    });
+    const list = writeAvoidList(dir, result.list);
+    sendState({ forceDesktop: true });
+    return { list, alert: avoidAlertState.visible || [] };
+  });
+  ipcMain.handle("avoid-remove", (_event, payload) => {
+    const dir = app.getPath("userData");
+    const key = payload && typeof payload === "object" ? payload.key || payload : payload;
+    const result = removeAvoided(readAvoidList(dir), key);
+    const list = writeAvoidList(dir, result.list);
+    sendState({ forceDesktop: true });
+    return { list };
+  });
+  ipcMain.handle("avoid-note", (_event, payload) => {
+    const dir = app.getPath("userData");
+    const list = writeAvoidList(dir, setAvoidNote(readAvoidList(dir), payload && payload.key, payload && payload.note));
+    sendState({ forceDesktop: true });
+    return { list };
+  });
+  ipcMain.handle("avoid-dismiss", () => {
+    avoidAlertState = dismissAvoidAlert(avoidAlertState);
+    sendState({ forceDesktop: true });
+    return { ok: true };
   });
   ipcMain.handle("local-report",localReport);
   ipcMain.handle("owned-skins", event => readOwnedSkins(withClientRequest,

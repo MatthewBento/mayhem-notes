@@ -17,6 +17,9 @@ import {
   Search,
   Settings,
   Sparkles,
+  UserX,
+  TriangleAlert,
+  X,
 } from "lucide-react";
 import Skins from "./Skins.jsx";
 import { setAppearance } from "../appearance.mjs";
@@ -28,6 +31,9 @@ import localHistoryApi from "../../shared/localHistory.js";
 import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
 import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
 import historyScoreboardApi from "../../shared/historyScoreboard.js";
+import avoidListApi from "../../shared/avoidList.js";
+
+const { findAvoided, entryKey } = avoidListApi;
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import championOfferViewApi from "../../shared/championOfferView.js";
 import personalNotesApi from "../../shared/personalNotes.js";
@@ -321,6 +327,7 @@ export default function App() {
 
       <main key={tab} className={`main view-${tab}${tab === "builds" || tab === "history" || tab === "recaps" ? " main-fill" : ""}`}>
         {tab !== "settings" && <UpdateBanner update={ui.update} />}
+        {tab === "live" && <AvoidAlertBanner alert={ui.avoidAlert || []} />}
         {tab === "skins" && <Skins connected={!!ui.clientConnected} />}
         {tab === "live" && (
           <section className={panels.showPlayers && roster.champSelect ? "select-lobby" : undefined}>
@@ -441,7 +448,7 @@ export default function App() {
             {panels.showPlayers && (
               <div id="live-players">
                 {canScoutPlayers(roster) ? (
-                  <PlayersView roster={roster} offer={ui.champSelect?.offer} benchOptions={ui.benchOptions} />
+                  <PlayersView roster={roster} offer={ui.champSelect?.offer} benchOptions={ui.benchOptions} avoidList={ui.avoidList || []} />
                 ) : (
                   <div className="waiting">
                     <p role="status">{roster.message || "Players appear when League reveals the lobby."}</p>
@@ -494,6 +501,7 @@ export default function App() {
             setItemSetStatus={setItemSetStatus}
             update={ui.update}
             appVersion={ui.appVersion}
+            avoidList={ui.avoidList || []}
           />
         )}
       </main>
@@ -1608,7 +1616,47 @@ function ChampSelectTeamComp({ roster, offer, benchOptions, compact = false }) {
   );
 }
 
-function PlayersView({ roster, offer, benchOptions }) {
+function AvoidAlertBanner({ alert }) {
+  if (!alert || !alert.length) return null;
+  const when = (value) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
+  };
+  return (
+    <div className="avoid-alert" role="alert">
+      <TriangleAlert className="avoid-alert-icon" size={34} aria-hidden="true" />
+      <div className="avoid-alert-body">
+        <strong className="avoid-alert-title">
+          {alert.length === 1 ? "Avoid list: 1 player in this game" : `Avoid list: ${alert.length} players in this game`}
+        </strong>
+        <ul className="avoid-alert-list">
+          {alert.map((hit) => (
+            <li key={hit.key}>
+              <span className="avoid-alert-name">{hit.name}</span>
+              {hit.champion ? <span className="avoid-alert-champ">{hit.champion}</span> : null}
+              <span className={`avoid-alert-side ${hit.relation === "ally" ? "ally" : "opponent"}`}>{hit.label}</span>
+              <span className="avoid-alert-meta">
+                {hit.note ? `${hit.note} · ` : ""}
+                {hit.addedAt ? `Added ${when(hit.addedAt)}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <button
+        type="button"
+        className="avoid-alert-dismiss"
+        aria-label="Dismiss avoid alert"
+        title="Dismiss"
+        onClick={() => window.mayhem?.avoidDismiss?.()}
+      >
+        <X size={18} />
+      </button>
+    </div>
+  );
+}
+
+function PlayersView({ roster, offer, benchOptions, avoidList = [] }) {
   const blocks = teamBlocks(roster);
   const you = youPlayer(roster);
   const yourSide = you && you.team === "red" ? "red" : "blue";
@@ -1645,9 +1693,9 @@ function PlayersView({ roster, offer, benchOptions }) {
               <span className="scout-h-player">Player</span>
               <span className="scout-h-rank">Rank</span>
               <span className="scout-h-form">Recent form</span>
-              <span className="scout-h-links">Links</span>
+              <span className="scout-h-links">Avoid · Links</span>
             </div>
-            <FlatPlayerList players={block.players} />
+            <FlatPlayerList players={block.players} avoidList={avoidList} />
           </section>
         ))}
       </div>
@@ -1756,7 +1804,7 @@ function flatPlayerRowKey(player) {
   return `${player.puuid || player.riotId || player.championName}-${player.championName}`;
 }
 
-function FlatPlayerList({ players }) {
+function FlatPlayerList({ players, avoidList = [] }) {
   const [openLinksKey, setOpenLinksKey] = useState(null);
   return (
     <ul className="scout-list">
@@ -1767,6 +1815,7 @@ function FlatPlayerList({ players }) {
             <PlayerRow
               player={player}
               rowKey={rowKey}
+              avoidList={avoidList}
               linksOpenUp={index >= players.length - 2}
               openLinksKey={openLinksKey}
               setOpenLinksKey={setOpenLinksKey}
@@ -1929,7 +1978,31 @@ function PlayerBadgeSlot({ scout, badges }) {
   );
 }
 
-function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp }) {
+function AvoidButton({ player, avoidList }) {
+  if (!player || player.you || player.hidden || player.anonymous) return null;
+  if (!player.puuid && !(player.riotId && player.riotId.trim() && player.riotId.trim() !== "#")) return null;
+  const entry = findAvoided(avoidList || [], player);
+  const name = player.riotId || "this player";
+  const label = entry ? `Avoided: ${name}. Click to remove from your avoid list` : `Add ${name} to your avoid list`;
+  const toggle = async () => {
+    if (entry) await window.mayhem?.avoidRemove?.({ key: entryKey(entry) });
+    else await window.mayhem?.avoidAdd?.({ player: { puuid: player.puuid || "", riotId: player.riotId || "", gameName: player.gameName || "", tagLine: player.tagLine || "", championName: player.championName || "" } });
+  };
+  return (
+    <button
+      type="button"
+      className={`scout-avoid-toggle${entry ? " is-avoided" : ""}`}
+      aria-pressed={entry ? "true" : "false"}
+      aria-label={label}
+      title={entry ? "Avoided · click to remove" : "Add to avoid list"}
+      onClick={toggle}
+    >
+      <UserX size={15} aria-hidden="true" />
+    </button>
+  );
+}
+
+function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp, avoidList = [] }) {
   const scout = player.scout || {};
   const riotId = player.riotId?.trim();
   const identity = player.hidden
@@ -1998,13 +2071,16 @@ function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp 
           )}
         </div>
       </div>
-      <PlayerLinks
-        player={player}
-        rowKey={rowKey}
-        openLinksKey={openLinksKey}
-        setOpenLinksKey={setOpenLinksKey}
-        openUp={linksOpenUp}
-      />
+      <div className="scout-cell scout-cell-actions">
+        <AvoidButton player={player} avoidList={avoidList} />
+        <PlayerLinks
+          player={player}
+          rowKey={rowKey}
+          openLinksKey={openLinksKey}
+          setOpenLinksKey={setOpenLinksKey}
+          openUp={linksOpenUp}
+        />
+      </div>
       <PlayerBadgeSlot scout={scout} badges={badges} />
     </article>
   );
@@ -2545,7 +2621,66 @@ function recapSettings(input, region) {
   return { gameName: parsed?.gameName || "", tagLine: parsed?.tagLine || "", region };
 }
 
-function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion }) {
+function AvoidListSettings({ avoidList }) {
+  const list = avoidList || [];
+  const [drafts, setDrafts] = useState({});
+  const when = (value) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
+  };
+  const saveNote = (key) => {
+    if (!(key in drafts)) return;
+    window.mayhem?.avoidNote?.({ key, note: drafts[key] });
+    setDrafts((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
+  return (
+    <section className="panel" id="avoid-list" tabIndex={-1}>
+      <h2 className="kicker">Avoid list</h2>
+      <p className="champ-meta">Players you add with the Avoid button on the Players screen. You get a red alert when one of them is on your team or the enemy team.</p>
+      {list.length === 0 ? (
+        <p className="champ-meta avoid-empty">No players on your avoid list.</p>
+      ) : (
+        <ul className="avoid-settings-list">
+          {list.map((entry) => {
+            const key = entryKey(entry);
+            return (
+              <li key={key} className="avoid-settings-row">
+                <div className="avoid-settings-who">
+                  <strong>{entry.riotId || "Unknown player"}</strong>
+                  <span className="champ-meta">
+                    {[entry.champion, entry.addedAt ? `Added ${when(entry.addedAt)}` : ""].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+                <input
+                  className="avoid-settings-note"
+                  type="text"
+                  maxLength={140}
+                  placeholder="Reason (optional)"
+                  aria-label={`Reason for avoiding ${entry.riotId || "player"}`}
+                  value={key in drafts ? drafts[key] : entry.note || ""}
+                  onChange={(event) => setDrafts((current) => ({ ...current, [key]: event.target.value }))}
+                  onBlur={() => saveNote(key)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.currentTarget.blur();
+                  }}
+                />
+                <button type="button" className="btn-ghost avoid-settings-remove" onClick={() => window.mayhem?.avoidRemove?.({ key })}>
+                  Remove
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetStatus, update, appVersion, avoidList }) {
   const next = settings || {};
   const [draft, setDraft] = useState(null);
   const [accountStatus, setAccountStatus] = useState("");
@@ -2697,6 +2832,7 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
             />
           </div>
         </section>
+        <AvoidListSettings avoidList={avoidList} />
         <section className="panel" id="champ-select" tabIndex={-1}>
           <h2 className="kicker">Champ select</h2>
           <div className="setting-row">

@@ -20,6 +20,21 @@ ipcRenderer.on("scout",(_,model)=>{
     return el;
   };
   document.querySelector("header span").textContent=model.selecting?"CHAMP SELECT":"LOADING";
+  const avoidBox=document.getElementById("avoid-alert");
+  if(avoidBox){
+    const hits=Array.isArray(model.avoidAlert)?model.avoidAlert:[];
+    avoidBox.replaceChildren();
+    avoidBox.hidden=!hits.length;
+    if(hits.length){
+      avoidBox.append(node("div",hits.length===1?"Avoid list: 1 player in this game":`Avoid list: ${hits.length} players in this game`,"avoid-title"));
+      for(const hit of hits){
+        const line=node("div","","avoid-line");
+        line.append(node("span",hit.name),node("span",hit.label,`avoid-side ${hit.relation==="ally"?"ally":"opponent"}`));
+        if(hit.detail)line.append(node("span",hit.detail,"avoid-detail"));
+        avoidBox.append(line);
+      }
+    }
+  }
   document.querySelector(".head .ally").textContent=model.neutral?"BLUE TEAM":"YOUR TEAM";
   document.querySelector(".head .enemy").textContent=model.neutral?"RED TEAM":"ENEMIES";
   const pending=[...model.allies,...model.enemies].filter(p=>p.pending).length;

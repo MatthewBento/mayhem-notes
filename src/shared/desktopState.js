@@ -50,6 +50,8 @@ function bootDesktopPayload(state) {
     counterTips: (state && state.counterTips) || [],
     yearInAccount: (state && state.yearInAccount) || null,
     yearInLolYear: (state && state.yearInLolYear) || 0,
+    avoidList: (state && state.avoidList) || [],
+    avoidAlert: (state && state.avoidAlert) || [],
   };
   if (state && state.forceTab) payload.forceTab = true;
   if (state && state.refreshCatalog) payload.refreshCatalog = true;
@@ -78,6 +80,8 @@ function liveDesktopPayload(state) {
     counterTips: (state && state.counterTips) || [],
     yearInAccount: (state && state.yearInAccount) || null,
     yearInLolYear: (state && state.yearInLolYear) || 0,
+    avoidList: (state && state.avoidList) || [],
+    avoidAlert: (state && state.avoidAlert) || [],
   };
 }
 
@@ -114,6 +118,8 @@ function createUiState() {
     counterTips: [],
     yearInAccount: null,
     yearInLolYear: 0,
+    avoidList: [],
+    avoidAlert: [],
     clientConnected: false,
     patch: "",
     tabChanged: false,
@@ -162,6 +168,8 @@ function applyDesktopPayload(ui, payload) {
     counterTips: current.counterTips || [],
     yearInAccount: current.yearInAccount,
     yearInLolYear: current.yearInLolYear || 0,
+    avoidList: current.avoidList || [],
+    avoidAlert: current.avoidAlert || [],
     clientConnected: current.clientConnected,
     patch: current.patch,
     tabChanged: false,
@@ -301,6 +309,12 @@ function applyDesktopPayload(ui, payload) {
   }
   if (payload && Object.prototype.hasOwnProperty.call(payload, "yearInLolYear")) {
     next.yearInLolYear = Number(payload.yearInLolYear) || 0;
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "avoidList")) {
+    next.avoidList = Array.isArray(payload.avoidList) ? payload.avoidList : [];
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "avoidAlert")) {
+    next.avoidAlert = Array.isArray(payload.avoidAlert) ? payload.avoidAlert : [];
   }
 
   return next;
