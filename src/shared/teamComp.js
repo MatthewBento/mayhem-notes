@@ -36,7 +36,7 @@ function resolveTrait(entry, traitsIndex = DEFAULT_TRAITS_INDEX) {
   const portraitId = resolveChampionPortraitId({
     championId: entry.championId,
     championName: entry.championName || entry.name,
-    numericId: entry.numericId || entry.championNumericId,
+    championNumericId: entry.championNumericId || entry.numericId,
   });
   if (portraitId) {
     const key = champKey(portraitId);
@@ -73,7 +73,15 @@ function classifyChampion(entry, traitsIndex = DEFAULT_TRAITS_INDEX) {
   const trait = resolveTrait(entry, traitsIndex);
   if (!trait) return null;
   const weights = damageWeights(trait);
-  const displayName = String(entry.championName || entry.name || trait.name || trait.championId || "").trim();
+  const displayName = String(
+    trait.name ||
+    [entry.championName, entry.name].find((value) => {
+      const name = String(value || "").trim();
+      return name && name !== "Picking" && name !== "Not picked";
+    }) ||
+    trait.championId ||
+    ""
+  ).trim();
   return {
     key: champKey(trait.championId || trait.name || displayName),
     championId: String(trait.championId || entry.championId || "").trim(),
@@ -244,11 +252,13 @@ function suggestGapFillers(analysis, candidates = {}, options = {}) {
 
     const next = analyzeTeamComp(simulatedPlayers, { traitsIndex });
 
-    // Never suggest a swap that introduces a new warning gap (e.g. dropping the only frontline)
+    // Never suggest a swap that introduces a new gap or worsens an existing damage imbalance
     if (
       (!needs.frontline && next.needs.frontline) ||
       (!needs.ad && next.needs.ad) ||
-      (!needs.ap && next.needs.ap)
+      (!needs.ap && next.needs.ap) ||
+      (needs.ad && next.apPct > analysis.apPct) ||
+      (needs.ap && next.adPct > analysis.adPct)
     ) {
       continue;
     }

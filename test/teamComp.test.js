@@ -278,3 +278,49 @@ test("suggestGapFillers suppresses AP swap that drops the team's only frontline"
   // Replacing Amumu with Lux keeps 80% AD AND removes the only frontline -> suppressed
   assert.equal(suggestions.length, 0);
 });
+
+test("suggestGapFillers rejects frontline swaps that worsen an existing damage imbalance", () => {
+  const mages = ["Lux", "Ahri", "Brand", "Velkoz"].map((championId) => ({ championId }));
+  const apTeam = [{ championId: "Jinx", you: true }, ...mages];
+  const apComp = analyzeTeamComp(apTeam);
+  assert.equal(apComp.apPct, 80);
+  const apSuggestions = suggestGapFillers(apComp, {
+    teamPlayers: apTeam,
+    offerChampions: [{ championId: "Amumu" }],
+    benchOptions: [{ championId: "Sion" }],
+  });
+  assert.ok(!apSuggestions.some((s) => s.championId === "Amumu"));
+  assert.deepEqual(apSuggestions.map((s) => [s.championId, s.fills]), [["Sion", ["Frontline"]]]);
+
+  const adTeam = [{ championId: "Lux", you: true }, ...["Jinx", "Caitlyn", "Zed", "LeeSin"].map((championId) => ({ championId }))];
+  const adComp = analyzeTeamComp(adTeam);
+  assert.equal(adComp.adPct, 80);
+  const adSuggestions = suggestGapFillers(adComp, {
+    teamPlayers: adTeam,
+    benchOptions: [{ championId: "Sion" }, { championId: "Amumu" }],
+  });
+  assert.deepEqual(adSuggestions.map((s) => s.championId), ["Amumu"]);
+});
+
+test("classifyChampion resolves numeric roster IDs and replaces the Picking placeholder", () => {
+  for (const entry of [
+    { championNumericId: 222 },
+    { championId: 222 },
+    { numericId: 222 },
+    { championId: "", championName: "Picking", championNumericId: 222 },
+    { championNumericId: 222, name: "Picking" },
+  ]) {
+    const champion = classifyChampion(entry);
+    assert.ok(champion, JSON.stringify(entry));
+    assert.equal(champion.championId, "Jinx");
+    assert.equal(champion.name, "Jinx");
+    assert.equal(champion.damageKind, "ad");
+  }
+  const comp = analyzeTeamComp([
+    { championId: "", championName: "Picking", championNumericId: 222 },
+    { championId: "", championName: "Picking", championNumericId: 32 },
+  ]);
+  assert.equal(comp.knownCount, 2);
+  assert.deepEqual(comp.frontline, ["Amumu"]);
+  assert.equal(classifyChampion({ championId: "", championName: "Not picked", championNumericId: 0 }), null);
+});
