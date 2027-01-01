@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import Skins from "./Skins.jsx";
 import Leaderboards from "./Leaderboards.jsx";
+import CompactRank from "./CompactRank.jsx";
 import { groupTeamDuos } from "../../shared/lobbyScout.js";
 import { setAppearance } from "../appearance.mjs";
 import desktopStateApi from "../../shared/desktopState.js";
@@ -871,7 +872,6 @@ function HistoryItemSlot({ item, trinket }) {
 function HistoryBoardPlayerRow({ player, side, maxDamage }) {
   const kda = historyScoreboardApi.kdaParts(player);
   const pct = historyScoreboardApi.damagePercent(player.damage, maxDamage);
-  const rank = historyScoreboardApi.historyRankLabel(player.rank);
   const slots = historyScoreboardApi.itemSlotsFor(player);
   const augments = Array.isArray(player.augments) ? player.augments.slice(0, 6) : [];
   return (
@@ -898,9 +898,7 @@ function HistoryBoardPlayerRow({ player, side, maxDamage }) {
         <div className="history-board-sub">
           {player.riotId ? <span className="history-board-riot" title={player.riotId}>{player.riotId}</span> : null}
           {player.riotId ? <span className="history-board-sub-sep" aria-hidden="true">·</span> : null}
-          <span className={`history-board-rank tier-${rank.tier}${rank.missing ? " is-missing" : ""}`} title={rank.title}>
-            {rank.label}
-          </span>
+          <CompactRank player={player.rank} history />
         </div>
       </div>
       <div className="history-board-kda">
@@ -1325,15 +1323,6 @@ function benchTierClass(tier) {
   if (letter === "C") return "tier-c";
   if (letter === "D") return "tier-d";
   return "tier-missing";
-}
-
-function rankTierClass(text, tier) {
-  const value = String(text || "").trim().toLowerCase();
-  if (!value || value === "—" || value === "hidden" || value === "anonymous") return "tier-unknown";
-  if (value === "unranked") return "tier-unranked";
-  const key = String(tier || value.split(" ")[0] || "").toLowerCase();
-  if (key) return `tier-${key}`;
-  return "tier-unknown";
 }
 
 function kdaStrengthClass(kda) {
@@ -1835,16 +1824,6 @@ function FlatPlayerList({ players, avoidList = [] }) {
   );
 }
 
-function rankLine(label, text, tier) {
-  const display = text && text !== "—" ? text : "Unranked";
-  return (
-    <div className="scout-rank-line">
-      <span className="scout-rank-q">{label}</span>
-      <span className={`scout-rank-value ${rankTierClass(text, tier)}`} title={display}>{display}</span>
-    </div>
-  );
-}
-
 function playerSignalTags(scout) {
   return (scout.tags || []).filter(
     (tag) =>
@@ -2041,6 +2020,7 @@ function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp,
             <span className={`scout-champ-name${player.championHovering ? " is-hovering" : ""}`}>{player.championName || "Unknown"}</span>
             {player.championHovering ? <span className="scout-hovering-chip">Hovering</span> : null}
             {player.you ? <span className="you-chip">You</span> : null}
+            <PlayerBadgeSlot scout={scout} badges={badges} />
           </div>
           <div className="scout-riot" title={identity}>{identity}</div>
           <div className="scout-record-line">
@@ -2051,8 +2031,7 @@ function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp,
         </div>
       </div>
       <div className="scout-cell scout-cell-rank">
-        {rankLine("Solo", player.solo, player.soloTier)}
-        {rankLine("Flex", player.flex, player.flexTier)}
+        <CompactRank player={player} />
       </div>
       <div className="scout-cell scout-cell-form">
         <span
@@ -2089,7 +2068,6 @@ function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp,
           openUp={linksOpenUp}
         />
       </div>
-      <PlayerBadgeSlot scout={scout} badges={badges} />
     </article>
   );
 }

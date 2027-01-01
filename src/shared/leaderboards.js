@@ -449,7 +449,7 @@ function aggregateBuildsAndItems({ champions = [], pagesBySlug = {}, itemsRows =
 
       const buildType = formatBuildType(way.type || champ.role || "Core");
       builds.push({
-        id: `${champ.slug}-${buildType.toLowerCase()}-${itemIds.slice(0, 3).join("-")}`,
+        id: `${champ.slug}-${buildType.toLowerCase()}-${itemIds.join("-")}`,
         championSlug: champ.slug,
         championId: champ.championId,
         championName: champ.name,

@@ -539,7 +539,7 @@ h2 {
 .team.red h2 { color: var(--red); }
 .team-head {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 114px 114px 118px;
+  grid-template-columns: minmax(0, 1.2fr) 112px 118px;
   gap: 6px;
   align-items: center;
 }
@@ -552,7 +552,7 @@ h2 {
 .player-row:hover { background: var(--hover); }
 .player-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 114px 114px 118px;
+  grid-template-columns: minmax(0, 1.2fr) 112px 118px;
   gap: 6px;
   align-items: center;
 }
@@ -870,3 +870,6 @@ main { background: radial-gradient(ellipse at 75% 0%, var(--wash), transparent 6
 .fun-path summary:hover { text-decoration: underline; }
 .final-plan { margin-top: 10px; }
 .final-plan > img { width: 30px; height: 30px; border-radius: 5px; }
+
+.compact-legacy-rank { display:flex; align-items:center; gap:4px; }
+.compact-legacy-rank.unknown { color:var(--subtle); }

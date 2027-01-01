@@ -61,7 +61,7 @@ function render(view, props) {
 function scoutRowStructureFingerprint(inner) {
   const slots = ["scout-record-line", "scout-badge-line", "scout-form-recent", "scout-form-streak", "scout-form-kda"];
   const slotKey = slots.map((slot) => (inner.includes(slot) ? "1" : "0")).join("");
-  const rankLines = (inner.match(/scout-rank-line/g) || []).length;
+  const rankLines = (inner.match(/class="compact-rank /g) || []).length;
   return `${slotKey}:${rankLines}`;
 }
 
@@ -71,7 +71,7 @@ function scoutRowFingerprints(html) {
   );
 }
 
-test("sparse players keep both queue labels without empty stat markers or partial Riot IDs", () => {
+test("sparse players show one compact rank without empty stat markers or partial Riot IDs", () => {
   const roster = {
     inGame: true,
     blue: [{ team: "blue", championName: "Mel", riotId: "#", scout: { status: "pending" } }],
@@ -81,20 +81,20 @@ test("sparse players keep both queue labels without empty stat markers or partia
   assert.match(html, /Mel.*Unknown.*Loading/);
   assert.match(html, /Lux.*Hidden.*Streamer Mode/);
   assert.doesNotMatch(html, /Private|>#<|scout-placeholder/);
-  for (const queue of ["Solo", "Flex"]) {
-    assert.equal(html.split(">" + queue + "</span>").length - 1, 2);
-  }
-  assert.deepEqual(scoutRowFingerprints(html), ["11111:2", "11111:2"]);
+  assert.doesNotMatch(html, /scout-rank-line|scout-rank-q/);
+  assert.match(html, /title="Rank unavailable"/);
+  assert.match(html, /title="Hidden"/);
+  assert.deepEqual(scoutRowFingerprints(html), ["11111:1", "11111:1"]);
 });
 
-test("player signals share a row below the four data columns", () => {
+test("player signals appear inline with the champion", () => {
   const scout = { shared: ["Played together", "Faced before"], lastGame: { label: "Last: Lux" } };
   const html = render(PlayersView, { roster: {
     inGame: true,
     blue: [{ team: "blue", championName: "Mel", scout }],
     red: [],
   } });
-  assert.match(html, /scout-cell-links.*scout-badge-line.*Last: Lux.*Played together.*Faced before/);
+  assert.match(html, /scout-champ-line.*scout-badge-line.*Last: Lux.*Played together.*Faced before.*scout-cell-rank/);
 });
 
 test("ally and enemy player rows share the same fixed slot layout regardless of badges", () => {
@@ -119,7 +119,7 @@ test("ally and enemy player rows share the same fixed slot layout regardless of 
   const allyScout = attachLobbyScout({ blue, red, inGame: true }, { ally: highKdaGames, duo: highKdaGames, Lux: highKdaGames });
   const fingerprints = scoutRowFingerprints(render(PlayersView, { roster: allyScout }));
   assert.ok(fingerprints.length >= 2);
-  const uniform = "11111:2";
+  const uniform = "11111:1";
   for (const fingerprint of fingerprints) assert.equal(fingerprint, uniform);
   assert.match(render(PlayersView, { roster: allyScout }), /high-kda|High KDA/);
   assert.match(render(PlayersView, { roster: allyScout }), /scout-form-streak.*scout-form-kda/);
