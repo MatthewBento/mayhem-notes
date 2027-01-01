@@ -94,6 +94,8 @@ const { attachPlans } = require("./funPlan");
 const { allowsMayhemLiveData } = require("../shared/liveGuide");
 const { skillHighlightState } = require("../shared/skillLevel");
 const { overlayShouldShow } = require("../shared/overlayView");
+const { createPhaseNavigation } = require("../shared/phaseNavigation");
+const phaseNavigation = createPhaseNavigation();
 
 const CREDIT_URL = "https://arammayhem.com/data/";
 const { itemSetFromChoice } = require("./shopSync");
@@ -166,6 +168,17 @@ let champOfferForeground = emptyChampOfferForegroundState();
 let funIndex = null;
 let itemsByName = {};
 let liveView = "guide";
+
+function applyPhaseNavigation(target) {
+  if (!target) return;
+  desktopTab = target.tab;
+  liveView = target.liveView;
+  if (yearInLolView) yearInLolView.setVisible(false);
+  // Update a hidden window's content without bringing it out of the tray.
+  if (desktop && !desktop.isDestroyed()) {
+    desktop.webContents.send("desktop-state", desktopPayload("force"));
+  }
+}
 let liveMatch = null;
 let desktopTab = "live";
 let selectedChampion = "Singed";
@@ -1194,6 +1207,7 @@ async function pollLive(pollOptions) {
   const prevLevel = Number(live.level) || 0;
   try {
     if (liveMatch) {
+      const navigationToken = phaseNavigation.beginPoll();
       const next = await withTimeout(
         Promise.resolve().then(() =>
           liveMatch.poll({
@@ -1205,6 +1219,7 @@ async function pollLive(pollOptions) {
         "Live poll timed out",
       );
       lastPhase = next.phase || "";
+      applyPhaseNavigation(phaseNavigation.onPoll(next.phase, navigationToken));
       if (lcuWs && typeof liveMatch.currentAuth === "function") {
         lcuWs.syncAuth(liveMatch.currentAuth());
       }
@@ -2109,6 +2124,9 @@ function registerIpc() {
       setTimeout(captureAndQuit, delay);
     }
   });
+  ipcMain.on("desktop-live-view", (_event, view) => {
+    if (view === "players" || view === "guide") liveView = view;
+  });
   ipcMain.on("desktop-tab", (_event, tab) => {
     const nextTab = tab === "overlay" ? "live" : tab;
     if (
@@ -2390,6 +2408,7 @@ async function boot() {
     sendState();
   });
   liveMatch = createLiveMatch({
+    readLobby: !simDesktop,
     onSpellCheck: headless || simDesktop ? null : require("./spellReminder").check,
     patch: (stats && stats.statsPatch) || "26.24",
     catalog: { champions: stats.champions || [] },
@@ -2428,11 +2447,14 @@ async function boot() {
       lcuWs = createLcuWsClient({
         onEvent: (event) => {
           const uri = String(event?.uri || "");
+          applyPhaseNavigation(phaseNavigation.onEvent(event));
           if (
             uri.includes("/lol-champ-select/v1/session") ||
             uri.includes("/lol-lobby-team-builder/champ-select/v1/subset-champion-list")
           ) {
             triggerLiveRefresh({ forceChampSelect: true, forceGameflow: true });
+          } else if (uri === "/lol-lobby/v2/lobby") {
+            triggerLiveRefresh({ forceGameflow: true });
           } else if (uri.includes("/lol-gameflow/v1/")) {
             triggerLiveRefresh({ forceGameflow: true, forceChampSelect: true });
           }
