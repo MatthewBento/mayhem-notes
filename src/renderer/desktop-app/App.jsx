@@ -1102,17 +1102,6 @@ function HistoryMatch({ match }) {
             <time className="history-date" dateTime={date.toISOString()} title={matchDate.format(date)}>{matchDate.format(date)}</time>
           ) : null}
         </span>
-        <span className="history-stats">
-          <span className="history-summary-kda">
-            <span className="history-summary-label">KDA</span>
-            <strong>{kda ? kdaLabel(match).replaceAll("/", " / ") : kdaLabel(match)}</strong>
-          </span>
-          <span className="history-summary-sub">
-            {kda && <span className={`history-summary-ratio ${kda.tone}`}>{kda.perfect ? "Perfect" : kda.ratio.toFixed(2) + " ratio"}</span>}
-            {kda && match.damage != null && <span className="history-summary-sep" aria-hidden="true">·</span>}
-            {match.damage != null && <span className="history-summary-damage">Damage <strong>{match.damage.toLocaleString()}</strong></span>}
-          </span>
-        </span>
         {match.items?.length ? (
           <span className="history-items" role="group" aria-label="Items">
             <span className="history-items-inner">
@@ -1124,6 +1113,26 @@ function HistoryMatch({ match }) {
             </span>
           </span>
         ) : null}
+        <span className="history-stats">
+          <span className="history-summary-kda" aria-label={kda ? "KDA " + kda.kills + " / " + kda.deaths + " / " + kda.assists : "KDA unavailable"}>
+            {kda ? (
+              <>
+                <span>{kda.kills}</span>
+                <span className="history-kda-sep" aria-hidden="true">/</span>
+                <span className="history-kda-deaths">{kda.deaths}</span>
+                <span className="history-kda-sep" aria-hidden="true">/</span>
+                <span>{kda.assists}</span>
+              </>
+            ) : (
+              <span aria-hidden="true">{kdaLabel(match)}</span>
+            )}
+          </span>
+          <span className="history-summary-sub">
+            {kda && <span className={`history-summary-ratio ${kda.tone}`}>{kda.perfect ? "Perfect" : kda.ratio.toFixed(2) + " ratio"}</span>}
+            {kda && match.damage != null && <span className="history-summary-sep" aria-hidden="true">·</span>}
+            {match.damage != null && <span className="history-summary-damage">Damage <strong>{match.damage.toLocaleString()}</strong></span>}
+          </span>
+        </span>
         {expandable && <ChevronRight className="history-arrow" size={16} aria-hidden="true" />}
       </Row>
       {expandable && (

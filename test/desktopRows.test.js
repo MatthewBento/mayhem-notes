@@ -339,11 +339,11 @@ test("history separates performance, picks and review while keeping zero damage"
   const html = render(HistoryView, { matches: [match] });
   assert.doesNotMatch(html, /Personal results|personal-rates|67%/);
   assert.match(html, /<details.*<summary.*<\/summary>.*Augment review/);
-  assert.match(html, /Loss.*<span class="history-summary-kda"><span class="history-summary-label">KDA<\/span><strong>2 \/ 3 \/ 4<\/strong><\/span>.*Damage <strong>0/);
+  assert.match(html, /Loss.*aria-label="Boots".*<span class="history-summary-kda" aria-label="KDA 2 \/ 3 \/ 4"><span>2<\/span><span class="history-kda-sep" aria-hidden="true">\/<\/span><span class="history-kda-deaths">3<\/span>.*Damage <strong>0/);
   assert.match(html, /<li><span class="history-aug-icon[^"]*" title="Example".*?>B<.*Passed on Other.*Timing/);
   assert.match(html, /aria-label="Boots"/);
   const sparse = render(HistoryView, { matches: [{ id: "two", championName: "Lux" }] });
-  assert.match(sparse, /Finished.*<span class="history-summary-kda"><span class="history-summary-label">KDA<\/span><strong>—<\/strong><\/span>/);
+  assert.match(sparse, /Finished.*<span class="history-summary-kda" aria-label="KDA unavailable"><span aria-hidden="true">—<\/span><\/span>/);
   assert.doesNotMatch(sparse, /<details|Damage|history-augments|history-items|history-reviews|personal-rates/);
 });
 
