@@ -30,6 +30,26 @@ const sampleManifest = {
   },
 };
 
+test("the gallery build upgrades 0.6.10 and reports the packaged version after installation", () => {
+  const { version } = require("../package.json");
+  const lock = require("../package-lock.json");
+  assert.equal(lock.version, version);
+  assert.equal(lock.packages[""].version, version);
+
+  const portable = { ...sampleManifest.portable, name: `MayhemNotes-Portable-${version}.exe` };
+  const manifest = { ...sampleManifest, version, portable };
+  const previous = { version: "0.6.10", build: manifest.build - 1 };
+  const offer = interpretChannelManifest(manifest, previous, "portable");
+  assert.equal(offer.available, true);
+  assert.equal(offer.currentVersion, previous.version);
+  assert.equal(offer.latestVersion, version);
+  assert.notEqual(offer.latestVersion, offer.currentVersion);
+
+  const installed = interpretChannelManifest(manifest, manifest, "portable");
+  assert.equal(installed.currentVersion, version);
+  assert.equal(installed.available, false);
+});
+
 test("channel manifest parsing and ordering never downgrade", () => {
   const parsed = parseManifest(sampleManifest);
   assert.ok(parsed);
