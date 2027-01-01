@@ -227,3 +227,54 @@ test("PlayersView renders TeamCompSummary strips for both Your team and Enemy te
   assert.match(html, /Heavy AP/);
   assert.match(html, /No frontline/);
 });
+
+test("suggestGapFillers suppresses AD swap that replaces your own AD without improving damage split", () => {
+  const team = [
+    { championId: "Jinx", championName: "Jinx", you: true },
+    { championId: "Lux", championName: "Lux" },
+    { championId: "Ahri", championName: "Ahri" },
+    { championId: "Brand", championName: "Brand" },
+    { championId: "Velkoz", championName: "Vel'Koz" },
+  ];
+  const comp = analyzeTeamComp(team);
+  assert.equal(comp.apPct, 80);
+  assert.equal(comp.needs.ad, true);
+  assert.equal(comp.needs.frontline, true);
+
+  const suggestions = suggestGapFillers(comp, {
+    teamPlayers: team,
+    benchOptions: [
+      { championId: "Caitlyn", championName: "Caitlyn", current: false },
+      { championId: "Sion", championName: "Sion", current: false },
+    ],
+  });
+  // Caitlyn replaces Jinx and leaves the team at 80% AP with no frontline -> suppressed
+  assert.ok(!suggestions.some((s) => s.name === "Caitlyn"));
+  // Sion replaces Jinx and adds frontline without worsening AP -> allowed for Frontline only
+  const sion = suggestions.find((s) => s.name === "Sion");
+  assert.ok(sion);
+  assert.deepEqual(sion.fills, ["Frontline"]);
+});
+
+test("suggestGapFillers suppresses AP swap that drops the team's only frontline", () => {
+  const team = [
+    { championId: "Amumu", championName: "Amumu", you: true },
+    { championId: "Jinx", championName: "Jinx" },
+    { championId: "Caitlyn", championName: "Caitlyn" },
+    { championId: "Zed", championName: "Zed" },
+    { championId: "LeeSin", championName: "Lee Sin" },
+  ];
+  const comp = analyzeTeamComp(team);
+  assert.equal(comp.adPct, 80);
+  assert.equal(comp.needs.ap, true);
+  assert.equal(comp.needs.frontline, false);
+
+  const suggestions = suggestGapFillers(comp, {
+    teamPlayers: team,
+    benchOptions: [
+      { championId: "Lux", championName: "Lux", current: false },
+    ],
+  });
+  // Replacing Amumu with Lux keeps 80% AD AND removes the only frontline -> suppressed
+  assert.equal(suggestions.length, 0);
+});

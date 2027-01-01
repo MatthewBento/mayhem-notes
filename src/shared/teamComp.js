@@ -200,12 +200,14 @@ function suggestGapFillers(analysis, candidates = {}, options = {}) {
 
   const traitsIndex = options.traitsIndex || DEFAULT_TRAITS_INDEX;
   const maxSuggestions = Number(options.maxSuggestions) || 3;
+  const teamPlayers = Array.isArray(candidates.teamPlayers) ? candidates.teamPlayers : [];
+  const youIndex = teamPlayers.findIndex((player) => player && player.you);
 
   const teamKeys = new Set();
   for (const c of analysis.champions || []) {
     if (c && c.key) teamKeys.add(c.key);
   }
-  for (const player of candidates.teamPlayers || []) {
+  for (const player of teamPlayers) {
     const info = classifyChampion(player, traitsIndex);
     if (info && info.key) teamKeys.add(info.key);
   }
@@ -226,10 +228,35 @@ function suggestGapFillers(analysis, candidates = {}, options = {}) {
     const info = classifyChampion(item.entry, traitsIndex);
     if (!info || !info.key || teamKeys.has(info.key) || seen.has(info.key)) continue;
 
+    // Simulate swapping the local player's champion (or adding them if picking into an open slot)
+    let simulatedPlayers;
+    if (youIndex >= 0) {
+      simulatedPlayers = teamPlayers.map((player, idx) =>
+        idx === youIndex
+          ? { championId: info.championId, championName: info.name, you: true }
+          : player,
+      );
+    } else if (teamPlayers.length > 0 && teamPlayers.length < 5) {
+      simulatedPlayers = [...teamPlayers, { championId: info.championId, championName: info.name }];
+    } else {
+      continue;
+    }
+
+    const next = analyzeTeamComp(simulatedPlayers, { traitsIndex });
+
+    // Never suggest a swap that introduces a new warning gap (e.g. dropping the only frontline)
+    if (
+      (!needs.frontline && next.needs.frontline) ||
+      (!needs.ad && next.needs.ad) ||
+      (!needs.ap && next.needs.ap)
+    ) {
+      continue;
+    }
+
     const fills = [];
-    if (needs.frontline && info.tank) fills.push("Frontline");
-    if (needs.ad && info.damageKind === "ad") fills.push("AD");
-    if (needs.ap && info.damageKind === "ap") fills.push("AP");
+    if (needs.frontline && !next.needs.frontline) fills.push("Frontline");
+    if (needs.ad && (!next.needs.ad || next.adPct > analysis.adPct)) fills.push("AD");
+    if (needs.ap && (!next.needs.ap || next.apPct > analysis.apPct)) fills.push("AP");
     if (!fills.length) continue;
 
     seen.add(info.key);
