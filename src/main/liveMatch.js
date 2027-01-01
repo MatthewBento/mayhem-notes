@@ -107,6 +107,14 @@ function createLiveMatch(options = {}) {
   let lastLive = { inGame: false, isMayhem: false, items: [], abilities: {} };
   let lastSession = null;
   let lastSelectSession = null;
+  // Gameflow is the source of truth for the Players view.
+  // Once a game starts, its roster stays until gameflow returns to lobby or champ select.
+  let activeGame = null;
+  let activeGameRoster = null;
+  let activeGameSelect = null;
+  let activeGameFromLive = false;
+  let lcuGameflowEvent = null;
+  let lcuGameflowSeq = 0;
   let lastRoster = emptyRoster({ patch: options.patch || "26.24" });
   let enriching = false;
   let resolvingIds = false;
@@ -634,7 +642,130 @@ function createLiveMatch(options = {}) {
       });
   }
 
+  function sessionGameId(value) {
+    const id = value && value.gameData && value.gameData.gameId;
+    return id ? String(id) : "";
+  }
+
+  function sessionTeams(value) {
+    const data = (value && value.gameData) || {};
+    return {
+      one: Array.isArray(data.teamOne) ? data.teamOne : Array.isArray(value && value.teamOne) ? value.teamOne : [],
+      two: Array.isArray(data.teamTwo) ? data.teamTwo : Array.isArray(value && value.teamTwo) ? value.teamTwo : [],
+    };
+  }
+
+  function rosterCount(value) {
+    if (!value || value.waiting) return 0;
+    return (value.blue || []).length + (value.red || []).length;
+  }
+
+  function clearActiveGame() {
+    activeGame = null;
+    activeGameRoster = null;
+    activeGameSelect = null;
+    activeGameFromLive = false;
+  }
+
+  function saveActiveGame(next, selection) {
+    const oldId = sessionGameId(activeGame);
+    const nextId = sessionGameId(next);
+    if (activeGame && oldId && nextId && oldId !== nextId) clearActiveGame();
+    if (!activeGame) {
+      activeGame = { ...next };
+      activeGameSelect = lastSession && lastSession.phase === "ChampSelect" && champSelectSessionActive(lastSelectSession)
+        ? lastSelectSession
+        : null;
+      return;
+    }
+    const previousTeams = sessionTeams(activeGame);
+    const nextTeams = sessionTeams(next);
+    const merged = {
+      ...activeGame,
+      ...next,
+      gameData: { ...(activeGame.gameData || {}), ...(next.gameData || {}) },
+    };
+    if (oldId && !nextId) merged.gameData.gameId = activeGame.gameData.gameId;
+    merged.gameData.teamOne = nextTeams.one.length >= previousTeams.one.length ? nextTeams.one : previousTeams.one;
+    merged.gameData.teamTwo = nextTeams.two.length >= previousTeams.two.length ? nextTeams.two : previousTeams.two;
+    activeGame = merged;
+  }
+
+  // Preserve recovery when gameflow hangs and a different champ select has started.
+  function isAnotherChampSelect(selection) {
+    if (!activeGame || !champSelectSessionActive(selection)) return false;
+    const currentId = sessionGameId(activeGame);
+    if (currentId && selection.gameId) return String(selection.gameId) !== currentId;
+    const key = (p) => String((p && (p.puuid || p.summonerId || p.summonerName || p.gameName)) || "");
+    const incoming = selection.myTeam.map(key).filter(Boolean);
+    if (activeGameSelect) {
+      const previous = (activeGameSelect.myTeam || []).map(key).filter(Boolean);
+      return Boolean(incoming.length && previous.length && incoming.some((id) => !previous.includes(id)));
+    }
+    const players = lcuPlayers(activeGame).filter(Boolean);
+    const ids = new Set(players.map(key).filter(Boolean));
+    return Boolean(incoming.length && ids.size && !incoming.some((id) => ids.has(id)));
+  }
+
+  function resolvePlayersGameflow(incoming, fresh, selection) {
+    const available = Boolean(fresh && incoming && incoming.phase);
+    if (available && IN_GAME_PHASES.has(incoming.phase)) {
+      if (!(activeGameFromLive && incoming === activeGame)) {
+        saveActiveGame(incoming, selection);
+        activeGameFromLive = false;
+      }
+      return { gameflow: activeGame, fresh: true };
+    }
+    if (!activeGame) return { gameflow: incoming, fresh };
+    if (available && (INACTIVE_GAMEFLOW_PHASES.has(incoming.phase) || incoming.phase === "ChampSelect")) {
+      clearActiveGame();
+      return { gameflow: incoming, fresh };
+    }
+    if (!available && isAnotherChampSelect(selection)) {
+      clearActiveGame();
+      return { gameflow: incoming, fresh };
+    }
+    if (available) return { gameflow: incoming, fresh };
+    return { gameflow: activeGame, fresh: true };
+  }
+
+  function noteLcuEvent(event) {
+    if (!event || event.eventType === "Delete") return;
+    let next = null;
+    if (event.uri === "/lol-gameflow/v1/session" && event.data && typeof event.data.phase === "string") {
+      next = event.data;
+    } else if (event.uri === "/lol-gameflow/v1/gameflow-phase" && typeof event.data === "string") {
+      next = { phase: event.data };
+    }
+    if (!next || !next.phase) return;
+    // Keep roster details when a phase-only event follows a full gameflow session.
+    if (
+      lcuGameflowEvent &&
+      IN_GAME_PHASES.has(lcuGameflowEvent.phase) &&
+      IN_GAME_PHASES.has(next.phase) &&
+      (!sessionGameId(next) || !sessionGameId(lcuGameflowEvent) || sessionGameId(next) === sessionGameId(lcuGameflowEvent))
+    ) {
+      next = { ...lcuGameflowEvent, ...next, gameData: { ...(lcuGameflowEvent.gameData || {}), ...(next.gameData || {}) } };
+      if (!sessionGameId(next) && sessionGameId(lcuGameflowEvent)) next.gameData.gameId = lcuGameflowEvent.gameData.gameId;
+    }
+    lcuGameflowEvent = next;
+    lcuGameflowSeq += 1;
+  }
+
   function decorateRoster(roster) {
+    if (activeGame && lastSession && IN_GAME_PHASES.has(lastSession.phase)) {
+      const gameRoster = Boolean(roster && !roster.waiting && !roster.champSelect && !roster.lobby && roster.inGame);
+      if (activeGameRoster) {
+        const lostOpponents = (activeGameRoster.red || []).length > 0 && !(roster && (roster.red || []).length);
+        if (!gameRoster || rosterCount(roster) < rosterCount(activeGameRoster) || lostOpponents) {
+          roster = activeGameRoster;
+        } else {
+          activeGameRoster = roster;
+        }
+      } else if (gameRoster && (roster.blue || []).length > 0 && (roster.red || []).length > 0) {
+        activeGameRoster = roster;
+      }
+    }
     if (!roster || roster.waiting) return roster;
     if (roster.champSelect && lastSession?.phase !== "ChampSelect") {
       // During loading we may only have the previous picks, without a live roster yet.
@@ -1248,6 +1379,7 @@ function createLiveMatch(options = {}) {
 
   async function poll(pollOptions = {}) {
     const pollStarted = Date.now();
+    let seenGameflowEvent = lcuGameflowSeq;
     const wsConnected = Boolean(pollOptions && pollOptions.wsConnected);
     const forceGameflow = Boolean(pollOptions && pollOptions.forceGameflow);
     const forceChampSelect = Boolean(pollOptions && pollOptions.forceChampSelect);
@@ -1278,8 +1410,9 @@ function createLiveMatch(options = {}) {
         !shouldPollGameflowInGame(wsConnected, lastGameflowAt, pollStarted);
 
       if (fastInGame) {
-        session = lastSession;
-        gameflowFresh = false;
+        // The cached gameflow phase remains authoritative between gameflow reads.
+        session = activeGame || lastSession;
+        gameflowFresh = true;
       } else {
         const needRegion = !region;
         const skipChampSelect =
@@ -1316,7 +1449,14 @@ function createLiveMatch(options = {}) {
           if (champSettled.status === "fulfilled") {
             logTiming("champSelectMs", Date.now() - champStarted);
             freshSelect = champSettled.value.session;
-            selectSession = applyChampSelectResult(champSettled.value);
+            const gameConfirmed = Boolean(gameflowFresh && session && IN_GAME_PHASES.has(session.phase));
+            const gameRetained = Boolean(activeGame && !(gameflowFresh && session && session.phase) && !isAnotherChampSelect(freshSelect));
+            if ((gameConfirmed || gameRetained) && lastSelectSession) {
+              selectSession = lastSelectSession;
+              freshSelect = null;
+            } else {
+              selectSession = applyChampSelectResult(champSettled.value);
+            }
           } else {
             logTiming("champSelectMs", Date.now() - champStarted);
             selectSession = applyChampSelectResult({
@@ -1333,6 +1473,43 @@ function createLiveMatch(options = {}) {
       selectSession = null;
     }
 
+    // A gameflow websocket event received during this poll is newer than its earlier read.
+    let latestGameflowEvent = null;
+    const resolvePollGameflow = () => {
+      if (seenGameflowEvent !== lcuGameflowSeq && lcuGameflowEvent) {
+        seenGameflowEvent = lcuGameflowSeq;
+        const event = lcuGameflowEvent;
+        latestGameflowEvent = event;
+        const sameGame = !sessionGameId(event) || !sessionGameId(session) || sessionGameId(event) === sessionGameId(session);
+        if (session && sameGame && IN_GAME_PHASES.has(session.phase) && IN_GAME_PHASES.has(event.phase)) {
+          const prev = sessionTeams(session);
+          const next = sessionTeams(event);
+          session = {
+            ...session,
+            ...event,
+            gameData: {
+              ...(session.gameData || {}),
+              ...(event.gameData || {}),
+              ...(sessionGameId(session) && !sessionGameId(event) ? { gameId: session.gameData.gameId } : {}),
+              teamOne: next.one.length >= prev.one.length ? next.one : prev.one,
+              teamTwo: next.two.length >= prev.two.length ? next.two : prev.two,
+            },
+          };
+        } else {
+          session = event;
+        }
+        gameflowFresh = true;
+      }
+      const resolved = resolvePlayersGameflow(session, gameflowFresh, selectSession);
+      session = resolved.gameflow;
+      gameflowFresh = resolved.fresh;
+      if (activeGame && session && IN_GAME_PHASES.has(session.phase)) {
+        if (lastSelectSession) selectSession = lastSelectSession;
+        freshSelect = null;
+      }
+    };
+
+    resolvePollGameflow();
     const offer = freshSelect && await withTimeout(
       readChampionOffer(session, freshSelect, requestFor(auth)), 600, "Champion options timed out",
     ).catch(() => null);
@@ -1361,9 +1538,26 @@ function createLiveMatch(options = {}) {
       }
     }
 
+    resolvePollGameflow();
     const liveParsed = payload ? interpretLiveData(payload) : { inGame: false, isMayhem: false, items: [], abilities: {} };
-    const liveTrusted = trustLiveClientForPhase(provisionalSession, liveParsed);
+    const livePhase = latestGameflowEvent ? session : provisionalSession;
+    const liveTrusted = trustLiveClientForPhase(livePhase, liveParsed);
     const live = liveTrusted ? liveParsed : { ...liveParsed, inGame: false };
+    // Detect loading when the Live Client API starts before LCU reports a gameflow phase.
+    if (!activeGame && liveTrusted && !(gameflowFresh && session && session.phase)) {
+      saveActiveGame(
+        lastSession && IN_GAME_PHASES.has(lastSession.phase) ? lastSession : { phase: "GameStart" },
+        selectSession,
+      );
+      activeGameFromLive = true;
+      session = activeGame;
+      gameflowFresh = true;
+    }
+    if (activeGameFromLive && !liveTrusted) {
+      clearActiveGame();
+      session = null;
+      gameflowFresh = false;
+    }
     session = reconcileGameflowSession({
       gameflow: session,
       gameflowFresh,
@@ -1386,7 +1580,10 @@ function createLiveMatch(options = {}) {
     const settings = typeof options.getSettings === "function" ? options.getSettings() : {};
     lastLivePayload = liveTrusted ? payload : null;
     lastSession = session;
-    if (selectSession) {
+    const lockedToGame = Boolean(activeGame && session && IN_GAME_PHASES.has(session.phase));
+    if (lockedToGame && lastSelectSession) {
+      selectSession = lastSelectSession;
+    } else if (selectSession) {
       selectSession = adoptChampSelectSession(selectSession);
       lastSelectSession = selectSession;
       if (session && session.phase === "ChampSelect") rememberConfirmedLocalChampion(selectSession);
@@ -1550,6 +1747,8 @@ function createLiveMatch(options = {}) {
 
   return {
     poll,
+    noteLcuEvent,
+    isGameActive: () => Boolean(activeGame),
     currentAuth: () => lastAuth,
     setCatalog,
     ranksByPuuid,

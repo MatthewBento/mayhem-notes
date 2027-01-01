@@ -2448,11 +2448,17 @@ async function boot() {
         onEvent: (event) => {
           const uri = String(event?.uri || "");
           applyPhaseNavigation(phaseNavigation.onEvent(event));
+          if (liveMatch && typeof liveMatch.noteLcuEvent === "function") liveMatch.noteLcuEvent(event);
           if (
             uri.includes("/lol-champ-select/v1/session") ||
             uri.includes("/lol-lobby-team-builder/champ-select/v1/subset-champion-list")
           ) {
-            triggerLiveRefresh({ forceChampSelect: true, forceGameflow: true });
+            // During a game, late champ-select events only check the authoritative gameflow phase.
+            if (liveMatch && typeof liveMatch.isGameActive === "function" && liveMatch.isGameActive()) {
+              triggerLiveRefresh({ forceGameflow: true });
+            } else {
+              triggerLiveRefresh({ forceChampSelect: true, forceGameflow: true });
+            }
           } else if (uri === "/lol-lobby/v2/lobby") {
             triggerLiveRefresh({ forceGameflow: true });
           } else if (uri.includes("/lol-gameflow/v1/")) {
