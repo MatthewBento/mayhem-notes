@@ -182,3 +182,55 @@ test("both desktop settings views explain automatic imports and cleanup scope", 
     assert.match(view, /“Blitz” as a separate word/);
   }
 });
+
+test("switching to an order-only variant clears the prior path and priority", () => {
+  const build = {
+    championId: "Zoe", mode: "mayhem", selectedBuildSlug: "alternate",
+    skillPath: ["Q", "W", "E", "Q"], skills: ["Q", "E", "W"],
+    builds: [{ slug: "standard" }, { slug: "alternate", skillOrder: "E > Q > W" }],
+  };
+  const live = { inGame: true, level: 4, abilities: { Q: 1, W: 1, E: 1, R: 0 } };
+  const { skills } = liveGuideModel({ build, live });
+  assert.deepEqual(skills.path.slice(0, 4), ["E", "Q", "W", "E"]);
+  assert.equal(skills.nextAbility, "E");
+  assert.equal(skills.nextColumn, 4);
+  assert.equal(skills.maxOrder, "Max E \u203a Q \u203a W");
+  const standard = liveGuideModel({ build: { ...build, selectedBuildSlug: "standard" }, live });
+  assert.equal(standard.skills.nextAbility, "Q");
+});
+
+test("partial and malformed plans finish with legal ranks and on-time ultimates", () => {
+  const { canRank } = require("../src/shared/skillLevel");
+  for (const skillPath of [["Q", "W", "E", "E"], Array(18).fill("Q")]) {
+    const { skills } = liveGuideModel({ build: { skillOrder: "Q > W > E", skillPath } });
+    const ranks = { Q: 0, W: 0, E: 0, R: 0 };
+    if (skillPath.length === 4) assert.deepEqual(skills.path.slice(0, 4), skillPath);
+    skills.path.forEach((key, index) => {
+      assert.ok(canRank(key, ranks, index + 1));
+      assert.equal(key === "R", [6, 11, 16].includes(index + 1));
+      ranks[key]++;
+    });
+    assert.deepEqual(ranks, { Q: 5, W: 5, E: 5, R: 3 });
+  }
+});
+
+test("future picks follow spent ranks between levels without prompting early", () => {
+  const live = { inGame: true, level: 6, abilities: { Q: 3, W: 2, E: 1, R: 0 } };
+  const build = { skillOrder: "Q > W > E" };
+  const { skills } = liveGuideModel({ build, live });
+  assert.equal(skills.nextColumn, 0);
+  assert.equal(skills.footer, "");
+  assert.equal(skills.path[6], "R");
+  const missing = liveGuideModel({ build: {}, live: { ...live, level: 7 } });
+  assert.deepEqual(missing.skills.path, []);
+  assert.equal(missing.skills.nextAbility, "");
+});
+
+test("desktop guide leads with the skill track and wraps in narrow panels", () => {
+  const desktop = path.join(root, "src/renderer/desktop-app");
+  const app = fs.readFileSync(path.join(desktop, "App.jsx"), "utf8");
+  const css = fs.readFileSync(path.join(desktop, "styles.css"), "utf8");
+  assert.match(app, /<SkillPlan skills=\{model.skills\} \/>\s*<article className="panel purchase-plan">/);
+  assert.ok(app.includes('aria-current={skills.nextColumn === index + 1'));
+  assert.match(css, /@container guide [^{]+\{\s*\.skill-track \{ grid-template-columns: repeat\(9,/);
+});

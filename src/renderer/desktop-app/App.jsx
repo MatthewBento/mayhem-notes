@@ -695,8 +695,8 @@ function GuideView({
           <button
             key={choice.slug}
             type="button"
-            className={`build-pill${choice.slug === build.selectedBuildSlug ? " active" : ""}`}
-            aria-pressed={choice.slug === build.selectedBuildSlug}
+            className={`build-pill${choice === model.choice ? " active" : ""}`}
+            aria-pressed={choice === model.choice}
             onClick={() => window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId })}
           >
             {choice.name}
@@ -704,100 +704,89 @@ function GuideView({
         ))}
       </div>
       <div className="guide-layout">
-        <div>
-          <article className="panel">
-            {model.funActive ? (
-              <>
-                <div className="kicker">{tipTitle}</div>
-                <p style={{ margin: "8px 0 0", color: "var(--copy)", lineHeight: 1.5 }}>
-                  {build.whyItWorks || model.choice?.whyItWorks || model.choice?.note || ""}
-                </p>
-                {(build.augments || model.choice?.augments || []).length ? (
-                  <div className="augment-row" style={{ marginTop: 12 }}>
-                    {(build.augments || model.choice?.augments || []).map((augment) => (
-                      <span className="augment-pill" key={augment.name}>
-                        <Icon src={augment.icon} name={augment.name} />
-                        {augment.name}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <div className="kicker">Items</div>
-                {model.starters?.length ? (
-                  <>
-                    <div className="section-label">Starting items</div>
-                    <div className="item-row">
-                      {model.starters.map((item) => (
-                        <ItemTile key={item.id || item.name} item={item} />
-                      ))}
-                    </div>
-                  </>
-                ) : null}
-              </>
-            )}
+        <div className="guide-main">
+          <SkillPlan skills={model.skills} />
+          <article className="panel purchase-plan">
+            <h2 className="kicker">Item build</h2>
+            {model.starters?.length ? (
+              <div className="guide-starters">
+                <span className="section-label">Starting items</span>
+                {model.starters.map((item) => (
+                  <ItemTile key={item.id || item.name} item={item} />
+                ))}
+              </div>
+            ) : null}
             <div className="section-label">Full build</div>
             <div className="item-row final-items">
-              {(model.finalItems || []).map((item) => (
-                <ItemTile key={item.id || item.name} item={item} />
+              {(model.finalItems || []).map((item, index) => (
+                <ItemTile key={item.id || item.name} item={item} position={index + 1} />
               ))}
             </div>
             {!model.finalItems?.length && <p className="champ-meta">No final items listed for this build.</p>}
             {model.showRunes ? <RunesBlock model={model} /> : null}
           </article>
+          {model.funActive && (
+            <article className="panel build-strategy">
+              <div className="kicker">{tipTitle}</div>
+              <p style={{ margin: "8px 0 0", color: "var(--copy)", lineHeight: 1.5 }}>
+                {build.whyItWorks || model.choice?.whyItWorks || model.choice?.note || ""}
+              </p>
+              {(build.augments || model.choice?.augments || []).length ? (
+                <div className="augment-row" style={{ marginTop: 12 }}>
+                  {(build.augments || model.choice?.augments || []).map((augment) => (
+                    <span className="augment-pill" key={augment.name}>
+                      <Icon src={augment.icon} name={augment.name} />
+                      {augment.name}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </article>
+          )}
+        </div>
+        <aside className="guide-aside">
+          {personalNote}
           {tips.length ? (
-            <article className="panel" style={{ marginTop: 16 }}>
+            <article className="panel enemy-advice">
               <div className="kicker">Enemy team</div>
               {tips.map((tip) => (
-                <p key={tip.id || tip.title} className="counter-tip">
-                  <b>{tip.title}</b> · {tip.enemies.join(", ")}. {tip.detail}
-                </p>
+                <section key={tip.id || tip.title}>
+                  <b>{tip.title}</b>
+                  <span>{tip.enemies.join(", ")}</span>
+                  <p>{tip.detail}</p>
+                </section>
               ))}
             </article>
           ) : null}
           {model.mayhem ? (
-            <SynergyPanel synergy={synergy} takenAugments={takenAugments} catalogHint={build.championName} />
+            <SynergyPanel synergy={synergy} takenAugments={takenAugments} />
           ) : null}
-          <article className="panel" style={{ marginTop: 16 }}>
-            <header className="skill-heading">
-              <h2 className="kicker">Skill order</h2>
-              {model.skills.maxOrder && <strong>{model.skills.maxOrder}</strong>}
-            </header>
-            <SkillGrid skills={model.skills} />
-          </article>
-        </div>
-        <aside className="guide-aside">
-          {personalNote}
-          <article className="panel">
-          <div className="kicker">More builds for {build.championName || "this champion"}</div>
-          <div className="other-list" style={{ marginTop: 8 }}>
-            {(model.otherFunBuilds || []).length ? (
-              model.otherFunBuilds.map((choice) => (
-                <button
-                  key={choice.slug}
-                  type="button"
-                  className="other-row"
-                  onClick={() => window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId })}
-                >
-                  <Icon
-                    src={(choice.items?.final && choice.items.final[0] && itemIcon(choice.items.final[0])) || (choice.augments && choice.augments[0] && choice.augments[0].icon) || portraitUrl(build.championId)}
-                    name={choice.name}
-                    className="portrait"
-                  />
-                  <span>
-                    <b>{choice.name || choice.title}</b>
-                    <span>{choice.whyItWorks || choice.note || ""}</span>
-                  </span>
-                  <ChevronRight size={16} color="var(--subtle)" />
-                </button>
-              ))
-            ) : (
-              <p className="champ-meta">No other builds for this champion.</p>
-            )}
-          </div>
-          </article>
+          {model.otherFunBuilds?.length ? (
+            <article className="panel">
+              <div className="kicker">More builds for {build.championName || "this champion"}</div>
+              <div className="other-list" style={{ marginTop: 8 }}>
+                {model.otherFunBuilds.map((choice) => (
+                  <button
+                    key={choice.slug}
+                    type="button"
+                    className="other-row"
+                    onClick={() => window.mayhem.selectBuild({ buildSlug: choice.slug, skillId: build.selectedSkillId })}
+                  >
+                    <Icon
+                      src={(choice.items?.final && choice.items.final[0] && itemIcon(choice.items.final[0])) || (choice.augments && choice.augments[0] && choice.augments[0].icon) || portraitUrl(build.championId)}
+                      name={choice.name}
+                      className="portrait"
+                    />
+                    <span>
+                      <b>{choice.name || choice.title}</b>
+                      <span>{choice.whyItWorks || choice.note || ""}</span>
+                    </span>
+                    <ChevronRight size={16} color="var(--subtle)" />
+                  </button>
+                ))}
+              </div>
+            </article>
+          ) : null}
         </aside>
       </div>
     </>
@@ -808,11 +797,10 @@ function SynergyPanel({ synergy, takenAugments }) {
   const taken = takenAugments || [];
   const callouts = (synergy && synergy.callouts) || [];
   return (
-    <article className="panel" style={{ marginTop: 16 }}>
+    <article className="panel guide-augments">
       <div className="kicker">Augments this game</div>
-      <p className="champ-meta">Type an augment name and press Enter. Click an augment to remove it.</p>
-      <div className="augment-row" style={{ marginTop: 10 }}>
-        {taken.length ? taken.map((augment) => (
+      <div className="augment-row">
+        {taken.map((augment) => (
           <button
             key={augment.augmentId}
             type="button"
@@ -821,9 +809,7 @@ function SynergyPanel({ synergy, takenAugments }) {
           >
             {augment.name}
           </button>
-        )) : (
-          <span className="champ-meta">No augments added yet.</span>
-        )}
+        ))}
       </div>
       <div className="taken-add">
         <input
@@ -846,9 +832,10 @@ function SynergyPanel({ synergy, takenAugments }) {
             </p>
           ))}
         </div>
-      ) : (
-        <p className="champ-meta" style={{ marginTop: 10 }}>{synergy?.emptyText || "Add your picks to see augment pairings."}</p>
-      )}
+      ) : taken.length && synergy?.emptyText ? (
+        <p className="champ-meta">{synergy.emptyText}</p>
+      ) : null}
+      <p className="champ-meta">Press Enter to add a pick{taken.length ? " or click a pick to remove it" : " and see pairings"}.</p>
     </article>
   );
 }
@@ -1237,48 +1224,41 @@ function HistoryView({ matches = [], openTab }) {
   );
 }
 
-function ItemTile({ item }) {
+function ItemTile({ item, position }) {
   return (
     <div className="item-tile" title={item.name || ""}>
+      {position && <span className="purchase-number">{position}</span>}
       <Icon src={itemIcon(item)} name={item.name} />
       <div className="item-name">{item.name}</div>
     </div>
   );
 }
 
-function SkillGrid({ skills }) {
+function SkillPlan({ skills }) {
   return (
-    <>
-      <div className="skill-grid">
-        <div />
-        {Array.from({ length: 18 }, (_, index) => (
-          <div className="skill-col" key={index}>
-            {index + 1}
-          </div>
-        ))}
-        {(skills.rows || []).map((row) => (
-          <SkillRow key={row.ability} row={row} />
-        ))}
-      </div>
-      {skills.footer ? <p className="champ-meta" style={{ marginTop: 10 }}>{skills.footer}</p> : null}
-    </>
-  );
-}
-
-function SkillRow({ row }) {
-  return (
-    <>
-      <div className="skill-ability">{row.ability}</div>
-      {row.cells.map((cell) => (
-        <div
-          key={cell.level}
-          className={`skill-cell${cell.active ? " on" : ""}${cell.next ? " next" : ""}`}
-          title={cell.active ? `Level ${cell.level} · ${row.ability}${cell.next ? " next" : ""}` : undefined}
-        >
-          {cell.active ? row.ability : ""}
-        </div>
-      ))}
-    </>
+    <article className="panel skill-plan">
+      <header className="skill-heading">
+        <h2 className="kicker">Skill order</h2>
+        {skills.maxOrder && <strong>{skills.maxOrder}</strong>}
+        {skills.footer && <span role="status">{skills.footer}</span>}
+      </header>
+      {skills.path.length ? (
+        <ol className="skill-track" aria-label="Ability by level">
+          {skills.path.map((ability, index) => (
+            <li
+              key={index}
+              aria-current={skills.nextColumn === index + 1 ? "step" : undefined}
+              title={index < skills.spent ? "Original plan" : undefined}
+            >
+              <span>{index + 1}</span>
+              <b data-key={ability}>{ability}</b>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="champ-meta">No skill order available for this build.</p>
+      )}
+    </article>
   );
 }
 

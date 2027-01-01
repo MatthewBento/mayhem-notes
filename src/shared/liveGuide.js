@@ -124,10 +124,7 @@ function runeColumns(runes) {
 }
 
 function maxOrderLabel(build) {
-  const order = String((build && build.skillOrder) || "")
-    .split(/[^QWER]+/i)
-    .map((part) => part.toUpperCase())
-    .filter((letter) => "QWER".includes(letter));
+  const order = skillApi.maxOrderFrom(build?.skills, build?.skillOrder);
   if (!order.length) return "";
   return `Max ${order.join(" › ")}`;
 }
@@ -136,7 +133,8 @@ function skillGridModel(build, live = {}) {
   const path = guideSkillPathFor(build || {});
   const level = Number(live.level) || 0;
   const abilities = live.abilities || {};
-  const highlight = live.inGame
+  const completeRanks = ["Q", "W", "E", "R"].every(key => abilities[key] != null);
+  const highlight = live.inGame && level > 0 && path.length && completeRanks
     ? guideSkillHighlight({
         championId: build?.championId || live.championName,
         level,
@@ -145,17 +143,19 @@ function skillGridModel(build, live = {}) {
         skills: build && build.skills,
         skillOrder: build && build.skillOrder,
       })
-    : { visible: false, ability: null };
+    : { visible: false, ability: null, spentPoints: 0 };
   const nextColumn = highlight.visible ? highlight.nextLevel : 0;
   // Project future columns from the real ranks. League exposes totals, not
   // the chronological order of past clicks, so leave history as the plan.
-  if (nextColumn && path.length) {
+  const spent = highlight.spentPoints;
+  if (nextColumn || spent > 0) {
     const planned = path.slice();
     const ranks = { ...abilities };
-    for (let point = nextColumn; point <= 18; point++) {
+    for (let point = spent + 1; point <= 18; point++) {
       const next = guideSkillHighlight({
         championId: build?.championId || live.championName,
-        level: Math.max(level, point), abilities: ranks, skillPath: planned, skills: build?.skills,
+        level: Math.max(level, point), abilities: ranks, skillPath: planned,
+        skills: build?.skills, skillOrder: build?.skillOrder,
       }).ability;
       if (!next) break;
       path[point - 1] = next;
@@ -173,6 +173,7 @@ function skillGridModel(build, live = {}) {
   return {
     path,
     rows,
+    spent,
     nextColumn,
     nextAbility: highlight.ability || "",
     footer:
@@ -198,6 +199,8 @@ function liveGuideModel(input = {}) {
   const builds = filterLiveBuilds(mode, (build && build.builds) || []);
   const choice = selectedChoice({ ...(build || {}), builds, mode });
   const items = (choice && choice.items) || (build && build.items) || {};
+  // A variant with its own priority must not inherit another variant's path.
+  const plan = choice?.skillOrder || choice?.skills?.length || choice?.skillPath?.length ? choice : build;
   const funActive = Boolean(mayhem && choice && isFunBuildChoice(choice));
   return {
     mode,
@@ -217,9 +220,9 @@ function liveGuideModel(input = {}) {
     skills: skillGridModel(
       {
         championId: build?.championId,
-        skillPath: choice?.skillPath?.length ? choice.skillPath : build?.skillPath,
-        skills: choice?.skills?.length ? choice.skills : build?.skills,
-        skillOrder: (choice && choice.skillOrder) || (build && build.skillOrder),
+        skillPath: plan?.skillPath,
+        skills: plan?.skills,
+        skillOrder: plan?.skillOrder,
       },
       input.live || {},
     ),
