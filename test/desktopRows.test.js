@@ -284,6 +284,29 @@ test("bench strip shows public win rates and personal records in ARAM champ sele
   assert.match(html, /You 1W-1L/);
   assert.match(html, /No recent games/);
   assert.doesNotMatch(html, /You 0W-0L/);
+
+  const compact = render(BenchStrip, { roster, options, compact: true });
+  assert.match(compact, /Bench \(1\)/);
+  assert.match(compact, /bench-card current.*You 1W-1L.*50\.45%/);
+  assert.match(compact, /Teemo.*53\.78%.*S\+/);
+  assert.doesNotMatch(compact, /bench-strip-head|bench-you-record/);
+});
+
+test("champ select shows five allies with one composition summary and swap suggestions", () => {
+  const red = ["Lux", "Ahri", "Brand", "Velkoz", "Annie"].map((championId, index) => ({
+    championId, championName: championId, team: "red", you: index === 0,
+  }));
+  const html = render(PlayersView, {
+    roster: { champSelect: true, blue: [], red },
+    benchOptions: [{ championId: "Jinx", championName: "Jinx" }],
+    offer: { champions: [{ championId: "Sion", name: "Sion" }] },
+  });
+  assert.equal(scoutRowFingerprints(html).length, 5);
+  assert.equal((html.match(/Damage split:/g) || []).length, 1);
+  assert.match(html, /Your Team.*5 players.*5\/5 picked.*Fill gaps/);
+  assert.match(html, /Sion.*Choice/);
+  assert.match(html, /Jinx.*Bench/);
+  assert.doesNotMatch(html, /phase-badge|team-comp-card|team-comp-strip/);
 });
 
 test("Mayhem champion choice cards use equal-width grid and separate stat lines", () => {
@@ -325,8 +348,9 @@ test("live game source hides match notes and bench after champ select", () => {
     .join("\n");
   assert.doesNotMatch(source, /Match notes|import Companion|<Companion/);
   assert.match(source, /duo-callout-bar/);
-  assert.match(source, /function BenchStrip[\s\S]*?isAramChampSelect\(roster, mode\)/);
-  assert.doesNotMatch(source, /function BenchStrip[\s\S]*!roster\.champSelect/);
+  const bench = source.match(/function BenchStrip[\s\S]*?\n}/)?.[0];
+  assert.match(bench, /isAramChampSelect\(roster, mode\)/);
+  assert.doesNotMatch(bench, /!roster\.champSelect/);
   assert.match(source, /scout-grid-head/);
 });
 
