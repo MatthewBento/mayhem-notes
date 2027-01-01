@@ -28,6 +28,7 @@ import localHistoryApi from "../../shared/localHistory.js";
 import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
 import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
 import historyContributionApi from "../../shared/historyContribution.js";
+import historyScoreboardApi from "../../shared/historyScoreboard.js";
 import benchPersonalRecordApi from "../../shared/benchPersonalRecord.js";
 import championOfferViewApi from "../../shared/championOfferView.js";
 import personalNotesApi from "../../shared/personalNotes.js";
@@ -857,26 +858,41 @@ const matchDate = new Intl.DateTimeFormat(undefined, {
   month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
 });
 
-function historyAugmentLabel(augment) {
-  if (augment?.name) return augment.name;
-  const id = String(augment?.augmentId || "");
-  if (!id) return "";
-  if (id.includes("_")) {
-    return id.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-  }
-  return id;
-}
-
 async function requestHistoryGameDetail(gameId, match) {
   if (typeof window === "undefined" || !window.mayhem?.fetchHistoryGame) return null;
   return window.mayhem.fetchHistoryGame({ gameId, match });
 }
 
-function HistoryBoardPlayerRow({ player }) {
-  const damage = player.damage;
-  const pct = Number.isFinite(player.damagePct) ? player.damagePct : 0;
+function HistoryAugmentIcon({ augment }) {
+  const resolved = historyScoreboardApi.resolveAugment(augment);
+  const label = resolved.name || "Unknown augment";
   return (
-    <div className={`history-board-row${player.you ? " is-you" : ""}`}>
+    <span className={`history-aug-icon${resolved.icon ? "" : " is-empty"}`} title={label} role="img" aria-label={label}>
+      {resolved.icon ? <Icon src={resolved.icon} name={label} neutral className="history-aug-img" /> : null}
+    </span>
+  );
+}
+
+function HistoryItemSlot({ item, trinket }) {
+  if (!item) {
+    return <span className={`history-item-slot is-empty${trinket ? " is-trinket" : ""}`} aria-hidden="true" />;
+  }
+  const name = historyScoreboardApi.itemName(item) || "Unknown item";
+  return (
+    <span className={`history-item-slot${trinket ? " is-trinket" : ""}`} title={name} role="img" aria-label={name}>
+      <Icon src={historyScoreboardApi.itemIconUrl(item)} name={name} neutral className="history-item-img" />
+    </span>
+  );
+}
+
+function HistoryBoardPlayerRow({ player, side, maxDamage }) {
+  const kda = historyScoreboardApi.kdaParts(player);
+  const pct = historyScoreboardApi.damagePercent(player.damage, maxDamage);
+  const rank = historyScoreboardApi.historyRankLabel(player.rank);
+  const slots = historyScoreboardApi.itemSlotsFor(player);
+  const augments = Array.isArray(player.augments) ? player.augments.slice(0, 6) : [];
+  return (
+    <div className={`history-board-row ${side}${player.you ? " is-you" : ""}`}>
       <Icon
         src={championPortraitUrl(
           DDRAGON,
@@ -893,37 +909,54 @@ function HistoryBoardPlayerRow({ player }) {
       />
       <div className="history-board-main">
         <div className="history-board-names">
-          <strong>{player.championName}</strong>
+          <strong title={player.championName}>{player.championName}</strong>
           {player.you ? <span className="history-board-you">You</span> : null}
-          {player.riotId ? <span className="history-board-riot">{player.riotId}</span> : null}
         </div>
-        {player.augments?.length ? (
-          <div className="history-board-augments">
-            {player.augments.map((augment, index) => (
-              <span key={index} className="history-aug-pill">{historyAugmentLabel(augment)}</span>
-            ))}
-          </div>
-        ) : null}
+        <div className="history-board-sub">
+          {player.riotId ? <span className="history-board-riot" title={player.riotId}>{player.riotId}</span> : null}
+          <span className={`history-board-rank tier-${rank.tier}${rank.missing ? " is-missing" : ""}`} title={rank.title}>
+            {rank.label}
+          </span>
+        </div>
       </div>
-      <strong className="history-board-kda">{kdaLabel(player)}</strong>
-      <div className="history-board-damage">
-        <span className="history-board-damage-value">{damage != null ? damage.toLocaleString() : "—"}</span>
+      <div className="history-board-kda">
+        {kda ? (
+          <>
+            <span className="history-kda-line">
+              <span>{kda.kills}</span>
+              <span className="history-kda-sep">/</span>
+              <span className="history-kda-deaths">{kda.deaths}</span>
+              <span className="history-kda-sep">/</span>
+              <span>{kda.assists}</span>
+            </span>
+            <span className={`history-kda-ratio ${kda.tone}`}>{kda.ratioLabel}</span>
+          </>
+        ) : (
+          <span className="history-kda-line">{"\u2014"}</span>
+        )}
+      </div>
+      <div className="history-board-damage" title={player.damage != null ? `${player.damage.toLocaleString()} damage to champions` : undefined}>
         <span className="history-damage-bar" aria-hidden="true">
           <span style={{ width: `${pct}%` }} />
         </span>
+        <span className="history-board-damage-value">{historyScoreboardApi.formatDamage(player.damage)}</span>
       </div>
       <div className="history-board-items" role="group" aria-label="Items">
-        {(player.items || []).slice(0, 6).map((item, index) => (
-          <span key={index} title={item.name || String(item.id)} role="img" aria-label={item.name || String(item.id)}>
-            <Icon src={itemUrl(item.id)} name={item.name || String(item.id)} />
-          </span>
+        {slots.slice(0, 6).map((item, index) => (
+          <HistoryItemSlot key={index} item={item} />
+        ))}
+        <HistoryItemSlot item={slots[6]} trinket />
+      </div>
+      <div className="history-board-augments" role="group" aria-label="Augments">
+        {augments.map((augment, index) => (
+          <HistoryAugmentIcon key={index} augment={augment} />
         ))}
       </div>
     </div>
   );
 }
 
-function HistoryBoardTeam({ side, team }) {
+function HistoryBoardTeam({ side, team, maxDamage }) {
   if (!team?.players?.length) return null;
   const damage = team.players.every(player => Number.isFinite(player.damage))
     ? team.players.reduce((sum, player) => sum + player.damage, 0)
@@ -933,20 +966,26 @@ function HistoryBoardTeam({ side, team }) {
     <section className={`history-board-team ${side}`}>
       <header className="history-board-team-head">
         <h3>{side === "ally" ? "Your team" : "Enemies"}</h3>
-        {damage !== null && <span className="team-damage">{damage.toLocaleString()} damage</span>}
+        {damage !== null && <span className="team-damage">{historyScoreboardApi.formatDamage(damage)} damage</span>}
         {winLabel ? (
           <span className={`history-board-result ${team.win ? "win" : "loss"}`}>{winLabel}</span>
         ) : null}
       </header>
       <div className="history-board-columns" aria-hidden="true">
         <span className="history-board-col-icon" />
-        <span className="history-board-col-player" />
-        <span>KDA</span>
-        <span>Damage</span>
-        <span>Items</span>
+        <span className="history-board-col-player">Player</span>
+        <span className="history-board-col-kda">KDA</span>
+        <span className="history-board-col-damage">Damage</span>
+        <span className="history-board-col-items">Items</span>
+        <span className="history-board-col-augments">Augments</span>
       </div>
       {team.players.map((player, index) => (
-        <HistoryBoardPlayerRow key={`${player.championName}-${player.riotId || index}`} player={player} />
+        <HistoryBoardPlayerRow
+          key={`${player.championName}-${player.riotId || index}`}
+          player={player}
+          side={side}
+          maxDamage={maxDamage}
+        />
       ))}
     </section>
   );
@@ -954,12 +993,14 @@ function HistoryBoardTeam({ side, team }) {
 
 function HistoryScoreboard({ detail, note }) {
   if (!detail) return null;
+  const players = [...(detail.ally?.players || []), ...(detail.enemy?.players || [])];
+  const maxDamage = Math.max(1, Number(detail.maxDamage) || 0, ...players.map((player) => Number(player.damage) || 0));
   return (
     <div className="history-scoreboard">
       {note ? <p className="history-board-note">{note}</p> : null}
       <div className="history-board-grid">
-        <HistoryBoardTeam side="ally" team={detail.ally} />
-        <HistoryBoardTeam side="enemy" team={detail.enemy} />
+        <HistoryBoardTeam side="ally" team={detail.ally} maxDamage={maxDamage} />
+        <HistoryBoardTeam side="enemy" team={detail.enemy} maxDamage={maxDamage} />
       </div>
     </div>
   );
@@ -1105,7 +1146,7 @@ function HistoryMatch({ match, matches = [] }) {
           ) : null}
           {!gameId && match.augments?.length ? (
             <ul className="history-augments" aria-label="Augments">
-              {match.augments.map((row, i) => <li key={i}>{row.name || row.augmentId}</li>)}
+              {match.augments.map((row, i) => <li key={i}><HistoryAugmentIcon augment={row} /></li>)}
             </ul>
           ) : null}
           {match.review?.length ? (

@@ -20,6 +20,27 @@ function itemIdsFromStats(stats) {
   return ids;
 }
 
+function itemSlotsFromStats(stats) {
+  if (!stats || typeof stats !== "object") return [];
+  const slots = [];
+  let any = false;
+  for (let slot = 0; slot <= 6; slot += 1) {
+    const id = asNumber(stats[`item${slot}`]);
+    if (id && id > 0) {
+      slots.push({ id, name: "" });
+      any = true;
+    } else {
+      slots.push(null);
+    }
+  }
+  return any ? slots : [];
+}
+
+function puuidFromRow(participant, identity) {
+  const player = (identity && identity.player) || {};
+  return String(player.puuid || (participant && participant.puuid) || "").trim();
+}
+
 function augmentsFromParticipant(participant, stats) {
   const raw = []
     .concat(Array.isArray(participant?.playerAugments) ? participant.playerAugments : [])
@@ -180,6 +201,7 @@ function normalizePlayerRow(row, options = {}) {
     })).filter((augment) => augment.augmentId || augment.name);
   }
   const items = itemIdsFromStats(stats).map((id) => ({ id, name: "" }));
+  const itemSlots = itemSlotsFromStats(stats);
   const championPortraitId = resolveChampionPortraitId({
     championId: champ.championId,
     championName: champ.championName,
@@ -199,7 +221,9 @@ function normalizePlayerRow(row, options = {}) {
     damage,
     championDamage: asNumber(stats.totalDamageDealtToChampions ?? stats.TOTAL_DAMAGE_DEALT_TO_CHAMPIONS),
     items,
+    itemSlots,
     augments,
+    puuid: row.puuid || "",
     you: row.you === true,
     side: row.side,
   };
@@ -229,6 +253,7 @@ function shapeMatchHistoryGame(payload, options = {}) {
       participant,
       participantId,
       riotId: riotIdFromIdentity(identity),
+      puuid: puuidFromRow(participant, identity),
       you: participant === localParticipant,
       side: asNumber(participant.teamId) === localTeamId ? "ally" : "enemy",
     });
@@ -354,6 +379,7 @@ module.exports = {
   asNumber,
   isValidHistoryGame,
   itemIdsFromStats,
+  itemSlotsFromStats,
   augmentsFromParticipant,
   shapeMatchHistoryGame,
   shapeFallbackFromMatch,
