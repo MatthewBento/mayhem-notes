@@ -1970,6 +1970,20 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
   border-radius: 0 0 10px 10px;
 }
 .history-details h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 5px; }
+.history-contribution {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+  font-size: 13px;
+}
+.history-contribution > div {
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.history-contribution strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.history-contribution span { display: block; margin-top: 4px; color: var(--secondary); }
 .history-board-status {
   margin: 0;
   color: var(--secondary);
