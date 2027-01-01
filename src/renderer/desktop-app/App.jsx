@@ -1439,7 +1439,12 @@ function TeamCompSummary({ players, variant = "strip", suggestions = [] }) {
       <div className="team-comp-damage">
         <div className="team-comp-damage-labels">
           <span className="team-comp-ad mono">AD {comp.adPct}%</span>
-          {isCard ? <span className="team-comp-sample">{comp.knownCount}/{comp.totalCount || comp.knownCount} picked</span> : null}
+          {isCard || comp.hoveringChampions.length > 0 ? (
+            <span className="team-comp-sample">
+              {comp.pickedCount}/{comp.totalCount || comp.knownCount} picked
+              {comp.hoveringChampions.length > 0 ? ` · ${comp.hoveringChampions.length} hovering` : ""}
+            </span>
+          ) : null}
           <span className="team-comp-ap mono">AP {comp.apPct}%</span>
         </div>
         <div className="team-comp-bar" role="img" aria-label={`Damage split: ${comp.adPct}% AD, ${comp.apPct}% AP`}>
@@ -1447,6 +1452,19 @@ function TeamCompSummary({ players, variant = "strip", suggestions = [] }) {
           {comp.apPct > 0 ? <span className="team-comp-bar-ap" style={{ width: `${comp.apPct}%` }} /> : null}
         </div>
       </div>
+      {isCard && comp.hoveringChampions.length > 0 ? (
+        <div className="team-comp-hovering">
+          <span className="team-comp-hovering-label">Hovering, included as tentative</span>
+          <div className="team-comp-hovering-list">
+            {comp.hoveringChampions.map((champion, index) => (
+              <span className="team-comp-hovering-champ" key={`${champion.key}-${index}`}>
+                <Icon src={portraitUrl(champion.championId, champion.name)} name={champion.name} className="team-comp-suggestion-icon" />
+                {champion.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="team-comp-traits">
         <span
           className={`team-comp-trait${comp.needs.frontline ? " is-missing" : comp.frontline.length ? " is-present" : ""}`}
@@ -1859,11 +1877,12 @@ function PlayerRow({ player, rowKey, openLinksKey, setOpenLinksKey, linksOpenUp 
         <Icon
           src={portraitUrl(player.championId)}
           name={player.championName}
-          className={`portrait scout-portrait${player.you ? " you-ring" : ""}`}
+          className={`portrait scout-portrait${player.you ? " you-ring" : ""}${player.championHovering ? " is-hovering" : ""}`}
         />
         <div className="scout-player-copy">
           <div className="scout-champ-line">
-            <span className="scout-champ-name">{player.championName || "Unknown"}</span>
+            <span className={`scout-champ-name${player.championHovering ? " is-hovering" : ""}`}>{player.championName || "Unknown"}</span>
+            {player.championHovering ? <span className="scout-hovering-chip">Hovering</span> : null}
             {player.you ? <span className="you-chip">You</span> : null}
           </div>
           <div className="scout-riot" title={identity}>{identity}</div>
