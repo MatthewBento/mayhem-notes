@@ -1,0 +1,42 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const api = import("../src/renderer/desktop-app/catalog.mjs");
+
+test("skins roster excludes placeholder and alternate-mode copies", async () => {
+  const { roster } = await api;
+  const rows = roster([{ id: 60001, name: "Annie" }, { id: -1, name: "None" },
+    { id: 103, name: "Ahri" }, { id: 266, name: "Aatrox" }]);
+  assert.deepEqual(rows.map(c => c.name), ["Aatrox", "Ahri"]);
+});
+
+test("skins preserve splash and chroma artwork without using arbitrary URLs", async () => {
+  const { collection, asset } = await api;
+  const dir = "/lol-game-data/assets/ASSETS/Characters/Ahri/Skins/";
+  const [base, skin] = collection({ name: "Ahri", skins: [
+    { id: 103000, isBase: true, loadScreenPath: dir+"Base/Portrait.jpg" },
+    { id: 103001, splashPath: dir+"Skin01/Images/center.jpg",
+      uncenteredSplashPath: dir+"Skin01/Images/full.jpg",
+      chromas: [{ id: 103052, chromaPath: dir+"Skin52/Preview.png", colors: ["#2040ff","bad"] }] }
+  ] });
+  assert.equal(base.name,"Classic Ahri");
+  assert.deepEqual(base.chromas,[]);
+  assert.ok(base.portrait.endsWith("/base/portrait.jpg"));
+  assert.ok(skin.splash.endsWith("/images/full.jpg"));
+  assert.ok(skin.model.endsWith("/skin01/chromapreview.chromaassetmigration.png"));
+  assert.ok(skin.chromas[0].image.endsWith("/skin52/preview.png"));
+  assert.deepEqual(skin.chromas[0].colors,["#2040ff"]);
+  assert.equal(asset("https://example.org/img"),"");
+  assert.equal(asset(dir+"../other"),"");
+});
+
+test("skin catalog fetches only requested metadata and caches successful results",async t=>{
+  const { catalog } = await api;
+  const get = t.mock.method(globalThis,"fetch",async () => ({
+    ok: true, json: async () => ({ skins: [{ id: 1000, name: "Annie" }] })
+  }));
+  const signal = new AbortController().signal;
+  const first = await catalog(1,signal);
+  assert.equal(await catalog(1,signal),first);
+  assert.equal(get.mock.callCount(),1);
+  assert.match(get.mock.calls[0].arguments[0],/champions\/1.json$/);
+});

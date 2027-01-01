@@ -442,10 +442,10 @@ test("incomplete Riot IDs cannot overwrite a saved account, but an empty field c
   assert.deepEqual(recapSettings(" ", ""), { gameName: "", tagLine: "", region: "" });
 });
 
-test("desktop navigation retains five named buttons and one current page", () => {
+test("desktop navigation retains six named buttons and one current page", () => {
   const html = render(App);
   assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(hit => hit[1]),
-    ["live", "builds", "history", "recaps", "settings"]);
+    ["live", "builds", "skins", "history", "recaps", "settings"]);
   assert.equal(html.match(/aria-current="page"/g).length, 1);
   assert.match(html, /aria-current="page" data-tab="live"/);
   assert.match(html, /aria-expanded="true" aria-label="Collapse sidebar"/);

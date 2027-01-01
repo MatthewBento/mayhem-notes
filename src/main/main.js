@@ -1965,6 +1965,7 @@ function registerIpc() {
     if (
       nextTab === "live" ||
       nextTab === "builds" ||
+      nextTab === "skins" ||
       nextTab === "settings" ||
       nextTab === "history" ||
       nextTab === "recaps"
