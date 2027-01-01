@@ -1,7 +1,7 @@
 "use strict";
 const { BrowserWindow, screen } = require("electron");
 const path = require("path");
-const { panelModel } = require("../shared/scoutPanel");
+const { panelModel, withAvoidAlert } = require("../shared/scoutPanel");
 const { scoutBounds } = require("./gameWindow");
 
 let win, last, revision = 0, ready, saved, locating;
@@ -15,7 +15,8 @@ function panelBounds(model, previous, client) {
   const width = Math.min(750, area.width);
   // scout.html hides the column headings for teams with no revealed players.
   const teamHeight = (rows) => (rows.length ? 22 + rows.length * 26 : 24);
-  const height = Math.min(area.height, 2 + headerHeight + 24 + teamHeight(model.allies) + teamHeight(model.enemies));
+  const alertHeight = model.avoidAlert && model.avoidAlert.length ? 30 + model.avoidAlert.length * 22 : 0;
+  const height = Math.min(area.height, 2 + headerHeight + 24 + alertHeight + teamHeight(model.allies) + teamHeight(model.enemies));
   const right = area.x + area.width - width;
   const bottom = area.y + area.height - height;
   return {
@@ -69,7 +70,8 @@ function destroy() {
 }
 
 async function update(snapshot, enabled) {
-  const model = enabled && panelModel(snapshot);
+  const baseModel = enabled && panelModel(snapshot);
+  const model = baseModel && typeof withAvoidAlert === "function" ? withAvoidAlert(baseModel, snapshot && snapshot.avoidAlert) : baseModel;
   if (!model) return close();
   const token = ++revision;
   if (!win || win.isDestroyed()) {

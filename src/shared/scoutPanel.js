@@ -32,4 +32,18 @@ function panelModel({phase, roster, live} = {}) {
   return {selecting, neutral:!side, allies:players.filter(p=>p.team===first).map(row),
     enemies:roster.champSelect && roster.enemiesKnown===false ? [] : players.filter(p=>p.team!==first).map(row)};
 }
-module.exports={panelModel};
+function withAvoidAlert(model, hits) {
+  if (!model) return model;
+  const list = Array.isArray(hits) ? hits : [];
+  if (!list.length) return model;
+  return {
+    ...model,
+    avoidAlert: list.map((hit) => ({
+      name: String(hit.name || "Unknown player"),
+      label: String(hit.label || "IN YOUR GAME"),
+      relation: hit.relation === "ally" ? "ally" : "opponent",
+      detail: [hit.note, hit.addedAt ? "Added " + new Date(hit.addedAt).toLocaleDateString("en-US") : ""].filter(Boolean).join(" · "),
+    })),
+  };
+}
+module.exports={panelModel, withAvoidAlert};

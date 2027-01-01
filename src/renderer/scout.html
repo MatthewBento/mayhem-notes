@@ -32,7 +32,14 @@ section .row:nth-child(even){background:var(--hover)}
 .head>:nth-child(7){text-align:right}
 .row .tier:has(small){display:flex;flex-direction:column;line-height:12px}
 header span{letter-spacing:.08em;padding:3px 7px;background:var(--wash);border-radius:5px}
+#avoid-alert{background:#b71c1c;color:#fff;padding:5px 9px;font-weight:700}
+#avoid-alert .avoid-title{font-size:13px;letter-spacing:.3px}
+#avoid-alert .avoid-line{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:600;height:22px}
+#avoid-alert .avoid-side{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:#fff;color:#8f1418}
+#avoid-alert .avoid-side.ally{background:#ffe08a;color:#5a1a00}
+#avoid-alert .avoid-detail{font-weight:400;opacity:.9}
 </style>
+<div id="avoid-alert" hidden></div>
 <header>Lobby scouting<small>⠿ Drag to move</small><span></span></header>
 <div class="row head"><b class="ally">YOUR TEAM</b><b>PLAYER</b><b>LAST</b><b>SOLO/DUO</b><b>FLEX</b><b>RECENT</b><b>KDA</b><b>FORM</b></div><section id="allies"></section>
 <div class="row head"><b class="enemy">ENEMIES</b><b>PLAYER</b><b>LAST</b><b>SOLO/DUO</b><b>FLEX</b><b>RECENT</b><b>KDA</b><b>FORM</b></div><section id="enemies"></section>
