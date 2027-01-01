@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("mayhem", {
   report:()=>ipcRenderer.invoke("local-report"),
+  fetchOwnedSkins: () => ipcRenderer.invoke("owned-skins"),
   fetchHistoryGame: (payload) => ipcRenderer.invoke("history-game-detail", payload),
   onState: (callback) => {
     const listener = (_event, state) => callback(state);

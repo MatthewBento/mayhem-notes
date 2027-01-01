@@ -78,6 +78,7 @@ const { createMatchRecorder, readEndOfGameWin } = require("./matchRecorder");
 const { loadPersonalNote, savePersonalNote } = require("./personalNotesStore");
 const { enemyCounterTips } = require("../shared/enemyCounters");
 const { findClientAuth, lcuRequest, readMatchHistoryGame, summonerPuuid } = require("./lcu");
+const { readOwnedSkins } = require("./ownedSkins");
 const { createHistoryGameService } = require("./historyGameService");
 const { applyRunes, applySpells, addItemSet, removeBlitzSets, removeMayhemItemSets } = require("./lcuWriter");
 const { championFromId, cachedChampionLookup, loadLookups } = require("./externalBuilds");
@@ -2002,6 +2003,8 @@ function registerIpc() {
     return true;
   });
   ipcMain.handle("local-report",localReport);
+  ipcMain.handle("owned-skins", event => readOwnedSkins(withClientRequest,
+    () => clientConnected && !simDesktop && desktop && !desktop.isDestroyed() && event.sender === desktop.webContents));
   ipcMain.handle("history-game-detail", async (_event, payload) => {
     if (!historyGameService) {
       return { ok: false, source: "fallback", detail: null, error: "Match details are unavailable." };

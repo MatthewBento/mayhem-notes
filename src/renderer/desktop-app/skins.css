@@ -12,6 +12,9 @@
 .art-page button:focus-visible, .art-page label:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .art-page label { background: var(--surface); padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; color: var(--secondary); }
 .art-page input { border: none; outline: none; color: var(--ink); background: transparent; width: min(230px,55cqw); }
+.art-page .art-owned { font-size: 14px; color: var(--ink); cursor: pointer; }
+.art-owned input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
+.art-owned:has(:disabled) { cursor: default; color: var(--secondary); }
 .art-page .art-back, .art-dialog button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
 .art-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill,minmax(104px,1fr)); }
 .art-grid.skin-grid { grid-template-columns: repeat(auto-fill,minmax(155px,1fr)); }
