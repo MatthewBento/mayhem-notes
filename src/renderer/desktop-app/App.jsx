@@ -323,7 +323,7 @@ export default function App() {
         {tab !== "settings" && <UpdateBanner update={ui.update} />}
         {tab === "skins" && <Skins connected={!!ui.clientConnected} />}
         {tab === "live" && (
-          <section>
+          <section className={panels.showPlayers && roster.champSelect ? "select-lobby" : undefined}>
             <header className="live-hero">
               {champId ? (
                 <div className="live-hero-splash" style={{ backgroundImage: `url("${splashUrl(champId)}")` }} />
@@ -405,17 +405,14 @@ export default function App() {
             )}
             <BenchStrip
               roster={roster}
+              compact={panels.showPlayers}
               mode={ui.mode}
               options={ui.benchOptions || []}
-            />
-            <ChampSelectTeamComp
-              roster={roster}
-              offer={ui.champSelect?.offer}
-              benchOptions={ui.benchOptions || []}
             />
 
             {panels.showGuide && (
               <div id="live-guide">
+                <ChampSelectTeamComp roster={roster} offer={ui.champSelect?.offer} benchOptions={ui.benchOptions} />
                 {roster.waiting && !build?.ok ? (
                   <LiveStart connected={ui.clientConnected} openTab={openTab} matches={ui.matchHistory}
                     findBuild={(name) => {
@@ -444,7 +441,7 @@ export default function App() {
             {panels.showPlayers && (
               <div id="live-players">
                 {canScoutPlayers(roster) ? (
-                  <PlayersView roster={roster} />
+                  <PlayersView roster={roster} offer={ui.champSelect?.offer} benchOptions={ui.benchOptions} />
                 ) : (
                   <div className="waiting">
                     <p role="status">{roster.message || "Players appear when League reveals the lobby."}</p>
@@ -1450,39 +1447,49 @@ function ChampionOffer({ offer }) {
   );
 }
 
-function BenchStrip({ roster, mode, options }) {
+function BenchStrip({ roster, mode, options, compact = false }) {
   if (!isAramChampSelect(roster, mode) || !(options || []).length) return null;
   const mayhem = modeText(mode, roster).includes("mayhem");
+  const benchCount = options.filter(option => !option.current).length;
   const you = youPlayer(roster);
   const benchHistory = you ? you.benchHistory : { status: "unavailable" };
   return (
     <div className="bench-strip" id="champ-select-bench">
-      <header className="bench-strip-head">
-        <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
-        <p className="champ-meta bench-strip-sub">{options.filter(option => !option.current).length} on bench · Win rates and tiers</p>
-      </header>
-      <div className="bench-row">
+      {compact ? (
+        <span className="champ-meta bench-count">Bench ({benchCount})</span>
+      ) : (
+        <header className="bench-strip-head">
+          <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
+          <p className="champ-meta bench-strip-sub">{benchCount} on bench · Win rates and tiers</p>
+        </header>
+      )}
+      <div className="bench-row" role="group" aria-label="Your pick and bench" tabIndex={compact ? 0 : undefined}>
         {options.map((option) => {
           const wrLabel = option.winRateLabel || option.winRate || "—";
           const tierLetter = option.tierLabel || option.tier || "";
           const personal = benchPersonalRecord(benchHistory, championDescriptorFromBenchOption(option));
+          const position = option.current ? "Your pick" : "Bench";
+          const record = personal.state === "record" ? personal.label : null;
           return (
             <div
               key={`${option.numericId}-${option.current ? "you" : "bench"}`}
+              title={`${option.championName} · ${position} · ${personal.label}`}
               className={`bench-card${option.current ? " current" : ""}${option.best ? " best" : ""}`}
             >
               <div className="bench-card-main">
                 <Icon src={portraitUrl(option.championId)} name={option.championName} className="portrait" />
                 <div className="bench-copy">
                   <div className="bench-name">{option.championName || "Unknown"}</div>
-                  <div className="champ-meta">{option.current ? "Your pick" : "Bench"}</div>
+                  {(!compact || record || option.current) && (
+                    <div className="champ-meta">{compact && record ? record : position}</div>
+                  )}
                 </div>
                 <div className="bench-stats">
                   <div className={`bench-wr mono ${benchWinRateClass(wrLabel)}`}>{wrLabel}</div>
                   <div className={`bench-tier ${benchTierClass(tierLetter)}`}>{tierLetter || "—"}</div>
                 </div>
               </div>
-              <div className={`bench-you-record state-${personal.state}`}>{personal.label}</div>
+              {!compact && <div className={`bench-you-record state-${personal.state}`}>{personal.label}</div>}
             </div>
           );
         })}
@@ -1494,13 +1501,13 @@ function BenchStrip({ roster, mode, options }) {
 function TeamCompSummary({ players, variant = "strip", suggestions = [] }) {
   const comp = useMemo(() => analyzeTeamComp(players), [players]);
   if (!comp.knownCount) return null;
-  const isCard = variant === "card";
+  const showDetails = variant !== "strip";
   return (
     <div className={`team-comp team-comp-${variant}`} aria-label="Team composition">
       <div className="team-comp-damage">
         <div className="team-comp-damage-labels">
           <span className="team-comp-ad mono">AD {comp.adPct}%</span>
-          {isCard || comp.hoveringChampions.length > 0 ? (
+          {showDetails || comp.hoveringChampions.length > 0 ? (
             <span className="team-comp-sample">
               {comp.pickedCount}/{comp.totalCount || comp.knownCount} picked
               {comp.hoveringChampions.length > 0 ? ` · ${comp.hoveringChampions.length} hovering` : ""}
@@ -1513,7 +1520,7 @@ function TeamCompSummary({ players, variant = "strip", suggestions = [] }) {
           {comp.apPct > 0 ? <span className="team-comp-bar-ap" style={{ width: `${comp.apPct}%` }} /> : null}
         </div>
       </div>
-      {isCard && comp.hoveringChampions.length > 0 ? (
+      {showDetails && comp.hoveringChampions.length > 0 ? (
         <div className="team-comp-hovering">
           <span className="team-comp-hovering-label">Hovering, included as tentative</span>
           <div className="team-comp-hovering-list">
@@ -1555,7 +1562,7 @@ function TeamCompSummary({ players, variant = "strip", suggestions = [] }) {
           </span>
         ))}
       </div>
-      {isCard && suggestions.length > 0 ? (
+      {showDetails && suggestions.length > 0 ? (
         <div className="team-comp-suggestions">
           <span className="team-comp-suggestions-label">Fill gaps</span>
           <div className="team-comp-suggestion-list">
@@ -1575,7 +1582,7 @@ function TeamCompSummary({ players, variant = "strip", suggestions = [] }) {
   );
 }
 
-function ChampSelectTeamComp({ roster, offer, benchOptions }) {
+function ChampSelectTeamComp({ roster, offer, benchOptions, compact = false }) {
   const inChampSelect = Boolean(roster && roster.champSelect);
   const allies = useMemo(() => (inChampSelect ? allyTeamPlayers(roster) : []), [inChampSelect, roster]);
   const comp = useMemo(() => analyzeTeamComp(allies), [allies]);
@@ -1589,6 +1596,7 @@ function ChampSelectTeamComp({ roster, offer, benchOptions }) {
     [comp, allies, offer, benchOptions],
   );
   if (!inChampSelect || !comp.knownCount) return null;
+  if (compact) return <TeamCompSummary players={allies} variant="lobby" suggestions={suggestions} />;
   return (
     <section className="team-comp-card" id="champ-select-team-comp" aria-label="Team composition">
       <header className="team-comp-card-head">
@@ -1600,7 +1608,7 @@ function ChampSelectTeamComp({ roster, offer, benchOptions }) {
   );
 }
 
-function PlayersView({ roster }) {
+function PlayersView({ roster, offer, benchOptions }) {
   const blocks = teamBlocks(roster);
   const you = youPlayer(roster);
   const yourSide = you && you.team === "red" ? "red" : "blue";
@@ -1609,23 +1617,30 @@ function PlayersView({ roster }) {
   const duos = roster.scout?.duos || [];
   return (
     <div className="lobby-page live-players-page">
-      <div className="lobby-page-bar">
-        <span className="phase-badge">{phase}</span>
+      {(!roster.champSelect || pendingPlayers > 0) && <div className="lobby-page-bar">
+        {!roster.champSelect && <span className="phase-badge">{phase}</span>}
         {pendingPlayers > 0 && <span className="champ-meta" role="status">
           Checking match history · {pendingPlayers} remaining
         </span>}
-      </div>
+      </div>}
       <div className={`lobby-teams${blocks.length === 1 ? " single" : ""}`}>
         {blocks.map((block) => (
           <section className="lobby-team panel" key={block.side} data-team={block.side === yourSide ? "ally" : "enemy"}>
             <header className="lobby-team-head">
               <h2 className="lobby-team-title">
                 <span className="lobby-team-label">{block.title}</span>
-                <span className="lobby-team-count">{block.players.length} {block.players.length === 1 ? "player" : "players"}</span>
+                <span className="lobby-team-count">
+                  {roster.champSelect && block.side === yourSide && `${phase} · `}
+                  {block.players.length} {block.players.length === 1 ? "player" : "players"}
+                </span>
               </h2>
               <TeamParty block={block} duos={duos} />
             </header>
-            <TeamCompSummary players={block.players} variant="strip" />
+            {roster.champSelect && block.side === yourSide ? (
+              <ChampSelectTeamComp roster={roster} offer={offer} benchOptions={benchOptions} compact />
+            ) : (
+              <TeamCompSummary players={block.players} variant="strip" />
+            )}
             <div className="scout-panel-grid scout-grid-head" aria-hidden="true">
               <span className="scout-h-player">Player</span>
               <span className="scout-h-rank">Rank</span>
