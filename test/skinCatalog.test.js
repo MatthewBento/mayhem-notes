@@ -1,6 +1,22 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
 const api = import("../src/renderer/desktop-app/catalog.mjs");
+const css = readFileSync(require.resolve("../src/renderer/desktop-app/skins.css"), "utf8");
+
+test("skin preview height stays independent of model and portrait dimensions", () => {
+  assert.match(css, /\.art-stage \.art-splash\s*\{[^}]*width: 100%;[^}]*aspect-ratio: 16\/9/);
+  assert.match(css, /\.art-model\s*\{[^}]*contain: size/);
+  assert.match(css, /@container workspace[^{}]*\{[^@]*\.art-model\s*\{[^}]*height: 190px/);
+});
+
+test("empty and overflowing chroma rows reserve the same space above skin cards", () => {
+  const row = css.match(/\.art-page \.art-swatches\s*\{([^}]*)\}/)[1];
+  assert.match(row, /height: 42px/);
+  assert.match(row, /overflow-x: auto/);
+  assert.doesNotMatch(row, /flex-wrap: wrap/);
+  assert.match(css, /\.art-swatches button\s*\{[^}]*flex: none/);
+});
 
 test("skins roster excludes placeholder and alternate-mode copies", async () => {
   const { roster } = await api;

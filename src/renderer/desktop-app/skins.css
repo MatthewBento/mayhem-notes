@@ -24,17 +24,35 @@
 .art-missing { display: grid; place-items: center; background: var(--raised); color: var(--secondary); font-size: 12px; }
 .art-stage { display: grid; grid-template-columns: 2.4fr 1fr; gap: 12px; }
 .art-stage > * { overflow: hidden; position: relative; border-radius: 16px; }
-.art-stage .art-splash { aspect-ratio: 16/9; background: #10141c; color: white; }
-.art-splash img, .art-splash .art-missing { width: 100%; height: 100%; object-fit: cover; }
+/* Only the splash ratio sets the row height, regardless of the artwork's native size. */
+.art-stage .art-splash { width: 100%; aspect-ratio: 16/9; background: #10141c; color: white; }
+.art-splash img, .art-splash .art-missing { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .art-splash svg { position: absolute; top: 14px; right: 14px; filter: drop-shadow(0 1px 3px black); }
 .art-splash span:last-child { position: absolute; inset: auto 0 0; padding: 12% 4% 4%; background: linear-gradient(transparent,#040812f5); text-align: left; font-size: clamp(18px,3cqw,34px); font-weight: 700; }
 .art-splash small { display: block; margin-bottom: 6px; text-transform: uppercase; color: #fff; letter-spacing: .13em; font-size: 10px; }
-.art-model { background: radial-gradient(ellipse,var(--wash),transparent),var(--surface); border: 1px solid var(--rule); display: grid; grid-template-rows: minmax(0,1fr) auto; text-align: center; padding: 12px; }
+.art-model {
+  contain: size;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr) auto;
+  background: radial-gradient(ellipse,var(--wash),transparent),var(--surface);
+  border: 1px solid var(--rule);
+  text-align: center;
+  padding: 12px;
+}
 .art-model img { height: 100%; width: 100%; object-fit: contain; min-height: 0; }
-.art-model small { padding-top: 8px; }
-.art-swatches { flex-wrap: wrap; margin: 20px 0; font-size: 13px; gap: 10px; }
-.art-swatches strong { margin-right: 6px; }
-.art-swatches button { width: 26px; height: 26px; border-radius: 50%; }
+.art-model small { padding-top: 8px; overflow-wrap: anywhere; }
+.art-page .art-swatches {
+  align-items: flex-start;
+  overflow-x: auto;
+  height: 42px;
+  padding: 4px;
+  margin: 16px -4px 8px;
+  font-size: 13px;
+  gap: 10px;
+}
+.art-swatches strong { margin-right: 6px; line-height: 26px; white-space: nowrap; }
+.art-swatches button { flex: none; width: 26px; height: 26px; border-radius: 50%; }
 .art-swatches button:is(:hover,[aria-pressed=true]) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .art-dialog { padding: 0; border: 0; background: var(--surface); overflow: hidden; border-radius: 12px; }
 .art-dialog::backdrop { background: #040813e6; }
