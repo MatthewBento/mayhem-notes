@@ -3680,3 +3680,136 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
 .scout-champ-line > .scout-badge-line {
   display: contents;
 }
+
+/* Live Buy & Counter-Item Advisor */
+.purchase-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.shop-advisor-gold {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--wash);
+  border: 1px solid color-mix(in srgb, var(--brand) 32%, transparent);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.item-tile.is-owned img,
+.item-tile.is-owned .portrait-fallback {
+  opacity: 0.45;
+  filter: grayscale(0.35);
+}
+.item-tile.is-owned .item-name {
+  color: var(--secondary);
+}
+.item-owned-badge {
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 30px);
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--positive);
+  color: var(--canvas-bg);
+  z-index: 1;
+}
+.item-tile.is-affordable img,
+.item-tile.is-affordable .portrait-fallback {
+  box-shadow: 0 0 0 2px var(--brand), 0 0 12px color-mix(in srgb, var(--brand) 32%, transparent);
+}
+.item-tile.is-next img,
+.item-tile.is-next .portrait-fallback {
+  box-shadow: 0 0 0 2px var(--companion), var(--shadow-sm);
+}
+.item-cost-tag {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.item-cost-tag.affordable {
+  color: var(--brand);
+  font-weight: 700;
+}
+.shop-advisor {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shop-advisor-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.shop-advisor-row .section-label {
+  margin: 0;
+  min-width: 86px;
+}
+.shop-advisor-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 8px;
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.shop-chip img,
+.shop-chip .portrait-fallback {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  margin: 0;
+}
+.shop-chip.is-complete,
+.shop-chip.is-affordable {
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--rule));
+  background: var(--wash);
+}
+.shop-chip-cost {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.shop-chip.is-complete .shop-chip-cost,
+.shop-chip.is-affordable .shop-chip-cost {
+  color: var(--brand);
+}
+.shop-advisor-saving {
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.counter-chip-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.counter-chip-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}

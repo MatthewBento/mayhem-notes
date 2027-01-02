@@ -430,6 +430,7 @@ export default function App() {
                     synergy={ui.synergy}
                     takenAugments={ui.takenAugments}
                     counterTips={ui.counterTips}
+                    shopAdvisor={ui.shopAdvisor}
                     mode={ui.mode}
                     browseBuilds={() => openTab("builds")}
                     championNumericId={Number(ui.champSelect?.championNumericId) || 0}
@@ -643,6 +644,7 @@ function GuideView({
   synergy,
   takenAugments,
   counterTips,
+  shopAdvisor,
   mode,
   browseBuilds,
   championNumericId,
@@ -695,7 +697,14 @@ function GuideView({
         <div className="guide-main">
           <SkillPlan skills={model.skills} />
           <article className="panel purchase-plan">
-            <h2 className="kicker">Item build</h2>
+            <div className="purchase-plan-head">
+              <h2 className="kicker">Item build</h2>
+              {shopAdvisor?.active && shopAdvisor.gold != null ? (
+                <span className="shop-advisor-gold" title="Current gold">
+                  {shopAdvisor.gold.toLocaleString()}g
+                </span>
+              ) : null}
+            </div>
             {model.starters?.length ? (
               <div className="guide-starters">
                 <span className="section-label">Starting items</span>
@@ -707,10 +716,16 @@ function GuideView({
             <div className="section-label">Full build</div>
             <div className="item-row final-items">
               {(model.finalItems || []).map((item, index) => (
-                <ItemTile key={item.id || item.name} item={item} position={index + 1} />
+                <ItemTile
+                  key={item.id || item.name}
+                  item={item}
+                  position={index + 1}
+                  advisor={shopAdvisor?.active ? shopAdvisor.items?.[index] : null}
+                />
               ))}
             </div>
             {!model.finalItems?.length && <p className="champ-meta">No final items listed for this build.</p>}
+            {shopAdvisor?.active ? <ShopAdvisorStrips advisor={shopAdvisor} /> : null}
             {model.showRunes ? <RunesBlock model={model} /> : null}
           </article>
           {model.funActive && (
@@ -1066,10 +1081,6 @@ function HistoryRecapTimeline({ recap }) {
 }
 
 function HistoryMatch({ match }) {
-  const result = match.win === true ? "win" : match.win === false ? "loss" : "";
-  const kda = historyScoreboardApi.kdaParts(match);
-  const date = new Date(match.endedAt);
-  const seconds = Math.floor(match.duration);
   const expandable = Boolean(
     match.gameId || match.augments?.length || match.review?.length || match.scoreboard?.length || match.recap?.length,
   );
@@ -1119,6 +1130,14 @@ function HistoryMatch({ match }) {
   }, [open, matchRowId, gameId, retry]);
 
   const partial = source === "fallback" || detail?.partial;
+  const displayMatch = useMemo(() => {
+    if (!detail || partial) return match;
+    return localHistoryApi.mergeDetailIntoMatch(match, detail).match || match;
+  }, [match, detail, partial]);
+  const result = displayMatch.win === true ? "win" : displayMatch.win === false ? "loss" : "";
+  const kda = historyScoreboardApi.kdaParts(displayMatch);
+  const date = new Date(displayMatch.endedAt);
+  const seconds = Math.floor(displayMatch.duration);
   const fallbackNote = loadState === "ready"
     ? loadError || (partial ? "Showing saved snapshot from this PC. Open League to refresh full stats." : "")
     : "";
@@ -1136,8 +1155,8 @@ function HistoryMatch({ match }) {
         <Icon src={portraitUrl(match.championId || match.championName)} name={match.championName} className="portrait" />
         <span className="history-copy">
           <span className="history-title">
-            <span className="history-champion" title={match.championName}>{match.championName}</span>
-            <span className={`history-result ${result}`}>{resultLabel(match)}</span>
+            <span className="history-champion" title={displayMatch.championName}>{displayMatch.championName}</span>
+            <span className={`history-result ${result}`}>{resultLabel(displayMatch)}</span>
           </span>
           <span className="history-meta">
             {match.gameMode && <span className="history-mode" title={match.gameMode}>{match.gameMode}</span>}
@@ -1163,19 +1182,19 @@ function HistoryMatch({ match }) {
                 <span>{kda.assists}</span>
               </>
             ) : (
-              <span aria-hidden="true">{kdaLabel(match)}</span>
+              <span aria-hidden="true">{kdaLabel(displayMatch)}</span>
             )}
           </span>
           <span className="history-summary-sub">
             {kda && <span className={`history-summary-ratio ${kda.tone}`}>{kda.perfect ? "Perfect" : kda.ratio.toFixed(2) + " ratio"}</span>}
-            {kda && match.damage != null && <span className="history-summary-sep" aria-hidden="true">·</span>}
-            {match.damage != null && <span className="history-summary-damage">Damage <strong>{match.damage.toLocaleString()}</strong></span>}
+            {kda && displayMatch.damage != null && <span className="history-summary-sep" aria-hidden="true">·</span>}
+            {displayMatch.damage != null && <span className="history-summary-damage">Damage <strong>{displayMatch.damage.toLocaleString()}</strong></span>}
           </span>
         </span>
-        {match.items?.length ? (
+        {displayMatch.items?.length ? (
           <span className="history-items" role="group" aria-label="Items">
             <span className="history-items-inner">
-              {match.items.slice(0, 6).map((item, i) => (
+              {displayMatch.items.slice(0, 6).map((item, i) => (
                 <span className="history-summary-item" key={i} title={item.name} role="img" aria-label={item.name || String(item.id)}>
                   <Icon src={itemUrl(item.id)} name={item.name} />
                 </span>
@@ -1288,12 +1307,109 @@ function HistoryView({ matches = [], openTab }) {
   );
 }
 
-function ItemTile({ item, position }) {
+function ItemTile({ item, position, advisor }) {
+  const status = advisor?.status || "";
+  const classes = ["item-tile"];
+  if (status === "owned") classes.push("is-owned");
+  else if (status === "affordable") classes.push("is-affordable");
+  else if (status === "next") classes.push("is-next");
+
+  const tooltipParts = [item.name || advisor?.name || ""];
+  if (status === "owned") {
+    tooltipParts.push("Owned");
+  } else if (advisor && advisor.remainingCost != null) {
+    tooltipParts.push(
+      advisor.affordable
+        ? `Buy now (${advisor.remainingCost.toLocaleString()}g)`
+        : `${advisor.remainingCost.toLocaleString()}g remaining`,
+    );
+    if (advisor.missingComponents?.length) {
+      tooltipParts.push(
+        "Needs: " +
+          advisor.missingComponents
+            .map((part) => `${part.name} (${part.cost}g)`)
+            .join(", "),
+      );
+    }
+  }
+
   return (
-    <div className="item-tile" title={item.name || ""}>
-      {position && <span className="purchase-number">{position}</span>}
+    <div className={classes.join(" ")} title={tooltipParts.filter(Boolean).join(" — ")}>
+      {status === "owned" ? (
+        <span className="item-owned-badge" aria-label="Owned">
+          <Check size={11} strokeWidth={3} aria-hidden="true" />
+        </span>
+      ) : (
+        position && <span className="purchase-number">{position}</span>
+      )}
       <Icon src={itemIcon(item)} name={item.name} />
       <div className="item-name">{item.name}</div>
+      {status && status !== "owned" && advisor?.remainingCost != null ? (
+        <div className={`item-cost-tag${advisor.affordable ? " affordable" : ""}`}>
+          {advisor.remainingCost.toLocaleString()}g
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ShopAdvisorStrips({ advisor }) {
+  const nextBuys = advisor?.nextBuys || [];
+  const nextTarget = advisor?.nextTarget || null;
+  const counters = advisor?.counters || [];
+  if (!nextBuys.length && !nextTarget && !counters.length) return null;
+
+  return (
+    <div className="shop-advisor">
+      {(nextBuys.length > 0 || nextTarget) && (
+        <div className="shop-advisor-row">
+          <span className="section-label">Next buy</span>
+          {nextBuys.length > 0 ? (
+            <div className="shop-advisor-chips" role="list" aria-label="Affordable buys">
+              {nextBuys.map((buy, idx) => (
+                <span
+                  key={`${buy.id}-${idx}`}
+                  role="listitem"
+                  className={`shop-chip${buy.kind === "complete" ? " is-complete" : ""}`}
+                  title={`${buy.name} — ${buy.cost.toLocaleString()}g`}
+                >
+                  <Icon src={itemUrl(buy.id)} name={buy.name} />
+                  <span className="shop-chip-cost">{buy.cost.toLocaleString()}g</span>
+                </span>
+              ))}
+            </div>
+          ) : nextTarget && nextTarget.remainingCost != null ? (
+            <span className="shop-advisor-saving">
+              Save {Math.max(0, nextTarget.remainingCost - (advisor.gold || 0)).toLocaleString()}g for {nextTarget.name}
+            </span>
+          ) : null}
+        </div>
+      )}
+      {counters.length > 0 && (
+        <div className="shop-advisor-row">
+          <span className="section-label">Counter buys</span>
+          <div className="shop-advisor-chips" role="list" aria-label="Counter items">
+            {counters.map((counter) => {
+              const vs = counter.enemies?.length ? ` vs ${counter.enemies.join(", ")}` : "";
+              const costLabel = counter.remainingCost != null ? `${counter.remainingCost.toLocaleString()}g` : "";
+              return (
+                <span
+                  key={`${counter.threatId}-${counter.id}`}
+                  role="listitem"
+                  className={`shop-chip counter-chip${counter.affordable ? " is-affordable" : ""}`}
+                  title={`${counter.name}${costLabel ? " — " + costLabel : ""} · ${counter.threatLabel}${vs}`}
+                >
+                  <Icon src={itemUrl(counter.id)} name={counter.name} />
+                  <span className="counter-chip-meta">
+                    <span className="counter-chip-tag">{counter.threatLabel}</span>
+                    {costLabel ? <span className="shop-chip-cost">{costLabel}</span> : null}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
