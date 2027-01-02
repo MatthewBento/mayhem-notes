@@ -138,3 +138,64 @@ test("desktopState carries shopAdvisor through boot and live payloads", () => {
   const ui = applyDesktopPayload(createUiState(), live);
   assert.deepEqual(ui.shopAdvisor, sample);
 });
+
+test("buildShopAdvisor does not recommend new purchases when all 6 inventory slots are full", () => {
+  const build = {
+    buildName: "AP Poke",
+    items: {
+      final: [
+        { id: 2503, name: "Blackfire Torch" }, // needs Lost Chapter (3802, 1200g) + Fated Ashes (2508, 900g)
+      ],
+    },
+  };
+  const sixCompletedItems = [
+    { id: 3020, count: 1 },
+    { id: 6653, count: 1 },
+    { id: 3157, count: 1 },
+    { id: 3135, count: 1 },
+    { id: 3089, count: 1 },
+    { id: 3165, count: 1 },
+  ];
+  const advisor = buildShopAdvisor({
+    build,
+    live: { inGame: true, inventoryKnown: true, gold: 1300, items: sixCompletedItems },
+  });
+  assert.deepEqual(advisor.nextBuys, []);
+  assert.equal(advisor.items[0].affordable, false);
+
+  // When one of the 6 slots holds a consumed component (Amplifying Tome 1052), upgrading it into Oblivion Orb (3916) fits in 0 net slots
+  const withComponent = buildShopAdvisor({
+    build,
+    live: {
+      inGame: true,
+      inventoryKnown: true,
+      gold: 500,
+      items: [...sixCompletedItems.slice(0, 5), { id: 1052, count: 1 }],
+    },
+    counterTips: [{ id: "heal", title: "Healing", enemies: ["Soraka"] }],
+  });
+  assert.equal(withComponent.counters[0].id, 3916);
+  assert.equal(withComponent.counters[0].remainingCost, 400);
+  assert.equal(withComponent.counters[0].affordable, true);
+});
+
+test("buildShopAdvisor excludes incompatible upgraded boots when upgraded boots are already equipped", () => {
+  const build = {
+    buildName: "AP Burst",
+    items: { final: [{ id: 3020, name: "Sorcerer's Shoes" }] },
+  };
+  const advisor = buildShopAdvisor({
+    build,
+    live: {
+      inGame: true,
+      inventoryKnown: true,
+      gold: 1500,
+      items: [{ id: 3020, count: 1 }], // Sorcerer's Shoes already equipped
+    },
+    counterTips: [{ id: "cc", title: "Crowd control", enemies: ["Leona", "Morgana"] }],
+  });
+  // Must NOT recommend Mercury's Treads (3111); should fall back to Banshee's Veil (3102)
+  assert.equal(advisor.counters.some((c) => c.id === 3111), false);
+  assert.equal(advisor.counters.length, 1);
+  assert.equal(advisor.counters[0].id, 3102);
+});

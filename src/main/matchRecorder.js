@@ -95,15 +95,19 @@ function createMatchRecorder(options = {}) {
       try {
         const end = await readEnd();
         if (end && typeof end === "object") {
-          win = end.win;
-          const patch = {};
-          if (Number.isFinite(end.damage)) patch.damage = end.damage;
-          if (Number.isFinite(end.kills)) patch.kills = end.kills;
-          if (Number.isFinite(end.deaths)) patch.deaths = end.deaths;
-          if (Number.isFinite(end.assists)) patch.assists = end.assists;
-          if (Array.isArray(end.items) && end.items.length) patch.items = end.items;
-          if (Number.isFinite(end.duration) && end.duration > 0) patch.gameTime = end.duration;
-          if (Object.keys(patch).length) lastLive = { ...lastLive, ...patch };
+          const endGameId = end.gameId != null && end.gameId !== "" ? String(end.gameId) : "";
+          const mismatched = Boolean(endGameId && gameId && endGameId !== gameId);
+          if (!mismatched) {
+            win = end.win;
+            const patch = {};
+            if (Number.isFinite(end.damage)) patch.damage = end.damage;
+            if (Number.isFinite(end.kills)) patch.kills = end.kills;
+            if (Number.isFinite(end.deaths)) patch.deaths = end.deaths;
+            if (Number.isFinite(end.assists)) patch.assists = end.assists;
+            if (Array.isArray(end.items) && end.items.length) patch.items = end.items;
+            if (Number.isFinite(end.duration) && end.duration > 0) patch.gameTime = end.duration;
+            if (Object.keys(patch).length) lastLive = { ...lastLive, ...patch };
+          }
         } else {
           win = end;
         }
@@ -208,7 +212,9 @@ async function readEndOfGameWin(request, details = false) {
       const assists = statNumber(stats, "assists", "ASSISTS");
       const duration = statNumber(stats, "TIME_PLAYED", "timePlayed") ?? statNumber(block, "gameLength");
       const items = eogItems(stats, local);
+      const blockGameId = block.gameId ?? block.matchId ?? null;
       return {
+        gameId: blockGameId != null && blockGameId !== "" ? String(blockGameId) : "",
         win: (await readEndOfGameWin(async () => block)) ?? (typeof stats.WIN === "number" ? stats.WIN > 0 : null),
         damage,
         kills,

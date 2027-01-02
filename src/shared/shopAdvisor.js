@@ -188,6 +188,7 @@ function evaluateRecipe(targetId, bag, recipes, itemNames) {
       totalCost,
       paid: totalCost,
       remainingCost: 0,
+      consumedCount: 1,
       missing: [],
     };
   }
@@ -198,21 +199,25 @@ function evaluateRecipe(targetId, bag, recipes, itemNames) {
       totalCost: null,
       paid: 0,
       remainingCost: null,
+      consumedCount: 0,
       missing: [],
     };
   }
   const totalCost = Number(recipe[0]) || 0;
   const children = Array.isArray(recipe[1]) ? recipe[1] : [];
   let paid = 0;
+  let consumedCount = 0;
   const missing = [];
   for (const childId of children) {
     const child = evaluateRecipe(childId, bag, recipes, itemNames);
     paid += child.paid;
+    consumedCount += child.consumedCount;
     if (!child.owned && child.remainingCost != null && child.remainingCost > 0) {
       missing.push({
         id: childId,
         name: resolveName(childId, itemNames),
         cost: child.remainingCost,
+        consumedCount: child.consumedCount,
         subMissing: child.missing,
       });
     }
@@ -223,15 +228,27 @@ function evaluateRecipe(targetId, bag, recipes, itemNames) {
     totalCost,
     paid,
     remainingCost,
+    consumedCount,
     missing,
   };
 }
 
-function pickBudgetBuys(target, gold, itemNames) {
+function canFitSlot(freeSlots, consumedCount) {
+  const slotsNeeded = 1 - (Number(consumedCount) || 0);
+  return slotsNeeded <= freeSlots;
+}
+
+function isUpgradedBoots(id, recipes) {
+  if (!id || Number(id) === 1001) return false;
+  const tags = recipes[id]?.[2];
+  return Array.isArray(tags) && tags.includes("Boots");
+}
+
+function pickBudgetBuys(target, gold, freeSlots, itemNames) {
   if (!target || target.owned || target.remainingCost == null || gold == null || gold <= 0) {
     return [];
   }
-  if (target.remainingCost <= gold) {
+  if (target.remainingCost <= gold && canFitSlot(freeSlots, target.consumedCount)) {
     return [
       {
         id: target.id,
@@ -242,11 +259,13 @@ function pickBudgetBuys(target, gold, itemNames) {
     ];
   }
   let budget = gold;
+  let slotsLeft = freeSlots;
   const buys = [];
   function walk(nodes) {
     for (const node of nodes || []) {
       if (budget <= 0) return;
-      if (node.cost > 0 && node.cost <= budget) {
+      const fits = canFitSlot(slotsLeft, node.consumedCount);
+      if (node.cost > 0 && node.cost <= budget && fits) {
         buys.push({
           id: node.id,
           name: node.name || resolveName(node.id, itemNames),
@@ -254,6 +273,7 @@ function pickBudgetBuys(target, gold, itemNames) {
           kind: "component",
         });
         budget -= node.cost;
+        slotsLeft -= 1 - (Number(node.consumedCount) || 0);
       } else if (Array.isArray(node.subMissing) && node.subMissing.length) {
         walk(node.subMissing);
       }
@@ -277,6 +297,8 @@ function buildShopAdvisor(input = {}) {
   const style = detectStyle(input.build, finalItems, live.items, recipes);
 
   const buildBag = inventoryBag(live.items);
+  const freeSlots = Math.max(0, 6 - buildBag.length);
+  const ownsUpgradedBoots = buildBag.some((id) => isUpgradedBoots(id, recipes));
   const rawOwned = new Set(buildBag);
 
   let foundNext = false;
@@ -307,8 +329,9 @@ function buildShopAdvisor(input = {}) {
         missingComponents: [],
       };
     }
+    const fits = canFitSlot(freeSlots, evaluated.consumedCount);
     const affordable =
-      gold != null && evaluated.remainingCost != null && evaluated.remainingCost <= gold;
+      gold != null && evaluated.remainingCost != null && evaluated.remainingCost <= gold && fits;
     let status = "upcoming";
     if (!foundNext) {
       foundNext = true;
@@ -319,6 +342,7 @@ function buildShopAdvisor(input = {}) {
         owned: false,
         remainingCost: evaluated.remainingCost,
         totalCost: evaluated.totalCost,
+        consumedCount: evaluated.consumedCount,
         affordable,
         missing: evaluated.missing,
       };
@@ -340,7 +364,7 @@ function buildShopAdvisor(input = {}) {
     };
   });
 
-  const nextBuys = pickBudgetBuys(nextTargetEval, gold, itemNames);
+  const nextBuys = pickBudgetBuys(nextTargetEval, gold, freeSlots, itemNames);
   const nextTarget = nextTargetEval
     ? {
         id: nextTargetEval.id,
@@ -365,13 +389,21 @@ function buildShopAdvisor(input = {}) {
     if (!group) continue;
     if (group.coveredBy.some((coveredId) => rawOwned.has(coveredId))) continue;
     const candidates = group[style] || group.TANK;
-    const pickId = candidates.find((candidateId) => !seenCounterIds.has(candidateId) && !rawOwned.has(candidateId));
+    const pickId = candidates.find(
+      (candidateId) =>
+        !seenCounterIds.has(candidateId) &&
+        !rawOwned.has(candidateId) &&
+        !(ownsUpgradedBoots && isUpgradedBoots(candidateId, recipes)),
+    );
     if (!pickId) continue;
     seenCounterIds.add(pickId);
     const evalBag = inventoryBag(live.items);
     const evaluated = evaluateRecipe(pickId, evalBag, recipes, itemNames);
     const affordable =
-      gold != null && evaluated.remainingCost != null && evaluated.remainingCost <= gold;
+      gold != null &&
+      evaluated.remainingCost != null &&
+      evaluated.remainingCost <= gold &&
+      canFitSlot(freeSlots, evaluated.consumedCount);
     counters.push({
       id: pickId,
       name: resolveName(pickId, itemNames),

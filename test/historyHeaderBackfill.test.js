@@ -161,3 +161,43 @@ test("readEndOfGameWin with details extracts KDA, items, damage, and duration fo
   assert.equal(saved[0].duration, 1180);
   assert.equal(saved[0].items.length, 2);
 });
+
+test("matchRecorder.finish rejects stale end-of-game stats when EOG gameId does not match", async () => {
+  const staleBlock = {
+    gameId: 111,
+    gameLength: 999,
+    localPlayer: {
+      stats: {
+        WIN: 0,
+        CHAMPIONS_KILLED: 1,
+        NUM_DEATHS: 9,
+        ASSISTS: 3,
+        TOTAL_DAMAGE_DEALT_TO_CHAMPIONS: 9000,
+        ITEM0: 3047,
+      },
+    },
+  };
+  const end = await readEndOfGameWin(async () => staleBlock, true);
+  assert.equal(end.gameId, "111");
+
+  const recorder = createMatchRecorder();
+  recorder.remember({
+    gameId: "222",
+    live: {
+      inGame: true,
+      championName: "Jinx",
+      kills: 8,
+      deaths: 2,
+      assists: 5,
+      items: [{ id: 3031, name: "Infinity Edge" }],
+      gameTime: 1200,
+    },
+  });
+  const saved = await recorder.finish({ gameId: "222", readEndOfGame: async () => end });
+  assert.equal(saved[0].kills, 8);
+  assert.equal(saved[0].deaths, 2);
+  assert.equal(saved[0].assists, 5);
+  assert.equal(saved[0].duration, 1200);
+  assert.equal(saved[0].items[0].id, 3031);
+  assert.equal(saved[0].win, null);
+});
