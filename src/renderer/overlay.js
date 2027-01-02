@@ -241,6 +241,24 @@ function renderShopping(shopping) {
   shop.textContent = "Shop · " + (shopping || []).join("   /   ");
 }
 
+let lastSpellKey = "";
+function renderTeamSpells(rows = []) {
+  const key = JSON.stringify(rows);
+  if (key === lastSpellKey) return;
+  lastSpellKey = key;
+  const panel = document.getElementById("team-spells");
+  panel.hidden = !rows.length;
+  const grid = document.getElementById("team-spell-rows");
+  grid.replaceChildren();
+  for (const { champion, first, second } of rows) {
+    for (const text of [champion, first, second]) {
+      const cell = document.createElement("span");
+      cell.textContent = text || "\u2014";
+      grid.appendChild(cell);
+    }
+  }
+}
+
 let toldReady = false;
 
 window.mayhem.onState(async (state) => {
@@ -251,6 +269,7 @@ window.mayhem.onState(async (state) => {
   renderNotes(state.notes || [], state.visible, state.championName, state.appearance);
   renderSkillHighlight(state.skillHighlight, state.hud, state.sim);
   renderShopping(state.shopping);
+  renderTeamSpells(state.teamSpells);
   if (!toldReady) {
     toldReady = true;
     await iconsSettled();

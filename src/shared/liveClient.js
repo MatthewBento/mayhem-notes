@@ -58,6 +58,22 @@ function abilityRanks(abilities) {
   return ranks;
 }
 
+// Live Client reports equipped spells, without cast times or remaining cooldowns.
+function teammateSpells(self, players) {
+  if (!self?.team) return [];
+  function spellName(spell) {
+    return typeof spell?.displayName === "string" ? spell.displayName.trim() : "";
+  }
+  return players
+    .filter(player => player !== self && player?.team === self.team && player.championName)
+    .map(player => ({
+      champion: player.championName,
+      first: spellName(player.summonerSpells?.summonerSpellOne),
+      second: spellName(player.summonerSpells?.summonerSpellTwo),
+    }))
+    .filter(row => row.first || row.second);
+}
+
 function interpretLiveData(payload) {
   if (!payload || typeof payload !== "object") {
     return { inGame: false, isMayhem: false };
@@ -99,6 +115,7 @@ function interpretLiveData(payload) {
     gameVersion: gameData.gameVersion || "",
     mapName: gameData.mapName || "",
     items,
+    teamSpells: teammateSpells(self, players),
     inventoryKnown: Array.isArray(self?.items),
     abilities: abilityRanks(active.abilities),
     abilityNames: Object.fromEntries(["Q", "W", "E"].map(key => [key, active.abilities?.[key]?.displayName || ""])),

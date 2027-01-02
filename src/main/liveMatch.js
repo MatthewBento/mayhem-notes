@@ -34,7 +34,7 @@ const { attachLobbyScout } = require("../shared/lobbyScout");
 const { resolveLastGameLookupFromList, gameRemake, parseGameParticipants, gameHasFullRoster, normalizeHistoryGamePayload } = require("../shared/lastGameLobby");
 const { createLobbyHistory, withTimeout, POST_GAME_WINDOW_MS, postGameRetryDelay } = require("./lobbyHistory");
 const { gamesFromPayload } = require("../shared/matchHistory");
-const { readChampionOffer, createChampionPicker } = require("./championOffer");
+const { readBench, readChampionOffer, createChampionPicker } = require("./championOffer");
 const { PRE_GAME_LOBBY_PHASES, interpretLobbyRoster } = require("../shared/lobbyRoster");
 const { detectGameMode, champSelectSnapshot } = require("../shared/gameMode");
 const {
@@ -619,12 +619,12 @@ function createLiveMatch(options = {}) {
     return championBuild;
   }
 
-  const pickChampion = createChampionPicker(() => champSelect?.offer, async () => {
+  const pickChampion = createChampionPicker(() => champSelect?.offer || champSelect?.bench, async (bench) => {
     const auth = await findAuth();
     if (!auth) throw new Error("League unavailable");
     const request = requestFor(auth);
     const [flow, select] = await Promise.all([getGameflow(auth), getChampSelect(auth)]);
-    return { offer: await readChampionOffer(flow, select, request), request };
+    return { offer: bench ? readBench(flow, select) : await readChampionOffer(flow, select, request), request };
   });
 
   function requestFor(auth) {
@@ -1750,6 +1750,7 @@ function createLiveMatch(options = {}) {
         applyChampSelectOffer(offer);
       } else {
         pendingChampOffer = null;
+        if (freshSelect) champSelect.bench = readBench(session, freshSelect);
       }
       const nextChampId = Number(champSelect.championNumericId) || 0;
       const championChanged = Boolean(lastChampSelectId && nextChampId && lastChampSelectId !== nextChampId);
