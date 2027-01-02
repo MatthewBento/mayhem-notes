@@ -1,5 +1,7 @@
 "use strict";
 
+const { normalizeRecapTimeline } = require("./matchRecap");
+
 const HISTORY_LIMIT = 40;
 
 function asNumber(value) {
@@ -65,6 +67,7 @@ function normalizeLocalMatch(raw) {
     funBuildName: raw.funBuildName || raw.buildName || "",
     duration: asNumber(raw.duration),
     teamId: asNumber(raw.teamId),
+    recap: normalizeRecapTimeline(raw.recap),
   };
 }
 
@@ -139,6 +142,7 @@ function snapshotFromLive(input = {}) {
     funBuildId: build.funBuildId || "",
     funBuildName: build.funBuildId ? build.buildName || build.title || "" : build.buildName || "",
     duration: live.gameTime,
+    recap: input.recap || live.recap || [],
   });
 }
 
