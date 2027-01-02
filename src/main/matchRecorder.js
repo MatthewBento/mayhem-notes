@@ -31,7 +31,8 @@ function createMatchRecorder(options = {}) {
   let lastTaken = [];
   let lastMode = "";
   let lastGameId = "";
-  let recordedId = "";
+  let activeRecapGameId = "";
+  let activeRecapGameTime = 0;
   let matches = options.userDataDir ? readHistory(options.userDataDir) : [];
   const recap = createRecapTracker({
     debounceMs: options.recapDebounceMs,
@@ -44,23 +45,32 @@ function createMatchRecorder(options = {}) {
     lastTaken = [];
     lastMode = "";
     lastGameId = "";
+    activeRecapGameId = "";
+    activeRecapGameTime = 0;
     recap.reset();
   }
 
   function remember(input = {}) {
     if (input.live && input.live.inGame) {
       const nextGameId = input.gameId ? String(input.gameId) : "";
+      const nextTime = Number(input.live.gameTime) || 0;
       const gameChanged =
-        (nextGameId && lastGameId && nextGameId !== String(lastGameId)) ||
-        (lastLive && Number(input.live.gameTime) + 15 < Number(lastLive.gameTime || 0));
+        (nextGameId && activeRecapGameId && nextGameId !== activeRecapGameId) ||
+        (!nextGameId && activeRecapGameId && !lastLive) ||
+        (activeRecapGameTime > 0 && nextTime + 15 < activeRecapGameTime);
       if (gameChanged) {
         recap.reset();
+        lastBuild = null;
+        lastTaken = [];
+        lastMode = "";
       }
       lastLive = input.live;
       lastBuild = input.build || lastBuild;
       lastTaken = input.taken || lastTaken;
       lastMode = input.gameMode || lastMode;
       lastGameId = input.gameId || lastGameId;
+      activeRecapGameId = nextGameId || activeRecapGameId;
+      activeRecapGameTime = Math.max(gameChanged ? 0 : activeRecapGameTime, nextTime);
       recap.observe({
         items: input.live.items,
         inventoryKnown: input.live.inventoryKnown,
@@ -74,7 +84,6 @@ function createMatchRecorder(options = {}) {
     if (!lastLive || !lastLive.inGame) return matches;
     const gameId = String(input.gameId || lastGameId || "");
     const id = gameId ? `game-${gameId}` : `game-${lastLive.championName}-${Math.round(lastLive.gameTime || 0)}`;
-    if (recordedId === id) return matches;
     let win = input.win;
     const readEnd = input.readEndOfGame || options.readEndOfGame;
     if (win == null && typeof readEnd === "function") {
@@ -101,9 +110,10 @@ function createMatchRecorder(options = {}) {
     if (!snapshot) return matches;
     snapshot.id = id;
     matches = upsertLocalMatch(matches, snapshot);
-    recordedId = id;
     if (options.userDataDir) writeHistory(options.userDataDir, matches);
-    reset();
+    activeRecapGameId = gameId || activeRecapGameId;
+    activeRecapGameTime = Math.max(activeRecapGameTime, Number(lastLive.gameTime) || 0);
+    lastLive = null;
     return matches;
   }
 

@@ -343,3 +343,106 @@ test("HistoryMatch renders compact Recap timeline when present and renders nothi
     root.unmount();
   });
 });
+
+test("commits an expired pending snapshot before recording the next build change across the 2.5s debounce boundary", () => {
+  let clock = 0;
+  const tracker = createRecapTracker({ debounceMs: 2500, now: () => clock });
+
+  tracker.observe({ items: [], inventoryKnown: true, taken: [], gameTime: 28 });
+
+  // Buy Long Sword at 0:29 (t=0) and hold for 2.8s at 350ms polling
+  tracker.observe({ items: [{ id: 1036, name: "Long Sword", slot: 0 }], inventoryKnown: true, taken: [], gameTime: 29 });
+  for (let i = 1; i <= 7; i += 1) {
+    clock = i * 350; // up to 2450ms (still under 2500ms)
+    tracker.observe({ items: [{ id: 1036, name: "Long Sword", slot: 0 }], inventoryKnown: true, taken: [], gameTime: 29 + Math.floor(clock / 1000) });
+  }
+  assert.deepEqual(tracker.snapshot(), []);
+
+  // At 2800ms (past 2.5s boundary), next poll already has Boots added
+  clock = 2800;
+  tracker.observe({
+    items: [
+      { id: 1036, name: "Long Sword", slot: 0 },
+      { id: 1001, name: "Boots", slot: 1 },
+    ],
+    inventoryKnown: true,
+    taken: [],
+    gameTime: 32,
+  });
+
+  // Long Sword at 0:29 must already be committed, and Boots at 0:32 commits on flush/next settle
+  assert.deepEqual(tracker.snapshot(), [
+    { kind: "build", gameTime: 29, added: [{ id: 1036, name: "Long Sword" }], removed: [] },
+  ]);
+  const all = tracker.flush();
+  assert.deepEqual(all, [
+    { kind: "build", gameTime: 29, added: [{ id: 1036, name: "Long Sword" }], removed: [] },
+    { kind: "build", gameTime: 32, added: [{ id: 1001, name: "Boots" }], removed: [] },
+  ]);
+});
+
+test("preserves recap timeline across temporary disconnect/reconnect for the same game ID and upserts final snapshot", async (t) => {
+  const userDataDir = tempDir(t);
+  let clock = 0;
+  const recorder = createMatchRecorder({
+    userDataDir,
+    recapDebounceMs: 2500,
+    now: () => clock,
+  });
+
+  // Early game up to 30s, then temporary disconnect triggers finish()
+  recorder.remember({
+    gameId: "888001",
+    gameMode: "ARAM Mayhem",
+    taken: [{ augmentId: "ethereal_weapon", name: "Ethereal Weapon" }],
+    live: {
+      inGame: true,
+      championName: "Jinx",
+      gameTime: 30,
+      inventoryKnown: true,
+      items: [{ id: 1036, name: "Long Sword", slot: 0 }],
+      kills: 1,
+      deaths: 0,
+      assists: 0,
+    },
+  });
+  await recorder.finish({ gameId: "888001", win: null });
+  assert.equal(recorder.reload()[0].duration, 30);
+
+  // Reconnect to the same game ID and play until 60s
+  clock = 30000;
+  recorder.remember({
+    gameId: "888001",
+    gameMode: "ARAM Mayhem",
+    taken: [
+      { augmentId: "ethereal_weapon", name: "Ethereal Weapon" },
+      { augmentId: "tap_dancer", name: "Tap Dancer" },
+    ],
+    live: {
+      inGame: true,
+      championName: "Jinx",
+      gameTime: 60,
+      inventoryKnown: true,
+      items: [
+        { id: 1036, name: "Long Sword", slot: 0 },
+        { id: 1001, name: "Boots", slot: 1 },
+      ],
+      kills: 4,
+      deaths: 1,
+      assists: 3,
+    },
+  });
+  await recorder.finish({ gameId: "888001", win: true });
+
+  const finalRows = recorder.reload();
+  assert.equal(finalRows.length, 1);
+  assert.equal(finalRows[0].duration, 60);
+  assert.equal(finalRows[0].win, true);
+  assert.equal(finalRows[0].kills, 4);
+  assert.deepEqual(finalRows[0].recap, [
+    { kind: "augment", gameTime: 30, augmentId: "ethereal_weapon", name: "Ethereal Weapon" },
+    { kind: "build", gameTime: 30, added: [{ id: 1036, name: "Long Sword" }], removed: [] },
+    { kind: "augment", gameTime: 60, augmentId: "tap_dancer", name: "Tap Dancer" },
+    { kind: "build", gameTime: 60, added: [{ id: 1001, name: "Boots" }], removed: [] },
+  ]);
+});

@@ -215,6 +215,9 @@ function createRecapTracker(options = {}) {
     }
 
     if (input.inventoryKnown !== false && Array.isArray(input.items)) {
+      if (pending && now - pending.updatedAt >= debounceMs) {
+        commitPending();
+      }
       const nextItems = normalizeRecapItems(input.items);
       const diffFromCommitted = diffItemSnapshots(lastCommittedItems, nextItems);
       if (!diffFromCommitted) {
