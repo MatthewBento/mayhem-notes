@@ -404,6 +404,8 @@ export default function App() {
               <ChampionOffer key={ui.champSelect.offer.key} offer={ui.champSelect.offer} />
             )}
             <BenchStrip
+              key={ui.champSelect?.bench?.key}
+              bench={ui.champSelect?.bench}
               roster={roster}
               compact={panels.showPlayers}
               mode={ui.mode}
@@ -1620,7 +1622,22 @@ function ChampionOffer({ offer }) {
   );
 }
 
-function BenchStrip({ roster, mode, options, compact = false }) {
+function BenchStrip({ roster, mode, options, bench, compact = false }) {
+  const [pending, setPending] = useState(0);
+  const [feedback, setFeedback] = useState("");
+  async function swap(option) {
+    if (pending) return;
+    setPending(option.numericId);
+    setFeedback("Swapping to " + option.championName + "…");
+    try {
+      const result = await window.mayhem.pickChampion(bench.key, option.numericId);
+      setFeedback(result.message);
+    } catch {
+      setFeedback("Check the bench in League.");
+    } finally {
+      setPending(0);
+    }
+  }
   if (!isAramChampSelect(roster, mode) || !(options || []).length) return null;
   const mayhem = modeText(mode, roster).includes("mayhem");
   const benchCount = options.filter(option => !option.current).length;
@@ -1629,11 +1646,11 @@ function BenchStrip({ roster, mode, options, compact = false }) {
   return (
     <div className="bench-strip" id="champ-select-bench">
       {compact ? (
-        <span className="champ-meta bench-count">Bench ({benchCount})</span>
+        <span className="champ-meta bench-count" role="status">{feedback || (<>Bench ({benchCount}){bench && " · Click to swap"}</>)}</span>
       ) : (
         <header className="bench-strip-head">
           <div className="kicker">{mayhem ? "ARAM Mayhem champ select" : "ARAM champ select"}</div>
-          <p className="champ-meta bench-strip-sub">{benchCount} on bench · Win rates and tiers</p>
+          <p className="champ-meta bench-strip-sub" role="status">{feedback || (<>{benchCount} on bench · {bench ? "Click to swap" : "Win rates and tiers"}</>)}</p>
         </header>
       )}
       <div className="bench-row" role="group" aria-label="Your pick and bench" tabIndex={compact ? 0 : undefined}>
@@ -1641,10 +1658,19 @@ function BenchStrip({ roster, mode, options, compact = false }) {
           const wrLabel = option.winRateLabel || option.winRate || "—";
           const tierLetter = option.tierLabel || option.tier || "";
           const personal = benchPersonalRecord(benchHistory, championDescriptorFromBenchOption(option));
-          const position = option.current ? "Your pick" : "Bench";
+          const canSwap = !option.current && bench?.ids.includes(option.numericId);
+          const Card = canSwap ? "button" : "div";
+          const position = option.current ? "Your pick" : canSwap ? "Click to swap" : "Bench";
           const record = personal.state === "record" ? personal.label : null;
           return (
-            <div
+            <Card
+              {...(canSwap ? {
+                type: "button",
+                disabled: Boolean(pending),
+                "aria-busy": pending === option.numericId || undefined,
+                "aria-label": "Swap to " + option.championName,
+                onClick: () => swap(option),
+              } : {})}
               key={`${option.numericId}-${option.current ? "you" : "bench"}`}
               title={`${option.championName} · ${position} · ${personal.label}`}
               className={`bench-card${option.current ? " current" : ""}${option.best ? " best" : ""}`}
@@ -1663,7 +1689,7 @@ function BenchStrip({ roster, mode, options, compact = false }) {
                 </div>
               </div>
               {!compact && <div className={`bench-you-record state-${personal.state}`}>{personal.label}</div>}
-            </div>
+            </Card>
           );
         })}
       </div>
@@ -2742,6 +2768,11 @@ function SettingsView({ settings, connected, persist, itemSetStatus, setItemSetS
           <div className="setting-row">
             <div>Lobby scouting<div className="champ-meta">Show player ranks during champ select and loading. Press Ctrl+Shift+L to show or hide the panel.</div></div>
             <Switch label="Lobby scouting" on={next.showScoutPanel !== false} onToggle={()=>persist({showScoutPanel:next.showScoutPanel===false})}/>
+          </div>
+          <div className="setting-row">
+            <div>Teammate summoner spells<div className="champ-meta">Show equipped spells in game. Riot does not report teammate cooldowns.</div></div>
+            <Switch label="Teammate summoner spells" on={next.showTeamSpells === true}
+              onToggle={() => persist({ showTeamSpells: !next.showTeamSpells })} />
           </div>
           <div className="setting-row">
             <div>

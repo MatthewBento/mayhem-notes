@@ -39,6 +39,35 @@ async function readChampionOffer(gameflow, session, request) {
   return { key, actionKey, actionId: action.id, ids };
 }
 
+function readBench(gameflow, session) {
+  if (gameflow?.phase !== "ChampSelect" || session?.benchEnabled !== true) return null;
+  const mode = detectGameMode({ gameflow, champSelect: session });
+  if (!mode.isAram && !mode.isMayhem) return null;
+  const game = gameflow.gameData?.gameId || session.gameId;
+  const cell = session.localPlayerCellId;
+  if (!game || (session.gameId && String(session.gameId) !== String(game)) ||
+      !Number.isInteger(cell) || cell < 0) return null;
+  const player = session.myTeam?.find(p => p.cellId === cell);
+  const current = player?.championId;
+  if (!Number.isSafeInteger(current) || current <= 0 ||
+      (player.championPickIntent && player.championPickIntent !== current)) return null;
+  const phase = session.timer?.phase;
+  if (phase && !["BAN_PICK", "FINALIZATION"].includes(phase)) return null;
+  const picks = (session.actions || []).flat().filter(a => a?.actorCellId === cell && a.type === "pick");
+  if (picks.some(a => a.completed !== true) ||
+      (session.allowSubsetChampionPicks && !picks.length && phase !== "FINALIZATION")) return null;
+
+  const taken = new Set(session.myTeam.map(p => p.championId));
+  const pickable = player.pickableChampionIds ?? session.pickableChampionIds;
+  const ids = (session.benchChampions || [])
+    .filter(row => row && row.isAvailable !== false && row.isPickable !== false)
+    .map(row => row.championId)
+    .filter(id => Number.isSafeInteger(id) && id > 0 && !taken.has(id) &&
+      (!Array.isArray(pickable) || pickable.includes(id)));
+  if (!ids.length) return null;
+  return { bench: true, key: ["bench", game, cell, current].join("-"), ids };
+}
+
 function createChampionPicker(currentOffer, refreshOffer) {
   let busy = false;
   let submitted = "";
@@ -46,17 +75,25 @@ function createChampionPicker(currentOffer, refreshOffer) {
   return async function pickChampion(key, id) {
     const current = currentOffer();
     if (busy || !key || current?.key !== key ||
-        !current.champions.some(c => c.numericId === id)) return expired;
+        !(current.bench ? current.ids.includes(id) : current.champions.some(c => c.numericId === id))) return expired;
     busy = true;
     try {
-      const { offer, request } = await refreshOffer();
-      if (offer?.key !== key || submitted === offer.actionKey || !offer.ids.includes(id) || currentOffer()?.key !== key) return expired;
+      const { offer, request } = await refreshOffer(current.bench);
+      const latest = currentOffer();
+      if (offer?.key !== key || !offer.ids.includes(id) || latest?.key !== key) return expired;
+      if (offer.bench) {
+        if (!latest.ids.includes(id)) return expired;
+        await request("POST", "/lol-champ-select/v1/session/bench/swap/" + id);
+        return { ok: true, message: "Swap sent to League." };
+      }
+      if (submitted === offer.actionKey) return expired;
       const pick = pickChampionRequest(offer, id);
       if (!pick) return expired;
       await request(pick.method, pick.path, pick.body);
       submitted = offer.actionKey;
       return { ok: true, message: "Pick sent to League." };
     } catch {
+      if (current.bench) return { ok: false, message: "Swap unavailable. Check the bench in League." };
       return { ok: false, message: "Couldn’t confirm the pick. Check League before retrying." };
     } finally {
       busy = false;
@@ -75,4 +112,4 @@ function pickChampionRequest(offer, championId) {
   };
 }
 
-module.exports = { readChampionOffer, createChampionPicker, pickChampionRequest };
+module.exports = { readBench, readChampionOffer, createChampionPicker, pickChampionRequest };

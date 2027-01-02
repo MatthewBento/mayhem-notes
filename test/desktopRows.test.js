@@ -281,6 +281,12 @@ test("bench strip shows public win rates and personal records in ARAM champ sele
   assert.doesNotMatch(html, /You 0W-0L/);
 
   const compact = render(BenchStrip, { roster, options, compact: true });
+  for (const compactMode of [true, false]) {
+    const interactive = render(BenchStrip, { roster, options, compact: compactMode, bench: { key: "bench", ids: [17] } });
+    assert.equal(interactive.match(/<button/g)?.length, 1);
+    assert.match(interactive, /aria-label="Swap to Teemo"/);
+  }
+  assert.doesNotMatch(compact, /<button/);
   assert.match(compact, /Bench \(1\)/);
   assert.match(compact, /bench-card current.*You 1W-1L.*50\.45%/);
   assert.match(compact, /Teemo.*53\.78%.*S\+/);

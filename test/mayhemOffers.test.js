@@ -7,6 +7,7 @@ const { resolveScan } = require("../src/shared/offerScan");
 const { gradeOffer } = require("../src/shared/augmentGrades");
 const { adjust } = require("../src/main/companion");
 const {
+  readBench,
   readChampionOffer,
   createChampionPicker,
   pickChampionRequest,
@@ -159,6 +160,53 @@ test("live poll exposes named options, locks through the client, and clears comp
   assert.deepEqual(writes, [{ method: "PATCH", path: "/lol-champ-select/v1/session/actions/4",
     body: { championId: 26, completed: true } }]);
   assert.equal((await match.poll()).champSelect.offer, undefined);
+});
+
+test("bench swaps recheck the exact lobby and shared pool before a single POST", async () => {
+  const select = {
+    ...lobby(), gameId: 900, benchEnabled: true,
+    myTeam: [{ cellId: 2, championId: 26 }, { cellId: 1, championId: 7 }],
+    timer: { phase: "FINALIZATION" },
+    actions: [[{ actorCellId: 2, type: "pick", completed: true }]],
+    benchChampions: [{ championId: 81 }, { championId: 26 }, { championId: 7 },
+      { championId: 17, isPickable: false }, { championId: 0 }],
+  };
+  let fresh = select;
+  const writes = [];
+  const match = createLiveMatch({
+    findClientAuth: async () => ({}),
+    readRegion: async () => ({}),
+    readGameflow: async () => flow,
+    readChampSelect: async () => fresh,
+    fetchLivePayload: async () => null,
+    readRankedStats: async () => null,
+    readMatchHistory: async () => null,
+    readSummonerByRiotId: async () => null,
+    createShopSync: () => () => {},
+    lcuRequest: async (_, method, path, body) => {
+      if (method !== "GET") writes.push({ method, path, body });
+    },
+  });
+  const { bench } = (await match.poll()).champSelect;
+  assert.deepEqual(bench.ids, [81]);
+  const click = (id = 81) => match.pickChampion(bench.key, id);
+  for (const id of [26, 7, 17, 0, "81"]) assert.equal((await click(id)).ok, false);
+  for (const change of [
+    { gameId: 901 }, { pickableChampionIds: [17] }, { benchEnabled: false }, { localPlayerCellId: 0 },
+    { myTeam: [{ cellId: 2, championId: 99 }] }, { benchChampions: [{ championId: 17 }] },
+    { actions: lobby().actions }, { timer: { phase: "GAME_STARTING" } },
+  ]) {
+    fresh = { ...select, ...change };
+    assert.equal((await click()).ok, false);
+  }
+  fresh = select;
+  assert.equal(readBench({ ...flow, phase: "InProgress" }, select), null);
+  const queue = gameMode => ({ phase: "ChampSelect", gameData: { queue: { gameMode } } });
+  assert.equal(readBench(queue("CLASSIC"), select), null);
+  assert.deepEqual(readBench(queue("ARAM"), select).ids, [81]);
+  const results = await Promise.all([click(), click()]);
+  assert.deepEqual(results.map(r => r.ok), [true, false]);
+  assert.deepEqual(writes, [{ method: "POST", path: "/lol-champ-select/v1/session/bench/swap/81", body: undefined }]);
 });
 
 test("click revalidates the live offer and submits one lock-in even on double click", async () => {

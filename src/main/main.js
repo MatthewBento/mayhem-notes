@@ -101,7 +101,7 @@ const { championFromId, cachedChampionLookup, loadLookups } = require("./externa
 const { attachPlans } = require("./funPlan");
 const { allowsMayhemLiveData } = require("../shared/liveGuide");
 const { skillHighlightState } = require("../shared/skillLevel");
-const { overlayShouldShow } = require("../shared/overlayView");
+const { overlayShouldShow, visibleTeamSpells } = require("../shared/overlayView");
 const { createPhaseNavigation } = require("../shared/phaseNavigation");
 const phaseNavigation = createPhaseNavigation();
 
@@ -626,12 +626,19 @@ function viewState() {
   const skillHighlight = currentSkillHighlight();
   const visible = offerVisible();
   const coach=advice(notes);
+  const teamSpells = visibleTeamSpells({
+    live, enabled: settings.showTeamSpells, focused: gameView?.active,
+    missingLive, visible, sim: Boolean(simName || simLevelup || simDesktop),
+  });
   const shopping=live.isMayhem&&!visible&&gameView?.active?coach.shop:[];
   return {
     sim: Boolean(simName || simLevelup),
     visible,
     coach, shopping, appearance:settings.appearance,
-    overlayActive: shopping.length>0 || overlayShouldShow({ sim: Boolean(simName || simLevelup), visible, skillHighlight }),
+    teamSpells,
+    overlayActive: shopping.length > 0 || overlayShouldShow({
+      sim: Boolean(simName || simLevelup), visible, skillHighlight, teamSpells,
+    }),
     championName: championNameOf({ rows: stats.champions }, championId) || championId,
     level: simName || simLevelup ? live.level || 7 : live.level || 0,
     notes,
@@ -829,6 +836,7 @@ function synergyPayload() {
 function overlayStateKey(state) {
   return JSON.stringify({
     visible: state.visible,
+    teamSpells: state.teamSpells,
     notes: state.notes, shopping:state.shopping,appearance:state.appearance,
     cardFrame: state.cardFrame,
     nudge: state.nudge,
@@ -2402,7 +2410,7 @@ function registerIpc() {
   });
   ipcMain.handle("pick-champion", async (event, key, id) => {
     if (!desktop || event.sender !== desktop.webContents || !liveMatch || simDesktop || live.inGame) {
-      return { ok: false, message: "Open a live Mayhem lobby to pick." };
+      return { ok: false, message: "Open a live ARAM lobby to pick." };
     }
     const result = await liveMatch.pickChampion(key, id);
     void refreshLive().catch(error => log("Lobby refresh failed: " + error.message));
