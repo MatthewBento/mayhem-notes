@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const { loadLocalHistory, upsertLocalMatch, snapshotFromLive } = require("../shared/localHistory");
+const { createRecapTracker } = require("../shared/matchRecap");
 
 function historyFile(userDataDir) {
   return path.join(userDataDir, "local-matches.json");
@@ -32,14 +33,40 @@ function createMatchRecorder(options = {}) {
   let lastGameId = "";
   let recordedId = "";
   let matches = options.userDataDir ? readHistory(options.userDataDir) : [];
+  const recap = createRecapTracker({
+    debounceMs: options.recapDebounceMs,
+    now: options.now,
+  });
+
+  function reset() {
+    lastLive = null;
+    lastBuild = null;
+    lastTaken = [];
+    lastMode = "";
+    lastGameId = "";
+    recap.reset();
+  }
 
   function remember(input = {}) {
     if (input.live && input.live.inGame) {
+      const nextGameId = input.gameId ? String(input.gameId) : "";
+      const gameChanged =
+        (nextGameId && lastGameId && nextGameId !== String(lastGameId)) ||
+        (lastLive && Number(input.live.gameTime) + 15 < Number(lastLive.gameTime || 0));
+      if (gameChanged) {
+        recap.reset();
+      }
       lastLive = input.live;
       lastBuild = input.build || lastBuild;
       lastTaken = input.taken || lastTaken;
       lastMode = input.gameMode || lastMode;
       lastGameId = input.gameId || lastGameId;
+      recap.observe({
+        items: input.live.items,
+        inventoryKnown: input.live.inventoryKnown,
+        taken: lastTaken,
+        gameTime: input.live.gameTime,
+      });
     }
   }
 
@@ -61,6 +88,7 @@ function createMatchRecorder(options = {}) {
         win = null;
       }
     }
+    const recapTimeline = recap.flush();
     const snapshot = snapshotFromLive({
       live: lastLive,
       build: lastBuild,
@@ -68,13 +96,14 @@ function createMatchRecorder(options = {}) {
       gameMode: lastMode,
       gameId,
       win,
+      recap: recapTimeline,
     });
     if (!snapshot) return matches;
     snapshot.id = id;
     matches = upsertLocalMatch(matches, snapshot);
     recordedId = id;
     if (options.userDataDir) writeHistory(options.userDataDir, matches);
-    lastLive = null;
+    reset();
     return matches;
   }
 
@@ -86,6 +115,7 @@ function createMatchRecorder(options = {}) {
   return {
     remember,
     finish,
+    reset,
     seed,
     list: () => matches.slice(),
     reload: () => {

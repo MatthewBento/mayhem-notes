@@ -39,6 +39,7 @@ import localHistoryApi from "../../shared/localHistory.js";
 import { resolveChampionPortraitId, championPortraitUrl } from "../../shared/championPortrait.js";
 import historyExpandFetchApi from "../../shared/historyExpandFetch.js";
 import historyScoreboardApi from "../../shared/historyScoreboard.js";
+import matchRecapApi from "../../shared/matchRecap.js";
 import avoidListApi from "../../shared/avoidList.js";
 
 const { findAvoided, entryKey } = avoidListApi;
@@ -1002,13 +1003,75 @@ function HistoryScoreboard({ detail, note }) {
   );
 }
 
+function HistoryRecapTimeline({ recap }) {
+  const events = matchRecapApi.normalizeRecapTimeline(recap);
+  if (!events.length) return null;
+  return (
+    <section className="history-recap" aria-label="Recap">
+      <h3>Recap</h3>
+      <ol className="history-recap-timeline">
+        {events.map((event, index) => {
+          const time = matchRecapApi.formatGameTime(event.gameTime);
+          if (event.kind === "augment") {
+            const resolved = historyScoreboardApi.resolveAugment(event);
+            const name = resolved.name || event.name || "Unknown augment";
+            return (
+              <li key={`aug-${index}-${event.augmentId || name}`} className="history-recap-node is-augment" title={`${name} (${time})`}>
+                <time className="history-recap-time">{time}</time>
+                <HistoryAugmentIcon augment={event} />
+              </li>
+            );
+          }
+          return (
+            <li key={`build-${index}-${event.gameTime}`} className="history-recap-node is-build">
+              <time className="history-recap-time">{time}</time>
+              <span className="history-recap-items">
+                {event.added.map((item, itemIdx) => {
+                  const name = historyScoreboardApi.itemName(item) || item.name || "Unknown item";
+                  return (
+                    <span
+                      key={`add-${itemIdx}-${item.id || name}`}
+                      className="history-recap-item is-added"
+                      title={`+${name} (${time})`}
+                      role="img"
+                      aria-label={`Added ${name}`}
+                    >
+                      <Icon src={historyScoreboardApi.itemIconUrl(item)} name={name} neutral className="history-recap-item-img" />
+                      <span className="history-recap-delta" aria-hidden="true">+</span>
+                    </span>
+                  );
+                })}
+                {event.removed.map((item, itemIdx) => {
+                  const name = historyScoreboardApi.itemName(item) || item.name || "Unknown item";
+                  return (
+                    <span
+                      key={`rem-${itemIdx}-${item.id || name}`}
+                      className="history-recap-item is-removed"
+                      title={`-${name} (${time})`}
+                      role="img"
+                      aria-label={`Removed ${name}`}
+                    >
+                      <Icon src={historyScoreboardApi.itemIconUrl(item)} name={name} neutral className="history-recap-item-img" />
+                      <span className="history-recap-delta" aria-hidden="true">−</span>
+                    </span>
+                  );
+                })}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 function HistoryMatch({ match }) {
   const result = match.win === true ? "win" : match.win === false ? "loss" : "";
   const kda = historyScoreboardApi.kdaParts(match);
   const date = new Date(match.endedAt);
   const seconds = Math.floor(match.duration);
   const expandable = Boolean(
-    match.gameId || match.augments?.length || match.review?.length || match.scoreboard?.length,
+    match.gameId || match.augments?.length || match.review?.length || match.scoreboard?.length || match.recap?.length,
   );
   const Card = expandable ? "details" : "article";
   const Row = expandable ? "summary" : "div";
@@ -1144,6 +1207,7 @@ function HistoryMatch({ match }) {
               note="Showing saved snapshot from this PC. Open League to refresh full stats."
             />
           ) : null}
+          <HistoryRecapTimeline recap={match.recap} />
           {!gameId && match.augments?.length ? (
             <ul className="history-augments" aria-label="Augments">
               {match.augments.map((row, i) => <li key={i}><HistoryAugmentIcon augment={row} /></li>)}

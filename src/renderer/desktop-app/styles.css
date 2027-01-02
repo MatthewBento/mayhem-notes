@@ -2706,6 +2706,95 @@ summary.history-row:focus-visible { outline: 2px solid var(--brand); outline-off
   font-size: 12px;
 }
 
+
+.history-recap {
+  display: grid;
+  gap: 6px;
+}
+.history-recap h3 {
+  margin: 0;
+  color: var(--secondary);
+}
+.history-recap-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-recap-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.history-recap-node.is-augment {
+  border-color: var(--edge);
+  background: color-mix(in srgb, var(--brand) 9%, var(--surface));
+}
+.history-recap-time {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.history-recap-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.history-recap-item {
+  position: relative;
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  background: var(--raised);
+}
+.history-recap-item.is-added {
+  border-color: color-mix(in srgb, var(--positive) 55%, var(--rule));
+}
+.history-recap-item.is-removed {
+  border-color: color-mix(in srgb, var(--negative) 55%, var(--rule));
+}
+.history-recap-item-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.history-recap-item.is-removed .history-recap-item-img {
+  opacity: 0.45;
+  filter: grayscale(0.4);
+}
+.history-recap-delta {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 3px 0 0 0;
+  color: var(--canvas-bg);
+}
+.history-recap-item.is-added .history-recap-delta {
+  background: var(--positive);
+}
+.history-recap-item.is-removed .history-recap-delta {
+  background: var(--negative);
+}
+
 .history-reviews { margin-top: 6px; }
 
 .history-empty {

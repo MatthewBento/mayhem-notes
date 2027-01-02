@@ -391,6 +391,7 @@ function resetOffer() {
 function resetGame(championName) {
   choices.clear();
   session.taken = [];
+  if (matchRecorder && typeof matchRecorder.reset === "function") matchRecorder.reset();
   session.championName = championName || "";
   resetTitleHashCache();
   resetOffer();
