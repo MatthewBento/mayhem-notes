@@ -49,18 +49,24 @@ function normalizeLocalMatch(raw) {
     championName,
     gameMode: String(raw.gameMode || raw.mode || "League"),
     win,
-    review: Array.isArray(raw.review)?raw.review.slice(0,12):[],
-    damage: Number.isFinite(raw.damage)?raw.damage:null,
+    review: Array.isArray(raw.review) ? raw.review.slice(0, 12) : [],
+    damage: Number.isFinite(raw.damage) ? raw.damage : null,
     kills: asNumber(raw.kills),
     deaths: asNumber(raw.deaths),
     assists: asNumber(raw.assists),
-    scoreboard: Array.isArray(raw.scoreboard) ? raw.scoreboard
-      .filter(p => typeof p?.championName === "string" && p.championName.trim() && ["ally", "enemy"].includes(p.side))
-      .slice(0, 16)
-      .map(p => ({
-        championName: p.championName.trim(), side: p.side, you: p.you === true && p.side === "ally",
-        kills: asNumber(p.kills), deaths: asNumber(p.deaths), assists: asNumber(p.assists),
-      })) : [],
+    scoreboard: Array.isArray(raw.scoreboard)
+      ? raw.scoreboard
+          .filter((p) => typeof p?.championName === "string" && p.championName.trim() && ["ally", "enemy"].includes(p.side))
+          .slice(0, 16)
+          .map((p) => ({
+            championName: p.championName.trim(),
+            side: p.side,
+            you: p.you === true && p.side === "ally",
+            kills: asNumber(p.kills),
+            deaths: asNumber(p.deaths),
+            assists: asNumber(p.assists),
+          }))
+      : [],
     items,
     augments,
     funBuildId: raw.funBuildId || "",
@@ -82,6 +88,94 @@ function upsertLocalMatch(history, match) {
   const rows = loadLocalHistory(history).filter((row) => row.id !== next.id && !(next.gameId && row.gameId === next.gameId));
   rows.unshift(next);
   return rows.slice(0, HISTORY_LIMIT);
+}
+
+function needsDetailBackfill(match) {
+  if (!match || typeof match !== "object" || !String(match.gameId || "").trim()) return false;
+  const k = asNumber(match.kills);
+  const d = asNumber(match.deaths);
+  const a = asNumber(match.assists);
+  if (k == null || d == null || a == null) return true;
+  if (k === 0 && d === 0 && a === 0) return true;
+  if (match.damage == null || match.damage === 0) return true;
+  if (!Array.isArray(match.items) || match.items.length === 0) return true;
+  if (match.win == null) return true;
+  return false;
+}
+
+function extractLocalPlayerFromDetail(detail) {
+  if (!detail || typeof detail !== "object") return null;
+  const allies = Array.isArray(detail.ally?.players) ? detail.ally.players : [];
+  const enemies = Array.isArray(detail.enemy?.players) ? detail.enemy.players : [];
+  return allies.find((player) => player && player.you) || enemies.find((player) => player && player.you) || null;
+}
+
+function mergeDetailIntoMatch(match, detail, itemNames = {}) {
+  if (!match || typeof match !== "object" || !detail || typeof detail !== "object" || detail.partial) {
+    return { match, changed: false };
+  }
+  const you = extractLocalPlayerFromDetail(detail);
+  if (!you) return { match, changed: false };
+
+  let changed = false;
+  const next = { ...match };
+
+  const detailKills = asNumber(you.kills);
+  const detailDeaths = asNumber(you.deaths);
+  const detailAssists = asNumber(you.assists);
+  if (detailKills != null && detailDeaths != null && detailAssists != null) {
+    if (next.kills !== detailKills || next.deaths !== detailDeaths || next.assists !== detailAssists) {
+      next.kills = detailKills;
+      next.deaths = detailDeaths;
+      next.assists = detailAssists;
+      changed = true;
+    }
+  }
+
+  const detailDamage = asNumber(you.damage ?? you.championDamage);
+  if (detailDamage != null && detailDamage > 0 && next.damage !== detailDamage) {
+    next.damage = detailDamage;
+    changed = true;
+  }
+
+  const detailItems = Array.isArray(you.items)
+    ? you.items
+        .map((item) => {
+          const id = asNumber(item && (item.id || item.itemID || item.gameItemId)) || 0;
+          const existingName =
+            (item && item.name) ||
+            (Array.isArray(match.items) && match.items.find((row) => Number(row.id) === id)?.name) ||
+            itemNames[id] ||
+            itemNames[String(id)] ||
+            "";
+          return { id, name: String(existingName || "") };
+        })
+        .filter((item) => item.id > 0)
+        .slice(0, 6)
+    : [];
+  if (detailItems.length) {
+    const prevKey = (Array.isArray(next.items) ? next.items : []).map((row) => Number(row.id)).join(",");
+    const nextKey = detailItems.map((row) => row.id).join(",");
+    if (prevKey !== nextKey) {
+      next.items = detailItems;
+      changed = true;
+    }
+  }
+
+  const detailWin =
+    detail.ally && typeof detail.ally.win === "boolean" ? detail.ally.win : null;
+  if (detailWin !== null && next.win !== detailWin) {
+    next.win = detailWin;
+    changed = true;
+  }
+
+  const detailDuration = asNumber(detail.duration);
+  if (detailDuration != null && detailDuration > 0 && (!next.duration || next.duration < detailDuration)) {
+    next.duration = detailDuration;
+    changed = true;
+  }
+
+  return { match: changed ? normalizeLocalMatch(next) || next : match, changed };
 }
 
 function winningAugmentSummary(history) {
@@ -151,6 +245,9 @@ module.exports = {
   normalizeLocalMatch,
   loadLocalHistory,
   upsertLocalMatch,
+  needsDetailBackfill,
+  extractLocalPlayerFromDetail,
+  mergeDetailIntoMatch,
   winningAugmentSummary,
   kdaLabel,
   resultLabel,
