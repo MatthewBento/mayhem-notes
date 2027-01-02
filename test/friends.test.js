@@ -178,3 +178,20 @@ test("restoring a session refreshes once and hides stale status on connection er
   assert.equal(failed.rows[0].live, null);
   assert.doesNotMatch(failed.error, /sensitive/);
 });
+
+test("email OTP exposes pendingEmail and maps 429 rate limit cleanly", async t => {
+  const store = { load: () => null, save() {} };
+  let status = 200;
+  t.mock.method(global, "fetch", async () => ({
+    ok: status < 400,
+    status,
+    text: async () => JSON.stringify({}),
+  }));
+  const run = createFriends({ store, presence: createPresence() });
+  const sent = await run("email", "player@example.com");
+  assert.equal(sent.codeSent, true);
+  assert.equal(sent.pendingEmail, "player@example.com");
+  status = 429;
+  const limited = await run("email", "player@example.com");
+  assert.match(limited.error, /Too many email requests/);
+});

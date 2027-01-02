@@ -69,10 +69,19 @@ async function request(route, body, token) {
     signal: AbortSignal.timeout(8000),
     redirect: "error",
   });
-  const data = await response.json();
+  let data = null;
+  if (typeof response.text === "function") {
+    const raw = await response.text();
+    if (raw) { try { data = JSON.parse(raw); } catch { data = null; } }
+  } else if (typeof response.json === "function") {
+    try { data = await response.json(); } catch { data = null; }
+  }
   if (response.ok) return data;
   if (route.startsWith("/auth/v1/token") && [400, 401, 403].includes(response.status)) {
     throw new ExpiredSession("Session expired. Sign in again.");
+  }
+  if (route.startsWith("/auth/") && response.status === 429) {
+    throw new FriendError("Too many email requests. Wait a minute and try again.");
   }
   if (route.startsWith("/auth/")) throw new FriendError("Check your email and code or try again later.");
   if (["23505", "22023", "P0001"].includes(data?.code)) throw new FriendError(data.message);
@@ -122,9 +131,9 @@ function createFriends({ store, presence, post = request }) {
       if (action === "email" && typeof value === "string" && value.trim()) {
         await post("/auth/v1/otp", { email: value.trim(), create_user: true });
         email = value.trim();
-        return { ...state, codeSent: true };
+        return { ...state, codeSent: true, pendingEmail: email };
       }
-      if (action !== "verify" || !email) return { ...state, codeSent: !!email };
+      if (action !== "verify" || !email) return { ...state, codeSent: !!email, pendingEmail: email || null };
       remember(await post("/auth/v1/verify", { email, token: String(value).trim(), type: "email" }));
       email = null;
       action = "sync";
@@ -179,6 +188,7 @@ function createFriends({ store, presence, post = request }) {
       signedIn: state.signedIn || !!refresh,
       awaitingSync: !!refresh && !state.signedIn,
       codeSent: !!email,
+      pendingEmail: email || null,
       rows: state.rows.map(row => ({ ...row, live: null })),
       paused: paused.size > 0,
       error: paused.size && state.signedIn

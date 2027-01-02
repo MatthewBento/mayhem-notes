@@ -518,7 +518,9 @@ test("desktop navigation includes Friends and one current page", () => {
 test("Friends separates incoming consent, outgoing status and revocation", async () => {
   const { default: Friends } = await bundleJsx("src/renderer/desktop-app/Friends.jsx");
   const state = { signedIn: true, username: "Example", rows: [] };
-  assert.match(render(Friends, { state }), /Sharing is off/);
+  const emptyHtml = render(Friends, { state });
+  assert.match(emptyHtml, /Sharing is off/);
+  assert.match(emptyHtml, /No friends or requests yet/);
   state.rows = [
     { id: "a", username: "Ava", incoming: true, status: "pending" },
     { id: "b", username: "Bob", incoming: true, status: "ongoing" },
@@ -528,6 +530,7 @@ test("Friends separates incoming consent, outgoing status and revocation", async
   assert.match(html, /Ava.*One game.*Allow ongoing.*Deny.*Block/);
   assert.match(html, /Stop all sharing.*Bob.*Revoke/);
   assert.match(html, /Cal.*This game.*In game.*Lux.*Remove/);
+  assert.match(html, /<img[^>]*class="friend-champ-icon"[^>]*alt="Lux"[^>]*title="Lux"/);
 });
 
 test("recent picks omit missing champions and keep the latest three named entries", () => {
