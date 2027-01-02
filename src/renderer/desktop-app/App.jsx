@@ -21,10 +21,12 @@ import {
   User,
   Sparkles,
   UserX,
+  Users,
   TriangleAlert,
   X,
 } from "lucide-react";
 import Skins from "./Skins.jsx";
+import Friends, { useFriends } from "./Friends.jsx";
 import Leaderboards from "./Leaderboards.jsx";
 import CompactRank from "./CompactRank.jsx";
 import { groupTeamDuos } from "../../shared/lobbyScout.js";
@@ -162,6 +164,7 @@ export default function App() {
   const [ui, setUi] = useState(() => createUiState());
   const [overlay, setOverlay] = useState(null);
   const [tab, setTab] = useState("live");
+  const friends = useFriends();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readSidebarCollapsed());
   const [query, setQuery] = useState("");
   const [shopStatus, setShopStatus] = useState("");
@@ -265,6 +268,7 @@ export default function App() {
         <nav className="nav">
           {[
             ["live", "Live Game", Binoculars],
+            ["friends", friends.pending ? `Friends (${friends.pending})` : "Friends", Users],
             ["leaderboards", "Leaderboards", Trophy],
             ["builds", "Fun Builds", Compass],
             ["skins", "Skins", Images],
@@ -316,6 +320,7 @@ export default function App() {
         {tab === "live" && <AvoidAlertBanner alert={ui.avoidAlert || []} />}
         {tab === "leaderboards" && <Leaderboards patchFallback={patch} />}
         {tab === "skins" && <Skins connected={!!ui.clientConnected} />}
+        {tab === "friends" && <Friends {...friends} />}
         {tab === "live" && (
           <section className={panels.showPlayers && roster.champSelect ? "select-lobby" : undefined}>
             <header className="live-hero">

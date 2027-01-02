@@ -250,21 +250,22 @@ test("championPage and grades serve stale disk cache immediately and refresh in 
     );
 
     let fetchCount = 0;
+    let refreshCompleted = false;
     global.fetch = async () => {
       fetchCount++;
-      await new Promise((r) => setTimeout(r, 80));
+      // Check ordering independently of disk latency or worker scheduling.
+      await new Promise((resolve) => setImmediate(resolve));
+      refreshCompleted = true;
       return { ok: false, status: 503, text: async () => "" };
     };
 
-    const t0 = Date.now();
     const page = await championPage.loadChampionPage(tmpDir, { championId: "Jinx", slug: "jinx" });
     const g = await grades.loadGrades(tmpDir, "Jinx", "26.24");
-    const elapsed = Date.now() - t0;
 
     assert.equal(page.patch, "26.23");
     assert.equal(g.oldaug.grade, "A");
-    assert.ok(elapsed < 40, `expected immediate stale cache return < 40ms, got ${elapsed}ms`);
-    assert.ok(fetchCount >= 1, "background refresh should have been kicked off");
+    assert.equal(refreshCompleted, false, "cache reads must not wait for refresh");
+    assert.equal(fetchCount, 2, "both background refreshes should have started");
   } finally {
     global.fetch = origFetch;
     fs.rmSync(tmpDir, { recursive: true, force: true });
