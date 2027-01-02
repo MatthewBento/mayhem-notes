@@ -3,6 +3,12 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("mayhem", {
+  friends: (action, value) => ipcRenderer.invoke("friends", action, value),
+  onFriends: (callback) => {
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on("friends-update", listener);
+    return () => ipcRenderer.removeListener("friends-update", listener);
+  },
   report:()=>ipcRenderer.invoke("local-report"),
   fetchOwnedSkins: () => ipcRenderer.invoke("owned-skins"),
   fetchHistoryGame: (payload) => ipcRenderer.invoke("history-game-detail", payload),

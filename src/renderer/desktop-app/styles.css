@@ -26,6 +26,33 @@ html, body, #root {
 
 button, input { font: inherit; }
 
+.friends { display: grid; gap: 16px; max-width: 860px; margin: auto; min-width: 0; }
+.friends h1 { font-size: 24px; font-weight: 750; margin-right: auto; }
+.friends h2 { font-size: 16px; font-weight: 650; margin-right: auto; }
+.friends p { color: var(--secondary); line-height: 1.6; }
+.friends section {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.friend-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.friend-line > div { margin-right: auto; }
+.friend-line + .friend-line { border-top: 1px solid var(--rule); padding-top: 10px; }
+.friends input, .friends button {
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--raised);
+}
+.friends input { flex: 1; min-width: 180px; background: var(--canvas-bg); }
+.friends button { cursor: pointer; font-weight: 600; }
+.friends button:disabled { opacity: .6; cursor: wait; }
+.friends .friend-primary, .friends button:hover { color: var(--brand); background: var(--wash); border-color: var(--edge); }
+.friends [role="alert"] { color: var(--negative); }
+
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--secondary) 48%, transparent);

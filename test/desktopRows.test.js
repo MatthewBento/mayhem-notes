@@ -506,13 +506,28 @@ test("appearance exposes independent palette and system mode choices", () => {
   assert.equal(html.match(/aria-pressed="false"/g).length, 3);
 });
 
-test("desktop navigation retains six named buttons and one current page", () => {
+test("desktop navigation includes Friends and one current page", () => {
   const html = render(App);
   assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(hit => hit[1]),
-    ["live", "leaderboards", "builds", "skins", "history", "settings"]);
+    ["live", "friends", "leaderboards", "builds", "skins", "history", "settings"]);
   assert.equal(html.match(/aria-current="page"/g).length, 1);
   assert.match(html, /aria-current="page" data-tab="live"/);
   assert.match(html, /aria-expanded="true" aria-label="Collapse sidebar"/);
+});
+
+test("Friends separates incoming consent, outgoing status and revocation", async () => {
+  const { default: Friends } = await bundleJsx("src/renderer/desktop-app/Friends.jsx");
+  const state = { signedIn: true, username: "Example", rows: [] };
+  assert.match(render(Friends, { state }), /Sharing is off/);
+  state.rows = [
+    { id: "a", username: "Ava", incoming: true, status: "pending" },
+    { id: "b", username: "Bob", incoming: true, status: "ongoing" },
+    { id: "c", username: "Cal", incoming: false, status: "once", started: true, live: { inGame: true, champion: "Lux" } },
+  ];
+  const html = render(Friends, { state });
+  assert.match(html, /Ava.*One game.*Allow ongoing.*Deny.*Block/);
+  assert.match(html, /Stop all sharing.*Bob.*Revoke/);
+  assert.match(html, /Cal.*This game.*In game.*Lux.*Remove/);
 });
 
 test("recent picks omit missing champions and keep the latest three named entries", () => {

@@ -17,6 +17,8 @@ const { loadStats } = require("./dataSync");
 const { loadChampionPage } = require("./championPage");
 const { fetchLiveClientData } = require("./liveClient");
 const { createLiveMatch } = require("./liveMatch");
+const { createFriends, createPresence, sessionStore } = require("./friends");
+const friendPresence = createPresence();
 const { withTimeout } = require("./lobbyHistory");
 const {
   watchCards,
@@ -1257,6 +1259,7 @@ async function pollLive(pollOptions) {
       const newGame = live.inGame && liveNext.gameTime + 8 < (live.gameTime || 0);
       const newChampion = live.championName && liveNext.championName && live.championName !== liveNext.championName;
       live = liveNext;
+      friendPresence.observe(next);
       roster = next.roster;
       const nextChampSelectId = Number(next.champSelect && next.champSelect.championNumericId) || 0;
       const previousChampSelectId = Number(champSelect && champSelect.championNumericId) || 0;
@@ -2172,6 +2175,7 @@ function registerIpc() {
       nextTab === "live" ||
       nextTab === "builds" ||
       nextTab === "leaderboards" ||
+      nextTab === "friends" ||
       nextTab === "skins" ||
       nextTab === "settings" ||
       nextTab === "history"
@@ -2494,6 +2498,21 @@ async function boot() {
   });
   loadLookups(app.getPath("userData")).catch(() => {});
   if (simDesktop) applySimDesktop();
+  if (!simDesktop && !simName && !simLevelup && !headless && !screenshotPath) {
+    const friends = createFriends({
+      store: sessionStore(app.getPath("userData"), require("electron").safeStorage),
+      presence: friendPresence,
+    });
+    ipcMain.handle("friends", (event, action, value) => {
+      if (!desktop || event.sender !== desktop.webContents || event.senderFrame !== event.sender.mainFrame) return;
+      return friends(action, value);
+    });
+    const heartbeat = setInterval(async () => {
+      const result = await friends();
+      if (desktop && !desktop.isDestroyed()) desktop.webContents.send("friends-update", result);
+    }, 12000);
+    app.once("before-quit", () => clearInterval(heartbeat));
+  }
   await ensureChampionPage(currentChampionId());
   registerIpc();
   createOverlay();
