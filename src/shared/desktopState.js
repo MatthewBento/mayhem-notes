@@ -48,6 +48,7 @@ function bootDesktopPayload(state) {
     appVersion: (state && state.appVersion) || "",
     importPlan: (state && state.importPlan) || null,
     counterTips: (state && state.counterTips) || [],
+    shopAdvisor: (state && state.shopAdvisor) || null,
     avoidList: (state && state.avoidList) || [],
     avoidAlert: (state && state.avoidAlert) || [],
   };
@@ -76,6 +77,7 @@ function liveDesktopPayload(state) {
     appVersion: (state && state.appVersion) || "",
     importPlan: (state && state.importPlan) || null,
     counterTips: (state && state.counterTips) || [],
+    shopAdvisor: (state && state.shopAdvisor) || null,
     avoidList: (state && state.avoidList) || [],
     avoidAlert: (state && state.avoidAlert) || [],
   };
@@ -112,6 +114,7 @@ function createUiState() {
     appVersion: "",
     importPlan: null,
     counterTips: [],
+    shopAdvisor: null,
     avoidList: [],
     avoidAlert: [],
     clientConnected: false,
@@ -160,6 +163,7 @@ function applyDesktopPayload(ui, payload) {
     appVersion: current.appVersion || "",
     importPlan: current.importPlan,
     counterTips: current.counterTips || [],
+    shopAdvisor: current.shopAdvisor || null,
     avoidList: current.avoidList || [],
     avoidAlert: current.avoidAlert || [],
     clientConnected: current.clientConnected,
@@ -295,6 +299,9 @@ function applyDesktopPayload(ui, payload) {
   }
   if (payload && Object.prototype.hasOwnProperty.call(payload, "counterTips")) {
     next.counterTips = payload.counterTips || [];
+  }
+  if (payload && Object.prototype.hasOwnProperty.call(payload, "shopAdvisor")) {
+    next.shopAdvisor = payload.shopAdvisor || null;
   }
   if (payload && Object.prototype.hasOwnProperty.call(payload, "avoidList")) {
     next.avoidList = Array.isArray(payload.avoidList) ? payload.avoidList : [];

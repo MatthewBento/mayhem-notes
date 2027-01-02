@@ -90,6 +90,8 @@ const {
   dismissAvoidAlert,
 } = require("../shared/avoidList");
 const { enemyCounterTips } = require("../shared/enemyCounters");
+const { buildShopAdvisor } = require("../shared/shopAdvisor");
+const { needsDetailBackfill } = require("../shared/localHistory");
 const { findClientAuth, lcuRequest, readMatchHistoryGame, readRankedStats, summonerPuuid, watchLockfile } = require("./lcu");
 const { createLcuWsClient } = require("./lcuWs");
 const { readOwnedSkins } = require("./ownedSkins");
@@ -287,6 +289,36 @@ let settings = normalizeSettings(DEFAULT_SETTINGS);
 let updater = null;
 let matchRecorder = null;
 let historyGameService = null;
+let historyBackfillRunning = false;
+const historyBackfillAttempted = new Set();
+
+async function backfillHistoryMatches(force = false) {
+  if (historyBackfillRunning || !matchRecorder || !historyGameService) return;
+  const candidates = matchRecorder
+    .list()
+    .filter((match) => needsDetailBackfill(match))
+    .filter((match) => force || !historyBackfillAttempted.has(String(match.gameId)))
+    .slice(0, 10);
+  if (!candidates.length) return;
+  historyBackfillRunning = true;
+  let anyChanged = false;
+  try {
+    for (const match of candidates) {
+      const gid = String(match.gameId);
+      historyBackfillAttempted.add(gid);
+      try {
+        const result = await historyGameService.fetchGameDetail({ gameId: gid, match });
+        if (result && result.ok && result.source !== "fallback" && result.detail && !result.detail.partial) {
+          const updated = matchRecorder.updateFromDetail(gid, result.detail, itemNames);
+          if (updated.changed) anyChanged = true;
+        }
+      } catch (_error) {}
+    }
+  } finally {
+    historyBackfillRunning = false;
+  }
+  if (anyChanged) sendState();
+}
 let updateState = null;
 let missingLive=0;
 let wasInGame = false;
@@ -715,6 +747,8 @@ function desktopPayload(kind) {
   const patch = desktopPatch();
   const build = visibleChampionBuild();
   const mode = desktopMode();
+  const counterTips = enemyCounterTips(roster, { items: live?.items });
+  const shopAdvisor = buildShopAdvisor({ build, live, roster, counterTips, itemNames });
   if (kind === "boot" || kind === "force" || kind === "catalog") {
     return bootDesktopPayload({
       tab: desktopTab,
@@ -741,7 +775,8 @@ function desktopPayload(kind) {
       takenAugments: takenCards(),
       appVersion: app.getVersion(),
       importPlan: currentImportPlan(),
-      counterTips: enemyCounterTips(roster, { items: live?.items }),
+      counterTips,
+      shopAdvisor,
       ...avoidPayload(),
     });
   }
@@ -762,7 +797,8 @@ function desktopPayload(kind) {
     takenAugments: takenCards(),
     appVersion: app.getVersion(),
     importPlan: currentImportPlan(),
-    counterTips: enemyCounterTips(roster, { items: live?.items }),
+    counterTips,
+    shopAdvisor,
     ...avoidPayload(),
   });
 }
@@ -1266,7 +1302,11 @@ async function pollLive(pollOptions) {
       const previousChampSelectId = Number(champSelect && champSelect.championNumericId) || 0;
       const champSelectSwap = Boolean(previousChampSelectId && nextChampSelectId && previousChampSelectId !== nextChampSelectId);
       championBuild = next.championBuild || null;
+      const wasConnected = clientConnected;
       clientConnected = Boolean(next.clientConnected);
+      if (!wasConnected && clientConnected) {
+        void backfillHistoryMatches(true);
+      }
       champSelect = next.champSelect || null;
       benchOptions = next.benchOptions || [];
       if (!next.phase) {
@@ -2241,7 +2281,19 @@ function registerIpc() {
     if (!historyGameService) {
       return { ok: false, source: "fallback", detail: null, error: "Match details are unavailable." };
     }
-    return historyGameService.fetchGameDetail(payload || {});
+    const result = await historyGameService.fetchGameDetail(payload || {});
+    if (
+      result &&
+      result.ok &&
+      result.source !== "fallback" &&
+      result.detail &&
+      !result.detail.partial &&
+      matchRecorder
+    ) {
+      const updated = matchRecorder.updateFromDetail(payload && payload.gameId, result.detail, itemNames);
+      if (updated.changed) sendState();
+    }
+    return result;
   });
   ipcMain.handle("save-settings", (_event, patch) => {
     const next = { ...settings, ...(patch || {}), nudge: patch?.nudge || settings.nudge };
@@ -2458,6 +2510,7 @@ async function boot() {
       }
     },
   });
+  void backfillHistoryMatches(false);
   updater = createUpdater({
     busy: currentUpdateActivity,
     currentVersion: app.getVersion(),
